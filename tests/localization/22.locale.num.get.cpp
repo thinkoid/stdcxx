@@ -2668,7 +2668,7 @@ test_ldbl_uflow (CharType ctype, const char *cname,
              "std::num_get<%s, %s>::get (..., long double&) on overflow",
              cname, iname);
 
-    const double inf = std::numeric_limits<long double>::infinity ();
+    const long double inf = std::numeric_limits<long double>::infinity ();
 
     TEST (T,  inf,  "9.999999e+9876543210", 20, 0, Eof | Fail, "", true);
     TEST (T, -inf, "-9.999999e+9876543210", 21, 0, Eof | Fail, "", true);

@@ -27,23 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO The =long double= overflow rows of =22.locale.num.get= read a =double=
-
-The overflow block of =test_ldbl_uflow= in
-=tests/localization/22.locale.num.get.cpp= declares
-~const double inf = std::numeric_limits<long double>::infinity ();~.
-=do_test= takes the type it reads from that argument, so the two rows
-under "long double& on overflow", ="9.999999e+9876543210"= and its
-negative, call =get= for a =double=. No row reads a =long double=
-that overflows.
-
-Fix: the constant is a =long double=.
-
-Check: the two rows report =long double= in a failed assertion's
-text, seen by making one expect a finite value in a scratch copy;
-=22.locale.num.get= in 15D is at its pin on an x86-64 and on an
-aarch64 host.
-
 ** TODO Two =float= rows of =22.locale.num.get= take the row before for their upper bound
 
 =test_flt_uflow= in =tests/localization/22.locale.num.get.cpp= sets
