@@ -1131,16 +1131,19 @@ _rw_all_locales ()
             }
 
 #ifndef _RWSTD_NO_LANGINFO
-            char codeset [40];
-
-            int i = 0;
-            for (const char* charset = nl_langinfo (CODESET);
-                 *charset;
-                 ++charset) {
-                codeset [i++] = _rw_toupper (*charset);
+            char codeset [256];
+            const char* const charset = nl_langinfo (CODESET);
+            const size_t codeset_len = strlen (charset);
+            if (codeset_len >= sizeof codeset) {
+                rw_note (0, __FILE__, __LINE__,
+                         "codeset '%s' too long for locale '%s'",
+                         charset, locale);
+                continue;
             }
 
-            codeset [i] = '\0';
+            for (size_t i = 0; i != codeset_len; ++i)
+                codeset [i] = _rw_toupper (charset [i]);
+            codeset [codeset_len] = '\0';
 #endif
 
             // copy the locale name

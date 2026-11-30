@@ -27,18 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO Bound the native codeset copy in =_rw_all_locales=
-
-Before building the canonical locale name, =tests/src/locale.cpp=
-uppercases the string from =nl_langinfo(CODESET)= into a 40-byte array.
-The loop copies the whole string and then writes its terminator.
-
-Fix: make room for the complete codeset or check that it fits before
-copying it. Encoding lookup requires the full name.
-
-Check: exercise names on either side of the 39-byte payload limit and
-verify that lookup receives a complete name for each accepted locale.
-
 ** TODO Algorithm predicates and =Size= draw =-Wdeprecated-copy=
 
 In a GCC 15D build of the 24 chapter 25 tests that use =assign=,
