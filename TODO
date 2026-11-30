@@ -140,6 +140,18 @@ removing an unused name.
 Check: the eight tests build without these warnings and hold at their
 GCC 15D pins.
 
+** TODO Review test tools and retire those of limited use
+
+The formatter uses =__rw_memattr= to recognize some invalid addresses
+in diagnostics. Its self-test exercises that behaviour.
+
+Fix: survey the suite and its driver, starting with =__rw_memattr=.
+Trace each candidate to the library defects it helps catch or diagnose.
+Retire tools whose use does not justify their upkeep.
+
+Check: run the affected tests and account for any change in coverage
+or diagnostics.
+
 ** TODO The suite against other libraries
 
 The suite tests the C++03 library through clauses 18 to 27. Most of
