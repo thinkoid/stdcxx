@@ -42,6 +42,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>     // for struct tm
+#include <unistd.h>   // for sysconf()
 
 #ifndef _RWSTD_NO_WCHAR_H
 #  include <wchar.h>
@@ -1823,6 +1824,40 @@ enum {
     A_ARRAY = 1 << 3    // generic array formatting
 };
 
+// A string passed through the ellipsis may point into a volatile array.
+// Probe the mapping with a byte count so __rw_memattr doesn't read the
+// characters itself. Look for the terminator through a qualified pointer.
+template <class T>
+static bool
+_rw_checkarray (const T *array, size_t &len, int prec = -1)
+{
+    const size_t nbytes = _RWSTD_SIZE_MAX == len ? sizeof (T) : len * sizeof (T);
+    if (0 == array || (size_t (array) & (sizeof (T) - 1))
+        || 0 > __rw::__rw_memattr (array, nbytes, -1))
+        return false;
+
+    const size_t limit = prec < 0 ? _RWSTD_SIZE_MAX : size_t (prec);
+    if (_RWSTD_SIZE_MAX != len) {
+        if (limit < len)
+            len = limit;
+        return true;
+    }
+
+    static const size_t pagemask = size_t (sysconf (_SC_PAGESIZE)) - 1;
+    const volatile T *src = array;
+
+    for (len = 0; len != limit; ++len) {
+        const T *p = array + len;
+        if (len && 0 == (size_t (p) & pagemask)
+            && 0 > __rw::__rw_memattr (p, sizeof (T), -1))
+            return false;
+
+        if (0 == src [len])
+            break;
+    }
+    return true;
+}
+
 template <class elemT>
 int _rw_fmtarray (const FmtSpec &spec,
                  Buffer        &buf,
@@ -1832,21 +1867,8 @@ int _rw_fmtarray (const FmtSpec &spec,
 {
     RW_ASSERT (0 != buf.pbuf);
 
-    const size_t memlen =   _RWSTD_SIZE_MAX == nelems
-                          ? _RWSTD_SIZE_MAX : nelems * sizeof *array;
-    if (   0 == array
-        || 0 > __rw::__rw_memattr (array, memlen, -1)
-        || ((size_t)array & (sizeof *array - 1))) {
-        // qualify the name of the static function in order to
-        // allow it to be found when referenced from a template
-        return ::_rw_fmtbadaddr (spec, buf, array, sizeof *array);
-    }
-
-    if (_RWSTD_SIZE_MAX == nelems) {
-        // compute the length of the NUL-terminate string
-        nelems = 0;
-        for (const elemT *pc = array; *pc; ++pc, ++nelems);
-    }
+    if (!_rw_checkarray (array, nelems))
+        return _rw_fmtbadaddr (spec, buf, array, sizeof *array);
 
     // separator string to insert between numerical elements
     const char* const sep = flags & (A_CHAR | A_WCHAR) ?
@@ -1896,7 +1918,7 @@ int _rw_fmtarray (const FmtSpec &spec,
 
     char *s = next;
 
-    const elemT *last = array;
+    const volatile elemT *last = array;
 
     bool any_repeats = false;
     long last_repeat = flags & A_ESC ? -1L : 0L;
@@ -1906,7 +1928,7 @@ int _rw_fmtarray (const FmtSpec &spec,
 
     const ptrdiff_t N = ptrdiff_t (flags & A_ESC ? 20 : 0);
 
-    for (const elemT *pelem = last + 1; ; ++pelem) {
+    for (const volatile elemT *pelem = last + 1; ; ++pelem) {
 
         if (size_t (pelem - array) < nelems && *pelem == *last) {
             // if the last processed element repeats, continue
@@ -2266,15 +2288,9 @@ _rw_fmtstr (const FmtSpec &spec, Buffer &buf, const char *str, size_t len)
     if (spec.fl_pound)
         return _rw_fmtarray (spec, buf, str, len, A_CHAR | A_ESC);
 
-    if (0 == str || 0 > __rw::__rw_memattr (str, len, -1))
+    const bool terminated = _RWSTD_SIZE_MAX == len;
+    if (!_rw_checkarray (str, len, spec.prec))
         return _rw_fmtbadaddr (spec, buf, str);
-
-    if (_RWSTD_SIZE_MAX == len)
-        len = strlen (str);
-
-    // compute the minimum number of characters to be generated
-    if (-1 < spec.prec && size_t (spec.prec) < len)
-        len = size_t (spec.prec);
 
     // the number of generated characters depends on three variables:
     // --  the optional field width,
@@ -2301,8 +2317,16 @@ _rw_fmtstr (const FmtSpec &spec, Buffer &buf, const char *str, size_t len)
             *next++ = ' ';
     }
 
-    memcpy (next, str, len);
-    next += len;
+    if (terminated) {
+        const volatile char *src = str;
+        for (size_t i = 0; i != len; ++i)
+            *next++ = src [i];
+    }
+    else {
+        // Callers supplying a length pass an ordinary character buffer.
+        memcpy (next, str, len);
+        next += len;
+    }
 
     if (spec.fl_minus) {
         for (size_t i = 0; i != pad; ++i)
@@ -2335,22 +2359,8 @@ _rw_fmtwstr (const FmtSpec &spec, Buffer &buf,
         return _rw_fmtarray (spec, buf, wstr, len, flags);
     }
 
-    const size_t memlen =   _RWSTD_SIZE_MAX == len
-                          ? _RWSTD_SIZE_MAX : len * sizeof *wstr;
-    if (   0 == wstr
-        || 0 > __rw::__rw_memattr (wstr, memlen, -1)
-        || ((size_t)wstr & (sizeof *wstr - 1)))
+    if (!_rw_checkarray (wstr, len, spec.prec))
         return _rw_fmtbadaddr (spec, buf, wstr, sizeof *wstr);
-
-    if (_RWSTD_SIZE_MAX == len) {
-
-        len = wcslen (wstr);
-
-    }
-
-    // compute the minimum number of characters to be generated
-    if (-1 < spec.prec && size_t (spec.prec) < len)
-        len = size_t (spec.prec);
 
     // the number of generated characters depends on three variables:
     // --  the optional field width,
@@ -2377,8 +2387,7 @@ _rw_fmtwstr (const FmtSpec &spec, Buffer &buf,
             *next++ = ' ';
     }
 
-    // wmemcpy (next, wstr, len);
-    for (const wchar_t *pwc = wstr; pwc != wstr + len; ++pwc) {
+    for (const volatile wchar_t *pwc = wstr; pwc != wstr + len; ++pwc) {
         const int n = _rw_quotechar (next, *pwc, 0);
 
         if (n < 0)

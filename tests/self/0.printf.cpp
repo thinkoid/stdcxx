@@ -26,6 +26,7 @@
  * 
  **************************************************************************/
 
+#include <rw_any.h>     // for rw_any_t
 #include <rw_environ.h> // for rw_putenv()
 #include <rw_printf.h>
 #include <rw_process.h> // for rw_pid_t
@@ -424,7 +425,20 @@ test_string ()
     addr = bad_address (sizeof (wchar_t));
     TEST ("%ls", addr, 0, 0, format_bad_address (addr, true));
 
-    fprintf (stderr, "Warning: %s\n", "\"%ls\" not exercised");
+    volatile char narrow [] = "abc";
+    volatile signed char schar [] = { 's', 0 };
+    const volatile unsigned char uchar [] = { 'u', 0 };
+    const volatile wchar_t wide [] = L"ab\0c";
+
+    rw_any_t str (narrow);
+    TEST ("%s", str.tostr (), 0, 0, "abc");
+    narrow [1] = 'x';
+    TEST ("%s", str.tostr ("[%3.2s]"), 0, 0, "[ ax]");
+    TEST ("%p", narrow, 0, 0, str.tostr ("%p"));
+    TEST ("%s", rw_any_t (schar).tostr (), 0, 0, "s");
+    TEST ("%s", rw_any_t (uchar).tostr (), 0, 0, "u");
+    TEST ("%s", rw_any_t (wide).tostr (), 0, 0, "ab");
+    TEST ("%s", rw_any_t (wide).tostr ("%{4ls}"), 0, 0, "\"ab\\0c\"");
 
     //////////////////////////////////////////////////////////////////
     printf ("%s\n", "extension: \"%{#s}\": quoted character string");
