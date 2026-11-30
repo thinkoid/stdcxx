@@ -27,18 +27,9 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO =ctype<UserChar>::do_scan_not= skips unlisted characters
-
-With a custom table listing only 'a' as space, =scan_not= on "ab"
-returns offset 2. The scalar =is= classifies 'b' as having no mask.
-
-Fix: use =_rw_mask= to classify each character in the scan.
-
-Check: the scan stops at offset 1.
-
 ** TODO =ctype<UserChar>= attributes classification exceptions to =toupper=
 
-Both =do_is= overloads and both scan functions pass =mf_toupper= to
+Both =do_is= overloads and =do_scan_is= pass =mf_toupper= to
 =_rw_check_char=. A character exception names =to_upper(char_type)=
 and increments its throw counter.
 
