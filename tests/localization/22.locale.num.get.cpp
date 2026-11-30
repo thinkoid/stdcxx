@@ -369,6 +369,9 @@ int do_test (int         lineno,          // line number
             break;
         }
 
+        default:
+            rw_assert (false, 0, lineno, "unknown iterator kind %d", int (itype));
+            return 1;
         }
 
         // do not test the number of extracted characters

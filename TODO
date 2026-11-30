@@ -27,20 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO =22.locale.num.get= draws =-Wmaybe-uninitialized= when optimized
-
-=do_test= in =tests/localization/22.locale.num.get.cpp= sets
-=consumed= in the three cases of a =switch= over the iterator kind
-that has no default. Under GCC 16 with =-O2= on aarch64 each
-instantiation warns that =consumed= may be used uninitialized, 22
-times in all. The debug configurations do not warn.
-
-Fix: =consumed= starts at 0, or the =switch= gets a default that
-fails the row.
-
-Check: the test builds in 12D with no warning that names a file under
-=tests=, and holds at its pin.
-
 ** TODO The integer limit strings of =22.locale.num.get= keep arms for a 16-bit =long=
 
 =test_long= and =test_ulong= in
