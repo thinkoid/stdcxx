@@ -27,23 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO =23.vector.allocator= draws =-Wdeprecated-copy= from the headers
-
-GCC 16 in 15D warns 15 times in =include/vector= (528-535) and
-=include/vector.cc= (77, 80, 81, 208, 232, 507, 529) on the source of
-=23.vector.allocator=: the implicit copy assignment of
-=Pointer<MyClass>= is deprecated, since =Pointer= (59) has a
-user-provided copy constructor (72) and no copy assignment. The
-warnings name the library's headers, and their notes name the test.
-Seen while the warnings of the container tests were cleared,
-2026-11-21.
-
-Fix: =Pointer= declares its copy assignment, or loses the copy
-constructor, which copies =offset_= as the implicit one would.
-
-Check: =23.vector.allocator= builds in 15D with no
-=-Wdeprecated-copy=; its row at pin.
-
 ** TODO The archetypes of the numeric tests draw =-Wdeprecated-copy=
 
 GCC 16 in 15D warns =-Wdeprecated-copy= on =26.accumulate= and

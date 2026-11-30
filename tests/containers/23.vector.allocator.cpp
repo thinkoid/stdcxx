@@ -69,9 +69,6 @@ struct Pointer
 
     Pointer (): offset_ (0) { }
 
-    Pointer (const Pointer &rhs)
-        : offset_ (rhs.offset_) { }
-
     Pointer (difference_type off, int) : offset_ (off) {}
 
     reference operator* () const {
