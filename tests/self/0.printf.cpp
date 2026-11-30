@@ -1584,17 +1584,12 @@ void* make_array (int width,   // element width in bytes
     RW_ASSERT (8 == width || 4 == width || 2 == width || 1 == width);
 
 #ifdef _RWSTD_INT64_T
-    typedef _RWSTD_UINT64_T ui64_t;
     typedef _RWSTD_INT64_T  i64_t;
 #else
-    typedef _RWSTD_UINT32_T ui64_t;
     typedef _RWSTD_INT32_T  i64_t;
 #endif
-    typedef _RWSTD_UINT32_T ui32_t;
     typedef _RWSTD_INT32_T  i32_t;
-    typedef _RWSTD_INT16_T  ui16_t;
     typedef _RWSTD_INT16_T  i16_t;
-    typedef _RWSTD_INT8_T   ui8_t;
     typedef _RWSTD_INT8_T   i8_t;
 
     static union {

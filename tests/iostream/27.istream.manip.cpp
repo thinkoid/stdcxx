@@ -178,7 +178,6 @@ test_ws (const Traits*           /* dummy */,
          charT                   white)
 {
     typedef std::basic_istream<charT, Traits>   Istream;
-    typedef typename Istream::sentry            Sentry;
 
     // construct a ctype object that treats `wc' as the only
     // whitespace character

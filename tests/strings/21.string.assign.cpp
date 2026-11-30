@@ -515,7 +515,6 @@ void test_assign (charT*, Traits*, Allocator*, const RangeBase<
                   const StringTestCaseData<charT>                    &tdata)
 {
     typedef std::basic_string <charT, Traits, Allocator> String;
-    typedef typename String::iterator                    StringIter;
     typedef typename UserTraits<charT>::MemFun           TraitsFunc;
 
     const StringFunc     &func  = tdata.func_;

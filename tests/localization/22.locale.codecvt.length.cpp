@@ -736,13 +736,13 @@ run_test (int, char*[])
     locale_root = rw_set_locale_root ();
 
 #undef TEST
-#define TEST(what)                                              \
-    if (no_ ## what) {                                          \
-        rw_note (0, 0, __LINE__, "%s test disabled", #what);    \
-    }                                                           \
-    else {                                                      \
-        test_ ## what ();                                       \
-    } typedef void unused_typedef
+#define TEST(what)                                               \
+    do {                                                         \
+        if (no_ ## what)                                         \
+            rw_note (0, 0, __LINE__, "%s test disabled", #what); \
+        else                                                     \
+            test_ ## what ();                                    \
+    } while (0)
 
 
     if (rw_enabled ("char")) {

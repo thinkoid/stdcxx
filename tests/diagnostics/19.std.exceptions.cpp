@@ -99,7 +99,6 @@ void is_explicit (const bogus_exception&) { }
 // verify that each name is declared in namespace std
 // w/o polluting the global namespace
 #define TEST_DEF(T)                                             \
-        typedef std::T T ## _type;                              \
         TEST_NAMESPACE_DEF (T);                                 \
         /* construct an object */                               \
         std::T obj_ ## T ("std::" _RWSTD_STR (T));              \

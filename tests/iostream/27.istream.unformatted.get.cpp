@@ -311,7 +311,6 @@ void test_get_char (charT, const char* cname,
 
     typedef MyStreambuf<charT, Traits>        Streambuf;
     typedef std::basic_istream<charT, Traits> Istream;
-    typedef typename Istream::int_type        int_type;
 
     // create a test streambuf object initialized with `str'
     Streambuf sb (str, strsize, failure, fail_when);
@@ -453,8 +452,6 @@ void test_get_char_array (charT, const char* cname,
     strm.exceptions (std::ios_base::iostate (exceptions));
 
     const std::streamsize gcount = strm.gcount ();
-
-    typedef unsigned char UChar;
 
     int caught = 0;
 
@@ -644,8 +641,6 @@ void test_get_streambuf (charT, const char* cname,
     strm.exceptions (std::ios_base::iostate (exceptions));
 
     const std::streamsize gcount = strm.gcount ();
-
-    typedef unsigned char UChar;
 
     int caught = 0;
 

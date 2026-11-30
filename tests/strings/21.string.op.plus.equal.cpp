@@ -241,7 +241,6 @@ void test_op_plus_eq (charT, Traits*, Allocator*,
                       const StringTestCase &tcase)
 {
     typedef std::basic_string <charT, Traits, Allocator> String;
-    typedef typename String::iterator                    StringIter;
     typedef typename UserTraits<charT>::MemFun           UTMemFun;
 
     static const std::size_t BUFSIZE = 256;

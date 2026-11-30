@@ -508,7 +508,6 @@ void test_capacity (charT, Traits*, Allocator*,
                     const StringTestCase &tcase)
 {
     typedef std::basic_string <charT, Traits, Allocator> String;
-    typedef typename UserTraits<charT>::MemFun           UTMemFun;
 
     static const std::size_t BUFSIZE = 256;
 

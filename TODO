@@ -27,22 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO Eight more tests draw =-Wunused-local-typedefs=
-
-The full GCC 15D build reports 22 such warnings in =0.printf=,
-=19.std.exceptions=, =21.string.assign=, =21.string.capacity=,
-=21.string.op.plus.equal=, =22.locale.codecvt.length=,
-=27.istream.manip= and =27.istream.unformatted.get=. Nine come from
-the expansions of =TEST_DEF= in =19.std.exceptions=. Two come from
-the typedef at the end of the =TEST= macro in =22.locale.codecvt.length=.
-
-Fix: read the aliases against the code and each macro at its call
-sites. Preserve the compile-time checks and statement syntax when
-removing an unused name.
-
-Check: the eight tests build without these warnings and hold at their
-GCC 15D pins.
-
 ** TODO The =rw_match= diagnostics pass integer literals to =%zu=
 
 The three =rw_match= row macros in =0.char= pass =len= and =expect=
