@@ -123,6 +123,8 @@ struct Accumulator
         funcalls_ = 0;
     }
 
+    Accumulator (const Accumulator&) { }
+
     // return a type convertible to UserClass
     conv_to_T<UserClass> operator() (const UserClass &x,
                                      const UserClass &y) /* non-const */ {
@@ -148,6 +150,8 @@ struct Multiplicator
     Multiplicator (int /* dummy */, int /* dummy */) {
         funcalls_ = 0;
     }
+
+    Multiplicator (const Multiplicator&) { }
 
     // return a type convertible to UserClass
     conv_to_T<UserClass> operator() (const UserClass &x,

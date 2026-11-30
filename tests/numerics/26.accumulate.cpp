@@ -69,10 +69,6 @@ accumulate (InputIter<assign<base<cpy_ctor> > >,
 // has operator+ and no operator+= that accumulate could apply
 struct Y: public UserClass
 {
-    Y (): UserClass () { /* empty */ }
-
-    Y (const Y &rhs): UserClass (rhs) { /* empty */ }
-
 private:
     void operator+= (const Y&);   // not defined
 };
@@ -121,6 +117,8 @@ struct Accumulator
     Accumulator (int /* dummy */, int /* dummy */) {
         funcalls_ = 0;
     }
+
+    Accumulator (const Accumulator&) { }
 
     // return a type convertible to Y
     conv_to_T<Y> operator() (const Y &x, const Y &y) /* non-const */ {

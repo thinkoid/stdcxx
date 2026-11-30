@@ -295,13 +295,14 @@ inline bool operator< (const lt_comp<T>&, const lt_comp<T>&)
 template <class T>
 struct assign : T
 {
-    assign& operator= (const assign& rhs) {
-        unused = rhs.unused;
+#ifndef _RWSTD_NO_DEFAULTED_FUNCTIONS
+    assign () = default;
+    assign (const assign&) = default;
+#endif
+
+    assign& operator= (const assign&) {
         return *this;
     }
-private:
-    // unused member prevents bogus HP aCC warnings (see Onyx #23561)
-    int unused;
 };
 
 
