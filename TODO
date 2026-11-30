@@ -27,18 +27,9 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO =UserCtype<wchar_t>::do_scan_not= skips unlisted characters
-
-With a custom table listing only 'a' as space, =is(space, L'b')=
-is false, but =scan_not= on "ab" returns the end, past the 'b'.
-
-Fix: an unlisted character has a zero mask in both lookups.
-
-Check: the scan on "ab" stops at offset 1.
-
 ** TODO =UserCtype<wchar_t>= attributes classification exceptions to =toupper=
 
-The classification overrides pass =mf_toupper= to =_rw_check_char=.
+Both =do_is= overloads and =do_scan_is= pass =mf_toupper= to =_rw_check_char=.
 With =throw_char_= set to 'a', =is(space, L'a')= increments the
 =toupper= throw counter and leaves the =is= throw counter at zero.
 
@@ -46,6 +37,15 @@ Fix: pass each classification operation's own identifier.
 
 Check: inject a character exception in each overload and check the
 reported operation and its throw counter.
+
+** TODO =ctype<UserChar>::do_scan_not= skips unlisted characters
+
+With a custom table listing only 'a' as space, =scan_not= on "ab"
+returns offset 2. The scalar =is= classifies 'b' as having no mask.
+
+Fix: use =_rw_mask= to classify each character in the scan.
+
+Check: the scan stops at offset 1.
 
 ** TODO The wide =rw_match= self-test computes an array bound from a pointer
 

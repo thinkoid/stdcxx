@@ -423,6 +423,27 @@ test_scan_not (charT*, const char *cname)
     test_scan ((charT*)0, cname, false);
 }
 
+void
+test_scan_not (wchar_t*, const char *cname)
+{
+    test_scan ((wchar_t*)0, cname, false);
+
+    const std::ctype_base::mask space = std::ctype_base::space;
+    const int chars[] = { 'a', -1 };
+    const int masks[] = { space };
+    const UserCtype<wchar_t> custom (chars, masks);
+    const wchar_t ab[] = L"ab";
+    const wchar_t *p = custom.scan_not (space, ab, ab + 2);
+    rw_assert (p == ab + 1, 0, __LINE__,
+               "custom scan_not(space, ab): expected offset 1, got %td", p - ab);
+
+    const UserCtype<wchar_t> classic;
+    const wchar_t ws[] = { L' ', wchar_t (256) };
+    p = classic.scan_not (space, ws, ws + 2);
+    rw_assert (p == ws + 1, 0, __LINE__,
+               "default scan_not(space, ws): expected offset 1, got %td", p - ws);
+}
+
 /***********************************************************************/
 
 // the default table on the case members maps the 26 letters and

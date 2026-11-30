@@ -1040,27 +1040,12 @@ do_scan_not (mask m, const char_type *lo, const char_type *hi) const
 {
     _rw_funcall (*this, mf_scan_not);
 
-    if (masks_ == _rw_char_masks) {
-        for ( ; lo < hi; ++lo) {
+    for ( ; lo < hi; ++lo) {
+        const size_t uch = size_t (*lo);
+        _rw_check_char (*this, mf_scan_not, uch);
 
-            const size_t uch = size_t (*lo);
-
-            _rw_check_char (*this, mf_toupper, uch);
-
-            if (uch < 256 && 0 == (masks_ [uch] & m))
-                break;
-        }
-    }
-    else {
-        for ( ; lo < hi; ++lo) {
-
-            _rw_check_char (*this, mf_toupper, size_t (*lo));
-
-            for (size_t i = 0; 0 <= chars_ [i]; ++i) {
-                if (chars_ [i] == int (*lo) && 0 == (masks_ [i] & m))
-                    return lo;
-            }
-        }
+        if (0 == (_rw_mask (*this, uch) & m))
+            break;
     }
 
     return lo;
