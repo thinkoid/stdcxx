@@ -89,7 +89,7 @@ void test_traps (numT, int lineno)
     // indeterminate there (C99 7.13.2.1, p3)
     bool trapped = false;
 
-    if (sigsetjmp (jmp_env, SIGFPE)) {
+    if (sigsetjmp (jmp_env, 1)) {
         // the handler of SIGFPE jumped back from the division below
         trapped = true;
     }

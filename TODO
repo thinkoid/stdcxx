@@ -27,20 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO =18.limits.traps= passes =SIGFPE= as the =savemask= of =sigsetjmp=
-
-=test_traps= of =tests/support/18.limits.traps.cpp= calls
-~sigsetjmp (jmp_env, SIGFPE)~. POSIX gives the second parameter as a
-flag, =savemask=: nonzero saves the signal mask for =siglongjmp= to
-restore. =SIGFPE= is nonzero, so the mask is saved, as the jump out of
-the handler needs; but the call reads as if it named the signal. Seen
-while =jmp_env= was made a =sigjmp_buf=, 2026-11-21.
-
-Fix: pass 1.
-
-Check: the row passes its 16 assertions in 15D; the object differs in
-the immediate alone.
-
 ** TODO The functionality scripts' =rm= of a stage database meets a directory
 
 =etc/config/run_locale_utils.sh= 373, 410 and 447 remove each stage's
