@@ -33,8 +33,6 @@
 #include <new>
 #include <string>
 
-   // disabled for compilers that can't reliably replace the operators
-
 void* operator new (std::size_t n) _NEW_THROWS ((std::bad_alloc))
 {
     void* const ptr = std::malloc (n + sizeof n);
@@ -53,6 +51,15 @@ void operator delete (void *ptr) _NEW_THROWS (())
         std::free ((std::size_t*)ptr - 1);
     }
 }
+
+#ifndef _RWSTD_NO_OPERATOR_DELETE_SIZED
+
+void operator delete (void *ptr, std::size_t) _NEW_THROWS (())
+{
+    ::operator delete (ptr);
+}
+
+#endif   // _RWSTD_NO_OPERATOR_DELETE_SIZED
 
 struct InputIterator: std::iterator<std::input_iterator_tag, char>
 {

@@ -27,25 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO Tests outside the containers catch by value and replace the unsized =operator delete= alone
-
-Read, not built: =19.exceptions.mt= 193 catches =std::length_error=
-by value, and =18.support.dynamic= 154 and 417 catch =std::bad_alloc=
-by value, as =23.vector.capacity= did before GCC's =-Wcatch-value=
-was cleared there. =21.string.append.stdcxx-438= 49 and =27.objects=
-391 replace the unsized =operator delete= without the sized form,
-which =26.valarray.members.stdcxx-313= and
-=26.valarray.unary.stdcxx-314= drew =-Wsized-deallocation= for.
-Hypothesis: the rest of the suite has more of each, and of the unused
-local typedefs; only the list, vector, bitset and =valarray= tests
-were built and read. Seen while those were cleared, 2026-11-21.
-
-Fix: the catches take a reference; the replacements add the sized
-form under =_RWSTD_NO_OPERATOR_DELETE_SIZED=, as =rw_new.h= does.
-
-Check: the suite builds in 15D with no warning that names a file
-under =tests=.
-
 ** TODO =18.limits.traps= passes =SIGFPE= as the =savemask= of =sigsetjmp=
 
 =test_traps= of =tests/support/18.limits.traps.cpp= calls

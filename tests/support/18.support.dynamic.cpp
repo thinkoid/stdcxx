@@ -142,20 +142,29 @@ void operator delete (void* p) _THROWS (())
     alloc.operatorDelete (p);
 }
 
+#ifndef _RWSTD_NO_OPERATOR_DELETE_SIZED
+
+void operator delete (void* p, std::size_t) _THROWS (())
+{
+    ::operator delete (p);
+}
+
+#endif   // _RWSTD_NO_OPERATOR_DELETE_SIZED
+
 /**************************************************************************/
 
 
-#define TEST_OP_THROWS(expr,cond,tag)                \
+#define TEST_OP_THROWS(expr,cond,on_bad_alloc,tag)   \
     try {                                            \
         alloc._failAlloc = true;                     \
         expr;                                        \
         rw_assert (cond, 0, __LINE__, tag);          \
     }                                                \
-    catch (std::bad_alloc) {                         \
-        RW_ASSERT (!cond, 0, __LINE__, tag);         \
+    catch (const std::bad_alloc&) {                  \
+        rw_assert (on_bad_alloc, 0, __LINE__, tag);  \
     }                                                \
     catch (...) {                                    \
-        rw_assert (!cond, 0, __LINE__, tag);         \
+        rw_assert (false, 0, __LINE__, tag);         \
     }                                                \
     (void)0
 
@@ -279,7 +288,7 @@ int run_test (int, char* [])
         // size_t (~0) alone isn't good enough since it causes annoying
         // dialog boxes to be popped up by the MSVCRTD, the MSVC runtime
         TEST_OP_THROWS ((ptr = operator new (~0U - 4096U, std::nothrow)),
-                        (ptr == 0),
+                        (ptr == 0), false,
                         "operator new(size_t, nothrow_t) returns 0");
 
         rw_assert (!alloc.newCalled (), 0, __LINE__,
@@ -291,7 +300,7 @@ int run_test (int, char* [])
 
         // verify that the nothrow version of operator delete provided
         // by our library prevents exceptions from propagating
-        TEST_OP_THROWS ((operator delete (0, std::nothrow)), true,
+        TEST_OP_THROWS ((operator delete (0, std::nothrow)), true, false,
                         "operator delete(void*, nothrow_t) doesn't throw");
 
         // verify that the nothrow version of operator delete provided
@@ -308,7 +317,7 @@ int run_test (int, char* [])
 
         // verify that the array form of operator new throws bad_alloc on
         // failure
-        TEST_OP_THROWS ((operator new[] (1)), false,
+        TEST_OP_THROWS ((operator new[] (1)), false, true,
                         "operator new[] (size_t) throws bad_alloc");
 
         // verify that the array form of operator new provided by our
@@ -321,7 +330,7 @@ int run_test (int, char* [])
 #ifdef _RWSTD_NO_OPERATOR_NEW_ARRAY_NOTHROW
 
         TEST_OP_THROWS ((ptr = operator new[](1, std::nothrow)),
-                        (ptr == 0),
+                        (ptr == 0), false,
                         "operator new[] (size_t, nothrow_t) returns 0");
 
         rw_assert (alloc.newCalled (), 0, __LINE__,
@@ -332,7 +341,7 @@ int run_test (int, char* [])
 
 #ifdef _RWSTD_NO_OPERATOR_DELETE_ARRAY
 
-        TEST_OP_THROWS ((operator delete[] (0)), true,
+        TEST_OP_THROWS ((operator delete[] (0)), true, false,
                         "operator delete[] (void*) doesn't throw");
 
         rw_assert (alloc.deleteCalled (), 0, __LINE__,
@@ -342,7 +351,7 @@ int run_test (int, char* [])
 
 #ifdef _RWSTD_NO_OPERATOR_DELETE_ARRAY_NOTHROW
 
-        TEST_OP_THROWS ((operator delete[] (0, std::nothrow)), true,
+        TEST_OP_THROWS ((operator delete[] (0, std::nothrow)), true, false,
                         "operator delete[] (void*, nothrow_t) doesn't "
                         "throw");
 
@@ -414,7 +423,7 @@ int run_test (int, char* [])
                            "allocated memory deallocated");
 
             }
-            catch (std::bad_alloc) {
+            catch (const std::bad_alloc&) {
                 rw_assert (doFail, 0, __LINE__,
                            "expected bad_alloc exception");
 

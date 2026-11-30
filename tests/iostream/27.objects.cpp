@@ -338,14 +338,7 @@ run_test (int, char*[])
 
 #include <new>
 
-#ifndef _RWSTD_BAD_ALLOC
-     // #define if not #defined by <new> (SunPro #includes its
-     // own <new> regardless of the preprocessor search path)
-#  define _RWSTD_BAD_ALLOC std::bad_alloc
-#endif   // _RWSTD_BAD_ALLOC
-
-
-void* operator new (std::size_t n) _THROWS ((_RWSTD_BAD_ALLOC))
+void* operator new (std::size_t n) _THROWS ((std::bad_alloc))
 {
     static int recursion;
 
@@ -360,7 +353,7 @@ void* operator new (std::size_t n) _THROWS ((_RWSTD_BAD_ALLOC))
     else if (1 != recursion) {
         // avoid calling rw_warn() except when it has something
         // to warn about in case operator new() is being called
-        // by the compiler's C++ runtime (e.g., HP aCC 6.16)
+        // by the compiler's C++ runtime
         // when the driver hasn't been initialized yet (otherwise
         // the driver aborts)
         rw_warn (1 == recursion, 0, __LINE__,
@@ -382,7 +375,7 @@ void* operator new (std::size_t n) _THROWS ((_RWSTD_BAD_ALLOC))
 
     void* const ptr = std::malloc (n);
     if (!ptr)
-        throw _RWSTD_BAD_ALLOC ();
+        throw std::bad_alloc ();
 
     return ptr;
 }
@@ -413,8 +406,17 @@ void operator delete (void *ptr) _THROWS (())
     std::free (ptr);
 }
 
+#ifndef _RWSTD_NO_OPERATOR_DELETE_SIZED
 
-void* operator new[] (std::size_t n) _THROWS ((_RWSTD_BAD_ALLOC))
+void operator delete (void *ptr, std::size_t) _THROWS (())
+{
+    ::operator delete (ptr);
+}
+
+#endif   // _RWSTD_NO_OPERATOR_DELETE_SIZED
+
+
+void* operator new[] (std::size_t n) _THROWS ((std::bad_alloc))
 {
     return operator new (n);
 }
@@ -424,6 +426,15 @@ void operator delete[] (void *p) _THROWS (())
 {
     operator delete (p);
 }
+
+#ifndef _RWSTD_NO_OPERATOR_DELETE_ARRAY_SIZED
+
+void operator delete[] (void *p, std::size_t) _THROWS (())
+{
+    ::operator delete[] (p);
+}
+
+#endif   // _RWSTD_NO_OPERATOR_DELETE_ARRAY_SIZED
 
 /**************************************************************************/
 
