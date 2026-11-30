@@ -576,7 +576,6 @@ void test_append (charT*, Traits*, Allocator*, const RangeBase<
 {
     typedef std::basic_string <charT, Traits, Allocator> String;
     typedef typename String::size_type                   SizeT;
-    typedef typename String::iterator                    StringIter;
     typedef typename UserTraits<charT>::MemFun           TraitsFunc;
 
     const StringFunc     &func  = tdata.func_;

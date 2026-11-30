@@ -472,13 +472,6 @@ __rw_from_char (T*, const char *str, size_t len, bool sorted)
         throw;
     }
 
-    typedef unsigned char UChar;
-
-    // this should trivially hold given the above but the assert
-    // silences bogus HP aCC/cadvise warning #20200-D: Potential
-    // null pointer dereference
-    RW_ASSERT (0 != array);
-
     for (size_t i = 0; i < strlen_; ++i)
         array [i].data_.val_ = UChar (str_ [i]);
 

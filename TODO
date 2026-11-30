@@ -27,38 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO Localization, string and driver sources build with warnings of their own
-
-GCC 16 in 15D, on an x86-64 host, warns on these lines of the suite,
-apart from what the library's headers draw:
-
-- =-Wdangling-reference=: =22.locale.time.get= 85 and 88, and
-  =22.locale.time.put= 196, each a =const= reference bound to the
-  facet that =use_facet= returns for the temporary of =getloc ()=.
-  The stream's own locale holds the facet, so the warning is likely
-  a false positive; to be read before anything is changed.
-- =-Wunused-local-typedefs=: =21.string.append= 579 (=StringIter=).
-- =-Wunused-but-set-variable=: =tests/src/char.cpp= 1140 and 1142
-  (=fl_pound=, =paramno=).
-- =-Wshadow=: =tests/src/value.cpp= 475, a local =UChar= over the
-  global one.
-- =-Wparentheses=: =tests/src/21.strings.cpp= 350, =&&= within =||=
-  in the condition that appends the argument type's name.
-
-Only the tests named below and the driver were built, so the rest of
-the suite may have more; the entry "Ten tests build with warnings of
-their own" lists the container and =valarray= ones. Seen while
-building =22.locale.time.get=, =22.locale.time.put= and
-=21.string.append= and rebuilding the driver, 2026-11-21.
-
-Fix: each warning read in its source, then the unused names leave, the
-local takes another name, the condition takes the parentheses its
-reading needs; the dangling-reference sites change only if the read
-finds a real dangling reference.
-
-Check: the named tests and =rwtest= build in 15D with no warning that
-names a file under =tests=, and hold at pin.
-
 ** TODO =UserClass='s destructor throws, and the dialect makes it =noexcept=
 
 =UserClass::~UserClass= (=tests/src/value.cpp= 143) throws =Dtor=

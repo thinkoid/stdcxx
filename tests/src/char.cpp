@@ -1137,9 +1137,7 @@ _rw_fmtstringv (char **pbuf, size_t *pbufsize, const char *fmt, va_list va)
     ++fmt;
 
     va_list* pva      =  0;
-    bool     fl_pound = false;
     int      nelems   = -1;
-    int      paramno  = -1;
     int      elemsize = -1;
 
     union UPtr {
@@ -1148,10 +1146,8 @@ _rw_fmtstringv (char **pbuf, size_t *pbufsize, const char *fmt, va_list va)
         const UserChar *puc;
     };
 
-    if ('#' == *fmt) {
-        fl_pound = true;
+    if ('#' == *fmt)
         ++fmt;
-    }
 
     // saved caller's va_list in case it needs to be restored
     // to its orginal state after extracting argument from it
@@ -1171,14 +1167,8 @@ _rw_fmtstringv (char **pbuf, size_t *pbufsize, const char *fmt, va_list va)
         ++fmt;
     }
     else if (isdigit (UChar (*fmt))) {
-        // process positional parameter or width
         char* end = 0;
-        const int arg = int (strtol (fmt, &end, 10));
-        if ('$' == *end)
-            paramno = arg;
-        else
-            elemsize = arg;
-
+        elemsize = int (strtol (fmt, &end, 10));
         fmt = end;
     }
 
