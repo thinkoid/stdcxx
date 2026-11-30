@@ -1161,7 +1161,7 @@ _rw_vissue_diag (diag_t diag, int severity, const char *file, int line,
     };
 
     const char* const traced_diag =
-        0 == severity && diag_msgs [diag].code ? diag_msgs [diag].code : 0;
+        0 == severity ? diag_msgs [diag].code : 0;
 
     const char* const slash = file ? strrchr (file, _RWSTD_PATH_SEP) : 0;
     if (slash)

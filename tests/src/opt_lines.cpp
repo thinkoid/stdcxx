@@ -303,9 +303,7 @@ _rw_expected (int line)
 int
 rw_enabled (int line)
 {
-    int nenabled = 0;
-    int ndisabled = 0;
-
+    bool has_enabled = false;
     int line_enabled = -1;
 
     for (size_t i = 0; i != nlineranges; ++i) {
@@ -313,13 +311,10 @@ rw_enabled (int line)
         const int first = lineranges [i].first;
         const int last  = lineranges [i].last;
 
-        if (lineranges [i].flags & l_disabled) {
-            ++ndisabled;
+        if (lineranges [i].flags & l_enabled) {
+            has_enabled = true;
         }
-        else if (lineranges [i].flags & l_enabled) {
-            ++nenabled;
-        }
-        else {
+        else if (!(lineranges [i].flags & l_disabled)) {
             continue;
         }
 
@@ -327,7 +322,7 @@ rw_enabled (int line)
             line_enabled = 0 != (lineranges [i].flags & l_enabled);
     }
 
-    if (nenabled && -1 == line_enabled)
+    if (has_enabled && -1 == line_enabled)
         line_enabled = 0;
 
     return line_enabled;

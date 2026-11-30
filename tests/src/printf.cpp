@@ -1127,7 +1127,6 @@ _rw_fmtllong (const FmtSpec &spec, Buffer &buf, _RWSTD_LONG_LONG val)
         const bool is_signed = 'd' == spec.cvtspec || 'i' == spec.cvtspec;
         const bool neg = 0 > val && is_signed;
 
-        typedef unsigned _RWSTD_LONG_LONG ULLong;
         ULLong uval = ULLong (neg ? -val : val);
 
         do {
@@ -1302,13 +1301,10 @@ _rw_fmtinteger (FmtSpec *pspec, size_t paramno, Buffer &buf, VarArgs *pva)
         // fall thru
 
     case 'x':
-        if (-1 == spec.base)
-            spec.base = 16;
-        // fall thru
-
     case 'X':
         if (-1 == spec.base)
             spec.base = 16;
+        // fall thru
 
     case 'u':
         if (spec.mod == spec.mod_hh) {
@@ -2837,13 +2833,13 @@ _rw_vasnprintf_ext (FmtSpec    *pspec,
         break;
     }
 
-    case 'w': {   // %{Iw}
+    case 'w':   // %{Iw}
         if (spec.mod == spec.mod_ext_I) {   // ios::seekdir
             spec.param.int_ = PARAM (int_, pva);
             len = _rw_fmtseekdir (spec, buf, spec.param.int_);
             break;
         }
-    }
+        // fall through
 
     default:
         if (spec.strarg) {

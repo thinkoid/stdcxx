@@ -889,7 +889,7 @@ bool _rw_brace_graph::brace_expand (_rw_recursion_context* self, char sep)
     // if this node has no children or siblings, we have found a full
     // expansion.
     if (!self->node_ ||
-        !self->node_->sibling_ && !self->node_->child_) {
+        (!self->node_->sibling_ && !self->node_->child_)) {
 
         const size_t length_before = string_.length_;
 

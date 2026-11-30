@@ -879,9 +879,6 @@ rw_runopts (int argc, char *argv[])
     // return status
     int status = 0;
 
-    // number of options processed
-    int nopts = 0;
-
     // pointer to the option whose callback will be invoked
     // for command line options that do not match any other
     cmdopts_t* not_found_opt = 0;
@@ -977,9 +974,6 @@ rw_runopts (int argc, char *argv[])
 
                         // matching option has been found
                         found = true;
-
-                        // increment the number of options processed
-                        ++nopts;
                     }
 
                     // avoid ordinary option processing below
@@ -999,10 +993,6 @@ rw_runopts (int argc, char *argv[])
 
                     // process it and its arguments, if any
                     status = _rw_runopt (opt, opt_argc, opt_argv);
-
-                    // increment the number of options processed
-                    // (whether successfully or otherwise)
-                    ++nopts;
 
                     if (status) {
                         // when the status returned from the last callback

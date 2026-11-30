@@ -27,21 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO A clean build of =rwtest= draws further GCC warnings
-
-GCC 16 in 15D warns about the conjunction in =braceexp.cpp= 892,
-the unused counters in =cmdopt.cpp= 883 and =opt_lines.cpp= 307,
-and the array address tested in =driver.cpp= 1164. In =printf.cpp=
-it reports a shadowed =ULLong= at 1129 and switch fallthrough at
-1309 and 2832. All paths are under =tests/src/=.
-
-Fix: read the expressions and switch arms against their callers.
-Remove unused bookkeeping and express the intended conditions and
-fallthroughs.
-
-Check: rebuild the whole driver and compare the affected driver
-self-tests with the 15D pin.
-
 ** TODO GCC questions three formatted output bounds in =rwtest=
 
 A clean GCC 16 build of the 15D driver reports =-Wformat-overflow=
