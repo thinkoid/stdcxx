@@ -296,6 +296,38 @@ Check: exercise narrow and wide arrays declared volatile and verify that
 the reads use volatile-qualified lvalues. The ordinary string cases hold
 at their pins.
 
+** TODO The wide =27.istream.sentry= facet reenters its classification overrides
+
+In =Ctype<wchar_t>=, the scalar =do_is= fallback calls =Base::is=,
+whose virtual call returns to the override. The range overload does
+the same for every request. The sentry rows ask only for scalar =space=.
+
+Fix: call the base classification implementation directly where the
+facet delegates, and apply the custom whitespace rule to the range.
+
+Check: classify a digit and a range containing the chosen whitespace
+character. Each request completes and the scalar and range masks agree.
+
+** TODO =UserCtype<wchar_t>::do_scan_not= skips unlisted characters
+
+With a custom table listing only 'a' as space, =is(space, L'b')=
+is false, but =scan_not= on "ab" returns the end, past the 'b'.
+
+Fix: an unlisted character has a zero mask in both lookups.
+
+Check: the scan on "ab" stops at offset 1.
+
+** TODO =UserCtype<wchar_t>= attributes classification exceptions to =toupper=
+
+The classification overrides pass =mf_toupper= to =_rw_check_char=.
+With =throw_char_= set to 'a', =is(space, L'a')= increments the
+=toupper= throw counter and leaves the =is= throw counter at zero.
+
+Fix: pass each classification operation's own identifier.
+
+Check: inject a character exception in each overload and check the
+reported operation and its throw counter.
+
 * Certification
 
 The scripts under =bin= and the nightly run: building the
