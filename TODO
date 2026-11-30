@@ -27,17 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO The =rw_match= diagnostics pass integer literals to =%zu=
-
-The three =rw_match= row macros in =0.char= pass =len= and =expect=
-to =%zu= as =int=. With =--trace= a passing row with expected count 2
-can print a different expected count beside the correct result of 2.
-
-Fix: pass =size_t= values for the two =%zu= arguments.
-
-Check: run =0.char --trace= and compare the printed lengths and
-expected counts with the rows for all three overloads.
-
 ** TODO Review test tools and retire those of limited use
 
 The formatter uses =__rw_memattr= to recognize some invalid addresses

@@ -744,8 +744,8 @@ test_rw_match ()
   rw_assert (expect == result,                                          \
              0, __LINE__,                                               \
              "rw_match(%{#*s}, %{#*s}, %zu) == %zu, got %zu",           \
-             int (sizeof s1 - 1), s1, int (sizeof s2 - 1), s2, len,     \
-             expect, result)
+             int (sizeof s1 - 1), s1, int (sizeof s2 - 1), s2,          \
+             size_t (len), size_t (expect), result)
 
     TEST (0,      0,        -1, 0);
     TEST ("",     0,        -1, 0);
@@ -899,8 +899,8 @@ test_rw_match ()
              0, __LINE__,                                                    \
              "rw_match(%{#*s}, L%{#*ls}, %zu) == %zu, got %zu",              \
              int (sizeof s1 - 1), s1,                                        \
-             n2, s2, len,                                                    \
-             expect, result)
+             n2, s2,                                                         \
+             size_t (len), size_t (expect), result)
 
 #define TEST(s1, s2, len, expect) \
     TEST_WIDE (s1, s2, int (sizeof (s2) / sizeof *(s2) - 1), len, expect)
@@ -1001,8 +1001,8 @@ test_rw_match ()
   rw_assert (expect == result,                                          \
              0, __LINE__,                                               \
              "rw_match(%{#*s}, %{#*s}, %zu) == %zu, got %zu",           \
-             int (sizeof s1 - 1), s1, int (sizeof s2 - 1), s2, len,     \
-             expect, result)
+             int (sizeof s1 - 1), s1, int (sizeof s2 - 1), s2,          \
+             size_t (len), size_t (expect), result)
 
     TEST (0,      0,  -1, 0);
     TEST ("",     0,  -1, 0);
