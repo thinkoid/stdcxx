@@ -813,16 +813,17 @@ test (charT*, const char *cname)
 
 /***********************************************************************/
 
+template <class charT>
 static void
-test_wide_throw (UserCtypeBase::MemFunc fun, const char *signature)
+check_throw (charT *tag, UserCtypeBase::MemFunc fun, const char *signature)
 {
-    const wchar_t src[] = L"a";
+    const charT src[] = { make_char ('a', tag) };
     const std::ctype_base::mask space = std::ctype_base::space;
     std::ctype_base::mask dst [1];
 
     for (int custom = 0; custom != 2; ++custom) {
-        UserCtype<wchar_t> ctp (custom ? custom_chars : 0,
-                                custom ? custom_masks : 0);
+        UserCtype<charT> ctp (custom ? custom_chars : 0,
+                              custom ? custom_masks : 0);
         ctp.throw_char_ = 'a';
         try {
             if (fun == ctp.mf_is)
@@ -832,17 +833,33 @@ test_wide_throw (UserCtypeBase::MemFunc fun, const char *signature)
             else
                 ctp.scan_is (space, src, src + 1);
 
-            rw_assert (false, 0, __LINE__, "%s failed to throw", signature);
+            rw_assert (false, 0, __LINE__, "UserCtype<%s>%s failed to throw",
+                       ctp.cname_, signature);
         }
         catch (const UserCtypeBase::Exception &ex) {
             rw_assert (0 != strstr (ex.what (), signature), 0, __LINE__,
                        "expected %s in \"%s\"", signature, ex.what ());
             rw_assert (1 == ctp.n_throws_ [fun]
                        && 0 == ctp.n_throws_ [ctp.mf_toupper], 0, __LINE__,
-                       "%s throws: %zu, toupper throws: %zu", signature,
+                       "UserCtype<%s>%s throws: %zu, toupper throws: %zu",
+                       ctp.cname_, signature,
                        ctp.n_throws_ [fun], ctp.n_throws_ [ctp.mf_toupper]);
         }
     }
+}
+
+template <class charT>
+static void
+test_classification_throws (charT *tag)
+{
+    if (0 <= opt_is) {
+        check_throw (tag, UserCtypeBase::mf_is, "::is(mask, char_type)");
+        check_throw (tag, UserCtypeBase::mf_is_range,
+                     "::is(const char_type*, const char_type*, mask*)");
+    }
+    if (0 <= opt_scan_is)
+        check_throw (tag, UserCtypeBase::mf_scan_is,
+                     "::scan_is(mask, const char_type*, const char_type*)");
 }
 
 static int
@@ -851,17 +868,10 @@ run_test (int, char**)
     test ((char*)0, "char");
 
     test ((wchar_t*)0, "wchar_t");
-
-    if (0 <= opt_is) {
-        test_wide_throw (UserCtypeBase::mf_is, "::is(mask, char_type)");
-        test_wide_throw (UserCtypeBase::mf_is_range,
-                         "::is(const char_type*, const char_type*, mask*)");
-    }
-    if (0 <= opt_scan_is)
-        test_wide_throw (UserCtypeBase::mf_scan_is,
-                         "::scan_is(mask, const char_type*, const char_type*)");
+    test_classification_throws ((wchar_t*)0);
 
     test ((UserChar*)0, "UserChar");
+    test_classification_throws ((UserChar*)0);
 
     return 0;
 }

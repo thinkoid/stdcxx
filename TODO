@@ -27,17 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO =ctype<UserChar>= attributes classification exceptions to =toupper=
-
-Both =do_is= overloads and =do_scan_is= pass =mf_toupper= to
-=_rw_check_char=. A character exception names =to_upper(char_type)=
-and increments its throw counter.
-
-Fix: pass the classification operation's own identifier.
-
-Check: inject a character exception in each overload with the default
-and custom tables. Check the operation name and its throw counter.
-
 ** TODO The wide =rw_match= self-test computes an array bound from a pointer
 
 The diagnostic in =tests/self/0.char.cpp= 902 computes the length of
