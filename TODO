@@ -27,25 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO Two =float= rows of =22.locale.num.get= take the row before for their upper bound
-
-=test_flt_uflow= in =tests/localization/22.locale.num.get.cpp= sets
-the global =pmax= for its range rows and clears it after two more
-rows, the ones that read =_RWSTD_DBL_MIN= and expect =FLT_MIN= and
-=-FLT_MIN=. =do_test= writes each extracted value back through =pmax=,
-so those two rows accept anything from their value up to what the row
-before them extracted. That is at most 0 after a correct run and the
-rows are then exact, but a wrong result in one row loosens the next:
-with a =get= that never stores, both pass. The pointer is a =void*=
-cast to the type under test.
-
-Fix: =do_test= takes the upper bound and the place for the result as
-arguments of the tested type, the range rows pass them, and the global
-leaves.
-
-Check: with =x= put back to its start after every =get=, in a scratch
-copy, the two rows go red; =22.locale.num.get= in 15D is at its pin.
-
 ** TODO =22.locale.num.get= draws =-Wmaybe-uninitialized= when optimized
 
 =do_test= in =tests/localization/22.locale.num.get.cpp= sets

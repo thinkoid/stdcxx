@@ -235,14 +235,6 @@ struct NumGet: std::num_get<charT, InputIterator>
 
 /**************************************************************************/
 
-// if non-zero expected to point to a maximum valid value
-// of type T that's being tested below (used for floating
-// point ranges)
-// on function return, the pointed to value is overwritten
-// with the actual extracted value
-void *pmax = 0;
-
-
 enum IterType { iter_pointer, iter_istreambuf, iter_input };
 
 template <class charT, class nativeT>
@@ -257,7 +249,9 @@ int do_test (int         lineno,          // line number
              int         flags = 0,       // initial set of flags
              int         err_expect = -1, // expected iostate
              const std::string &grouping = "",   // optional grouping string
-             bool        fail_stores = false)    // a failbit row that stores
+             bool        fail_stores = false,      // a failbit row that stores
+             const nativeT *upper = 0,             // inclusive upper bound
+             nativeT       *result = 0)            // extracted value, if wanted
 {
     typedef std::char_traits<charT> Traits;
 
@@ -327,9 +321,7 @@ int do_test (int         lineno,          // line number
     std::ios_base::iostate err;
     std::ptrdiff_t         consumed;
 
-    // if pmax is non-zero it points to the upper bound of the range
-    // that the extracted value can be in
-    const nativeT val_max = pmax ? *(nativeT*)pmax : val;
+    const nativeT val_max = upper ? *upper : val;
 
     int eat_ok   = 0;
     int value_ok = 0;
@@ -423,13 +415,11 @@ int do_test (int         lineno,          // line number
                !grouping.empty () && '%' != grouping [0],
                int (grouping.size ()), grouping.data (),
                TOSTR (initial), TOSTR (x), err,
-               TOSTR (val), 0 != pmax, TOSTR (val_max),
+               TOSTR (val), 0 != upper, TOSTR (val_max),
                err_expect);
 
-    if (pmax) {
-        // store the extracted value into the pointed to location
-        *(nativeT*)pmax = x;
-    }
+    if (result)
+        *result = x;
 
     if (!grouping.empty () && '%' == grouping [0]) {
 
@@ -478,23 +468,25 @@ int do_test (int         lineno,          // line number
              int         flags = 0,       // initial set of flags
              int         err_expect = -1, // expected iostate
              const std::string &grouping = "",   // optional grouping string
-             bool        fail_stores = false)    // a failbit row that stores
+             bool        fail_stores = false,      // a failbit row that stores
+             const nativeT *upper = 0,             // inclusive upper bound
+             nativeT       *result = 0)            // extracted value, if wanted
 {
     switch (ctype) {
     case narrow_char:
         return do_test (lineno, (char*)0, cname, itype, iname,
                         val, str, eat_expect, flags, err_expect, grouping,
-                        fail_stores);
+                        fail_stores, upper, result);
     case wide_char:
         return do_test (lineno, (wchar_t*)0, cname, itype, iname,
                         val, str, eat_expect, flags, err_expect, grouping,
-                        fail_stores);
+                        fail_stores, upper, result);
     case user_char:
         break;
 #if 0   // disabled
         return do_test (lineno, (UserChar*)0, cname, itype, iname,
                         val, str, eat_expect, flags, err_expect, grouping,
-                        fail_stores);
+                        fail_stores, upper, result);
 #endif   // disabled
     }
 
@@ -2337,6 +2329,17 @@ void test_floating_point (CharType ctype, const char *cname,
 
 /**************************************************************************/
 
+// An underflow range row consumes its input and expects eofbit.
+template <class FloatT>
+void test_range (int line, CharType ctype, const char *cname,
+                 IterType itype, const char *iname, FloatT low, FloatT high,
+                 const char *str, int consumed, FloatT *result = 0)
+{
+    do_test (line, ctype, cname, itype, iname, low, str, consumed,
+             0, Eof, "", false, &high, result);
+}
+
+
 static void
 test_flt_uflow (CharType ctype, const char *cname,
                 IterType itype, const char *iname)
@@ -2347,10 +2350,6 @@ test_flt_uflow (CharType ctype, const char *cname,
              "std::num_get<%s, %s>::get (..., float&) on underflow",
              cname, iname);
 
-    // exercise bahvior on underflow
-    static float val = 0;
-    pmax = &val;
-
     // on underflow, get() follows C99 requirements on strtof()
     // i.e., it stores a value in the range [0, +/-FLT_MIN]
     // the function does NOT set failbit on underflow (regardless
@@ -2360,36 +2359,35 @@ test_flt_uflow (CharType ctype, const char *cname,
     //     normalized positive number in the return type; whether
     //     errno acquires the value ERANGE is implementation-defined.
 
-    TEST (T, (val = FLT_MIN, 0.0f), "1.111111e-9999", 14, 0, Eof);
-    rw_assert (!(val < 0.0), 0, __LINE__,
+    float positive = 0.0f;
+    test_range (T, 0.0f, FLT_MIN, "1.111111e-9999", 14, &positive);
+    rw_assert (!(positive < 0.0f), 0, __LINE__,
                "correct sign after positive underflow");
 
-    TEST (T, (val = 0.0f, -FLT_MIN), "-1.111111e-9999", 15, 0, Eof);
-    rw_assert (!(val > 0.0), 0, __LINE__,
+    float negative = 0.0f;
+    test_range (T, -FLT_MIN, 0.0f, "-1.111111e-9999", 15, &negative);
+    rw_assert (!(negative > 0.0f), 0, __LINE__,
                "correct sign after negative underflow");
 
     if (1.234567e-39 < FLT_MIN) {
-        TEST (T, (val = FLT_MIN, 0.0f),   "1.234567e-39", 12, 0, Eof);
-        TEST (T, (val = 0.0f, -FLT_MIN), "-1.234567e-39", 13, 0, Eof);
+        test_range (T, 0.0f, FLT_MIN, "1.234567e-39", 12);
+        test_range (T, -FLT_MIN, 0.0f, "-1.234567e-39", 13);
     }
 
     if (1.234567e-49 < FLT_MIN) {
-        TEST (T, (val = FLT_MIN, 0.0f),   "1.234567e-49", 12, 0, Eof);
-        TEST (T, (val = 0.0f, -FLT_MIN), "-1.234567e-49", 13, 0, Eof);
+        test_range (T, 0.0f, FLT_MIN, "1.234567e-49", 12);
+        test_range (T, -FLT_MIN, 0.0f, "-1.234567e-49", 13);
     }
 
     if (1.234567e-99 < FLT_MIN) {
-        TEST (T, (val = FLT_MIN, 0.0f),   "1.234567e-99", 12, 0, Eof);
-        TEST (T, (val = 0.0f, -FLT_MIN), "-1.234567e-99", 13, 0, Eof);
+        test_range (T, 0.0f, FLT_MIN, "1.234567e-99", 12);
+        test_range (T, -FLT_MIN, 0.0f, "-1.234567e-99", 13);
     }
 
     // exercise facet's behavior on underflow:
     //   parsing succeeds (fail is clear), +/-min is stored
     TEST (T,  FLT_MIN, _RWSTD_STRSTR ( _RWSTD_DBL_MIN), -1, 0, Eof);
     TEST (T, -FLT_MIN, _RWSTD_STRSTR (-_RWSTD_DBL_MIN), -1, 0, Eof);
-
-    pmax = 0;   // reset before next test
-
 
     rw_info (0, 0, 0, "std::num_get<%s, %s>::get (..., float&) on overflow",
              cname, iname);
@@ -2513,10 +2511,6 @@ void test_dbl_uflow (CharType ctype, const char *cname,
     rw_info (0, 0, 0, "std::num_get<%s, %s>::get (..., double&) on underflow",
              cname, iname);
 
-    // exercise bahvior on underflow
-    static double val = DBL_MIN;
-    pmax = &val;
-
     // on underflow, get() follows C99 requirements on strtod()
     // i.e., it stores a value in the range [0, +/-DBL_MIN]
     // the function does NOT set failbit on underflow (regardless
@@ -2526,26 +2520,23 @@ void test_dbl_uflow (CharType ctype, const char *cname,
     //     normalized positive number in the return type; whether
     //     errno acquires the value ERANGE is implementation-defined.
 
-    TEST (T, (val = DBL_MIN, 0.0),   "1.111111e-9999", 14, 0, Eof);
-    TEST (T, (val = 0.0, -DBL_MIN), "-1.111111e-9999", 15, 0, Eof);
+    test_range (T, 0.0, DBL_MIN, "1.111111e-9999", 14);
+    test_range (T, -DBL_MIN, 0.0, "-1.111111e-9999", 15);
 
     if (1.23456789e-309L < DBL_MIN) {
-        TEST (T, (val = DBL_MIN, 0.0),   "1.23456789e-309", 15, 0, Eof);
-        TEST (T, (val = 0.0, -DBL_MIN), "-1.23456789e-309", 16, 0, Eof);
+        test_range (T, 0.0, DBL_MIN, "1.23456789e-309", 15);
+        test_range (T, -DBL_MIN, 0.0, "-1.23456789e-309", 16);
     }
 
     if (1.234567e-409L < DBL_MIN) {
-        TEST (T, (val = DBL_MIN, 0.0),   "1.23456789e-409", 15, 0, Eof);
-        TEST (T, (val = 0.0, -DBL_MIN), "-1.23456789e-409", 16, 0, Eof);
+        test_range (T, 0.0, DBL_MIN, "1.23456789e-409", 15);
+        test_range (T, -DBL_MIN, 0.0, "-1.23456789e-409", 16);
     }
 
     if (1.234567e-999L < DBL_MIN) {
-        TEST (T, (val = DBL_MIN, 0.0),   "1.23456789e-999", 15, 0, Eof);
-        TEST (T, (val = 0.0, -DBL_MIN), "-1.23456789e-999", 16, 0, Eof);
+        test_range (T, 0.0, DBL_MIN, "1.23456789e-999", 15);
+        test_range (T, -DBL_MIN, 0.0, "-1.23456789e-999", 16);
     }
-
-    pmax = 0;   // reset before next test
-
 
 #  ifdef _RWSTD_LDBL_MAX
 
@@ -2630,10 +2621,6 @@ test_ldbl_uflow (CharType ctype, const char *cname,
              "std::num_get<%s, %s>::get (..., long double&) on underflow",
              cname, iname);
 
-    // exercise bahvior on underflow
-    static long double val = LDBL_MIN;
-    pmax = &val;
-
     // on underflow, get() follows C99 requirements on strtold()
     // i.e., it stores a value in the range [0, +/-LDBL__MIN]
     // the function does NOT set failbit on underflow (regardless
@@ -2643,24 +2630,21 @@ test_ldbl_uflow (CharType ctype, const char *cname,
     //     normalized positive number in the return type; whether
     //     errno acquires the value ERANGE is implementation-defined.
 
-    TEST (T, (val = LDBL_MIN, 0.0L),   "1.987654321e-99999", 18, 0, Eof);
-    TEST (T, (val = 0.0L, -LDBL_MIN), "-1.987654321e-99999", 19, 0, Eof);
+    test_range (T, 0.0L, LDBL_MIN, "1.987654321e-99999", 18);
+    test_range (T, -LDBL_MIN, 0.0L, "-1.987654321e-99999", 19);
 
     const char fmt[] = "%Lg";
 
     long double ld = 0.0;
     if (1 == std::sscanf ("3.456789e-4932", fmt, &ld) && ld < LDBL_MIN) {
-        TEST (T, (val = LDBL_MIN, 0.0L),   "3.456789e-4932", 14, 0, Eof);
-        TEST (T, (val = 0.0L, -LDBL_MIN), "-3.456789e-4932", 15, 0, Eof);
+        test_range (T, 0.0L, LDBL_MIN, "3.456789e-4932", 14);
+        test_range (T, -LDBL_MIN, 0.0L, "-3.456789e-4932", 15);
     }
 
     if (1 == std::sscanf ("3.456789e-9999", fmt, &ld) && ld < LDBL_MIN) {
-        TEST (T, (val = LDBL_MIN, 0.0L),   "3.456789e-9999", 14, 0, Eof);
-        TEST (T, (val = 0.0L, -LDBL_MIN), "-3.456789e-9999", 15, 0, Eof);
+        test_range (T, 0.0L, LDBL_MIN, "3.456789e-9999", 14);
+        test_range (T, -LDBL_MIN, 0.0L, "-3.456789e-9999", 15);
     }
-
-    pmax = 0;   // reset before next test
-
 
 #  ifdef _RWSTD_LDBL_MAX
 
