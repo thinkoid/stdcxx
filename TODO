@@ -27,18 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO The integer limit strings of =22.locale.num.get= keep arms for a 16-bit =long=
-
-=test_long= and =test_ulong= in
-=tests/localization/22.locale.num.get.cpp= pick their limit strings
-by ~LONG_MAX == 0x7fffL~ and ~ULONG_MAX == 0xffffUL~ first, and
-=test_pvoid= by ~ULONG_MAX == 0xffffUL~. ISO C gives =LONG_MAX= a
-minimum of 2147483647, so no implementation takes those arms.
-
-Fix: the three arms leave; each chain starts at the 32-bit arm.
-
-Check: =22.locale.num.get= in 15D is at its pin on an LP64 host.
-
 ** TODO The =--enable-num_get= mode of =22.locale.num.put= fails 552 assertions
 
 =tests/localization/22.locale.num.put.cpp= reads each row's output

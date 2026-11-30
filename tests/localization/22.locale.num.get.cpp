@@ -1167,20 +1167,7 @@ test_long (CharType ctype, const char *cname,
 
 
     // exercise signed integer overflow
-#if LONG_MAX == 0x7fffL
-    const char lmin[]         = "-32768";
-    const char lmin_minus_1[] = "-32769";
-    const char lmin_minus_2[] = "-32770";
-    const char lmin_minus_3[] = "-32771";
-
-    const char lmax[]         = "32767";
-    const char lmax_plus_1[]  = "32768";
-    const char lmax_plus_2[]  = "32769";
-    const char lmax_plus_3[]  = "32770";
-    const char lmax_x_f[]     = "0x7ffff";
-
-    const char vflow_1[]      = "327670";
-#elif LONG_MAX == 0x7fffffffL
+#if LONG_MAX == 0x7fffffffL
     const char lmin[]         = "-2147483648";
     const char lmin_minus_1[] = "-2147483649";
     const char lmin_minus_2[] = "-2147483650";
@@ -1284,14 +1271,7 @@ test_ulong (CharType ctype, const char *cname,
     TEST (T, ULONG_MAX - 65535UL + 1UL, "-65535", 6, 0, Eof);
 
     // exercise integer overflow
-#if ULONG_MAX == 0xffffUL
-    const char ulmax[]        = "65535";
-    const char ulmax_plus_1[] = "65536";
-    const char ulmax_plus_2[] = "65537";
-    const char ulmax_plus_3[] = "65538";
-    const char ulmax_x_f[]    = "0xfffff";
-    const char vflow_1[]      = "131061";
-#elif ULONG_MAX == 0xffffffffUL
+#if ULONG_MAX == 0xffffffffUL
     const char ulmax[]        = "4294967295";   // 0xffffffffUL
     const char ulmax_plus_1[] = "4294967296";   // 0xffffffffUL + 1
     const char ulmax_plus_2[] = "4294967297";   // 0xffffffffUL + 2
@@ -2003,9 +1983,6 @@ test_pvoid (CharType ctype, const char *cname,
     || ULONG_MAX > 0xffffffffUL
     const char pvmax[]        = "0xffffffffffffffff";
     const char pvmax_plus_1[] = "0x10000000000000000";
-#elif ULONG_MAX == 0xffffUL
-    const char pvmax[]        = "0xffff";
-    const char pvmax_plus_1[] = "0x10000";
 #elif ULONG_MAX == 0xffffffffUL
     const char pvmax[]        = "0xffffffff";
     const char pvmax_plus_1[] = "0x100000000";
