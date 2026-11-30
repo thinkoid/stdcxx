@@ -946,7 +946,7 @@ do_is (mask m, char_type ch) const
 
     const size_t uch = size_t (ch);
 
-    _rw_check_char (*this, mf_toupper, uch);
+    _rw_check_char (*this, mf_is, uch);
 
     if (masks_ == _rw_char_masks) {
         return uch < 256 ? 0 != (masks_ [uch] & m) : false;
@@ -971,7 +971,7 @@ do_is (const char_type *lo, const char_type *hi, mask *vec) const
 
             const size_t uch = size_t (*lo);
 
-            _rw_check_char (*this, mf_toupper, uch);
+            _rw_check_char (*this, mf_is_range, uch);
 
             *vec = mask (uch < 256 ? masks_ [uch] : 0);
         }
@@ -979,7 +979,7 @@ do_is (const char_type *lo, const char_type *hi, mask *vec) const
     else {
         for ( ; lo < hi; ++lo, ++vec) {
 
-            _rw_check_char (*this, mf_toupper, size_t (*lo));
+            _rw_check_char (*this, mf_is_range, size_t (*lo));
 
             bool found = false;
 
@@ -1012,7 +1012,7 @@ do_scan_is (mask m, const char_type *lo, const char_type *hi) const
         for ( ; lo < hi; ++lo) {
             const size_t uch = size_t (*lo);
 
-            _rw_check_char (*this, mf_toupper, uch);
+            _rw_check_char (*this, mf_scan_is, uch);
 
             if (uch < 256 && masks_ [uch] & m)
                 break;
@@ -1021,7 +1021,7 @@ do_scan_is (mask m, const char_type *lo, const char_type *hi) const
     else {
         for ( ; lo < hi; ++lo) {
 
-            _rw_check_char (*this, mf_toupper, size_t (*lo));
+            _rw_check_char (*this, mf_scan_is, size_t (*lo));
 
             for (size_t i = 0; 0 <= chars_ [i]; ++i) {
                 if (chars_ [i] == int (*lo) && masks_ [i] & m)
