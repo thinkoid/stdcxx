@@ -78,7 +78,6 @@ struct GreaterThanPredicate
 
 private:
     const int value_;
-    void operator= (GreaterThanPredicate&);   // not assignable
 };
 
 template<class T> std::size_t GreaterThanPredicate<T>::funcalls_;

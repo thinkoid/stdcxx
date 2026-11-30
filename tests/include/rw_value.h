@@ -295,6 +295,8 @@ struct BinaryPredicate
 
     BinaryPredicate (binary_op);
 
+    BinaryPredicate (const BinaryPredicate &rhs): op_ (rhs.op_) { }
+
     virtual ~BinaryPredicate ();
 
     virtual conv_to_bool operator()(const UserClass&,

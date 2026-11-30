@@ -77,7 +77,6 @@ struct Predicate
     }
 
 private:
-    void operator= (Predicate&);
     const T &val_;
 };
 

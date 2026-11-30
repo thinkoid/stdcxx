@@ -329,6 +329,8 @@ struct Size
     Size (IntegralT val, int /* dummy */ )
         : val_ (val) { /* empty */ }
 
+    Size (const Size &rhs): val_ (rhs.val_) { }
+
     // Size must be convertible to an integral type
     operator IntegralT () const { return val_; }
 

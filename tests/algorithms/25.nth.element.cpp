@@ -65,6 +65,8 @@ struct StrictWeakLess
         funcalls_ = 0;
     }
 
+    StrictWeakLess (const StrictWeakLess&) { }
+
     // return a type other than bool but one that is implicitly
     // convertible to bool to detect incorrect assumptions
     conv_to_bool operator() (const T &x, const T &y) /* non-const */ {

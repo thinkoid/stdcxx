@@ -101,6 +101,8 @@ struct LessThan
         funcalls_ = 0;
     }
 
+    LessThan (const LessThan&) { }
+
     // return a type other than bool but one that is implicitly
     // convertible to bool to detect incorrect assumptions
     conv_to_bool operator() (const UserClass &lhs, const Y &rhs) {

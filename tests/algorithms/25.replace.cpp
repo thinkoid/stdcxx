@@ -123,7 +123,6 @@ struct EqualityPredicate
     }
 
 private:
-    void operator= (EqualityPredicate&);
     const T &val_;
 };
 
