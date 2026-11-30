@@ -27,32 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO =27.ostream= and =27.istream.sentry= build with warnings of their own
-
-GCC 16 in 15D warns on the sources of two stream tests, apart from what
-the library's headers draw (lines as of the =test_formatted= message
-change):
-
-- =27.ostream= 998, in =test_formatted=: =-Wparentheses= on
-  ~!exceptions || !tsb.fails_ && !tnp.fails_~, once per instantiation
-  (40).
-- =27.ostream= 1104 (=Ostream= in the outer =test_formatted=) and 1589
-  (=Streambuf= in =test_flush=): =-Wunused-local-typedefs=.
-- =27.istream.sentry= 190: =-Wmaybe-uninitialized= on the constructor
-  of the test's =Ctype<char>=, which passes its member =table_= to the
-  =ctype<char>= base before the body fills it.
-
-The kinds of the first two are those of "Ten tests build with warnings
-of their own", which read only the container and =valarray= tests.
-Seen while building the stream tests, 2026-11-21.
-
-Fix: the condition takes the parentheses its precedence already
-gives; the unused typedefs leave; for the =Ctype<char>= warning, read
-whether =ctype<char>='s constructor reads the table before deciding.
-
-Check: the two tests build in 15D with no warning that names a file
-under =tests=; both hold at pin.
-
 ** TODO The =time_data= comments of the time tests misspell "designator"
 
 =struct time_data= in =tests/localization/22.locale.time.get.cpp= 1765

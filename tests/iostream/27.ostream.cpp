@@ -995,7 +995,7 @@ void test_formatted (charT, int line1, int line2,
         // verify that width(0) has been called (unless there are exceptions
         // involved, in which case it's unspecified whether width(0) has or
         // has not been called
-        pass = !((!exceptions || !tsb.fails_ && !tnp.fails_) && os.width ());
+        pass = !((!exceptions || (!tsb.fails_ && !tnp.fails_)) && os.width ());
 
         rw_assert (pass, __FILE__, line1,
                    "%d. std::basic_ostream<%s>::operator<<(%s = %s)"
@@ -1092,8 +1092,6 @@ void test_formatted (charT, int line, T val,
     // determine which overload of num_put::put() is expected
     // to be called for a value of type T; 0 for non-numeric
     const int npo = select_overload (val);
-
-    typedef std::basic_ostream<charT, std::char_traits<charT> > Ostream;
 
 #define T      charT (), line, __LINE__
 #define TEST   test_formatted
@@ -1577,8 +1575,7 @@ void test_flush (charT)
     rw_info (0, 0, __LINE__,
              "std::basic_ostream<%s>::flush() ", cname);
 
-    typedef std::basic_ostream<charT, std::char_traits<charT> >   Ostream;
-    typedef std::basic_streambuf<charT, std::char_traits<charT> > Streambuf;
+    typedef std::basic_ostream<charT, std::char_traits<charT> > Ostream;
 
     {
         test_streambuf<charT> tsb (0);

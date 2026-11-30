@@ -147,8 +147,6 @@ struct Ctype: std::ctype<charT>
 
     const charT ws_;   // whitespace character
 
-    std::ctype_base::mask table_ [256];
-
     Ctype (unsigned ref, charT white)
         : Base (ref), ws_ (white) { }
 
@@ -184,18 +182,23 @@ struct Ctype: std::ctype<charT>
 };
 
 
-// specialized for ctype<char>
-template <>
-Ctype<char>::Ctype (unsigned ref, char white)
-    : Base (table_, false, ref), ws_ (white)
+struct CtypeTable
 {
-    for (unsigned i = 0; i != sizeof table_ / sizeof *table_; ++i)
-        table_ [i] = std::ctype_base::mask ();
+    std::ctype_base::mask table_ [std::ctype<char>::table_size];
 
-    typedef unsigned char UChar;
+    explicit CtypeTable (char white)
+        : table_ () {
+        table_ [static_cast<unsigned char>(white)] = std::ctype_base::space;
+    }
+};
 
-    table_ [UChar (ws_)] = std::ctype_base::space;
-}
+
+template <>
+struct Ctype<char>: private CtypeTable, std::ctype<char>
+{
+    Ctype (unsigned ref, char white)
+        : CtypeTable (white), std::ctype<char> (table_, false, ref) { }
+};
 
 
 template <class charT, class Traits>
