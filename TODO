@@ -27,16 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO The input =MyStreambuf= constructor declares an unused type
-
-The copy loop in =tests/include/rw_streambuf.h= 276 declares =UChar=
-and passes the source character directly to =make_char=.
-
-Fix: remove the unused declaration.
-
-Check: =21.string.io= builds without the header's
-=-Wunused-local-typedefs= warning and holds at pin.
-
 ** TODO A clean build of =rwtest= draws further GCC warnings
 
 GCC 16 in 15D warns about the conjunction in =braceexp.cpp= 892,

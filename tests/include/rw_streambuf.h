@@ -273,8 +273,6 @@ MyStreambuf (const char *buf, std::streamsize bufsize, int fail_set, int when)
     buf_ = new charT [bufsize_ + 1];
 
     for (std::streamsize inx = 0; inx != bufsize_; ++inx) {
-        typedef unsigned char UChar;
-
         buf_ [inx] = make_char (buf [inx], buf_);
     }
 
