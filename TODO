@@ -27,17 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO The =time_data= comments of the time tests misspell "designator"
-
-=struct time_data= in =tests/localization/22.locale.time.get.cpp= 1765
-and =tests/localization/22.locale.time.put.cpp= 315 describes
-=t_fmt_ampm= as "time with the AM/PM designaror". Seen while the era
-format comments beside it were corrected, 2026-11-21.
-
-Fix: "designator" in both comments.
-
-Check: none; a comment.
-
 ** TODO Localization, string and driver sources build with warnings of their own
 
 GCC 16 in 15D, on an x86-64 host, warns on these lines of the suite,

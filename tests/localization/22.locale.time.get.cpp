@@ -1762,7 +1762,7 @@ struct time_data
     const char*        d_t_fmt;       // %c   date and time
     const char*        d_fmt;         // %x   date
     const char*        t_fmt;         // %X   time
-    const char*        t_fmt_ampm;    // %r   time with the AM/PM designaror
+    const char*        t_fmt_ampm;    // %r   time with the AM/PM designator
     const char*        era_d_t_fmt;   // %Ec  alternative date and time
     const char*        era_d_fmt;     // %Ex  alternative date
     const char*        era_t_fmt;     // %EX  alternative time
