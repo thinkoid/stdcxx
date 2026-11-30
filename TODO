@@ -27,28 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO The functionality scripts' =rm= of a stage database meets a directory
-
-=etc/config/run_locale_utils.sh= 373, 410 and 447 remove each stage's
-locale database with a plain =rm=, added by 3aa18cf9 (2007,
-STDCXX-421) "to reduce the amount of wasted disk space". The
-database is a directory, under the old compiler of that day too
-(=util/def.cpp= wrote =NAME/LC_CTYPE=, =util/path.cpp= made the
-directory), so the =rm= has never removed one: it prints "Is a
-directory", the script ignores its status, and the =rm -rf= of the
-three stages at the end removes the database with the rest. The
-compiler now also writes the codeset's codecvt database and the
-shared ctype file beside the locale directory (=ISO-8859-1= and
-=i18n_ctype.ctype.ISO-8859-1= in =stage.1=; the locale's =LC_CTYPE=
-is a link to the latter). Seen while reproducing the exit 4,
-2026-11-21.
-
-Fix: =rm -r= of the database, and of the two files beside it if the
-disk the stage takes is still the point.
-
-Check: no "Is a directory" in a script's output; the scripts'
-statuses unchanged.
-
 ** TODO The suite against other libraries
 
 The suite tests the C++03 library through clauses 18 to 27. Most of

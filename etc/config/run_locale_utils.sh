@@ -289,6 +289,21 @@ dump_locale ()
     fi
 }
 
+# Dump a stage's databases to the two source files used by later
+# stages and comparisons. Keep the binaries too when -n is given.
+dump_stage ()
+{
+    stage=${1:?dump_stage requires a stage directory}
+
+    dump_charmap "$stage/db/$fname" "$stage/charmaps/$charmap"
+    dump_locale "$stage/db/$fname" "$stage/$source.src"
+
+    if [ -z "$no_clean" ]; then
+        debug_output "rm -r $stage/db"
+        rm -r "$stage/db"
+    fi
+}
+
 #
 # Test one locale
 #
@@ -343,7 +358,7 @@ test_locale()
     assertions=`expr $assertions + 1`
 
     ## generate stage 1 locale database from the orignal sources
-    generate_locale $cm_path $src_path $stage_1/$fname
+    generate_locale $cm_path $src_path "$stage_1/db/$fname"
     if [ $? -ne 0 ]; then
         failedassertions=`expr $failedassertions + 1`
         return;
@@ -361,17 +376,7 @@ test_locale()
 
     assertions=`expr $assertions + 1`
 
-    # dump the charmap and the locale data from the database
-    # to a pair of charmap and locale source files
-    dump_charmap $stage_1/$fname $stage_1/charmaps/$charmap
-    dump_locale $stage_1/$fname $stage_1/$source.src
-
-    if [ -z "$no_clean" ]; then
-        # remove stage 1 locale to free up disk space but keep
-        # the text dumps for later processing
-        debug_output "rm $stage_1/$fname"
-        rm $stage_1/$fname
-    fi
+    dump_stage "$stage_1"
 
     # create a directory for stage 2 charmap source files
     debug_output "mkdir -p $stage_2/charmaps"
@@ -383,7 +388,7 @@ test_locale()
     # source files produced by locale from the stage 1 database
     generate_locale $stage_1/charmaps/$charmap \
                     $stage_1/$source.src \
-                    $stage_2/$fname
+                    "$stage_2/db/$fname"
 
     if [ $? -ne 0 ]; then
         failedassertions=`expr $failedassertions + 1`
@@ -398,17 +403,7 @@ test_locale()
 
     assertions=`expr $assertions + 1`
 
-    # dump the charmap and the locale data from the database
-    # to a pair of charmap and locale source files
-    dump_charmap $stage_2/$fname $stage_2/charmaps/$charmap
-    dump_locale $stage_2/$fname $stage_2/$source.src
-
-    if [ -z "$no_clean" ]; then
-        # remove stage 2 locale to free up disk space but keep
-        # the text dumps for later processing
-        debug_output "rm $stage_2/$fname"
-        rm $stage_2/$fname
-    fi
+    dump_stage "$stage_2"
 
     assertions=`expr $assertions + 1`
 
@@ -420,7 +415,7 @@ test_locale()
     # source files produced by locale from the stage 2 database
     generate_locale $stage_2/charmaps/$charmap \
                     $stage_2/$source.src \
-                    $stage_3/$fname
+                    "$stage_3/db/$fname"
 
     if [ $? -ne 0 ]; then
         failedassertions=`expr $failedassertions + 1`
@@ -435,17 +430,7 @@ test_locale()
 
     assertions=`expr $assertions + 1`
 
-    # dump the charmap and the locale data from the database
-    # to a pair of charmap and locale source files
-    dump_charmap $stage_3/$fname $stage_3/charmaps/$charmap
-    dump_locale $stage_3/$fname $stage_3/$source.src
-
-    if [ -z "$no_clean" ]; then
-        # remove stage 3 locale to free up disk space but keep
-        # the text dumps for later processing
-        debug_output "rm $stage_3/$fname"
-        rm $stage_3/$fname
-     fi
+    dump_stage "$stage_3"
 
     assertions=`expr $assertions + 1`
 
