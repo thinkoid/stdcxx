@@ -893,17 +893,20 @@ test_rw_match ()
     rw_info (0, 0, 0, "rw_match(char*, const wchar_t*, size_t)");
 
 #undef TEST
-#define TEST(s1, s2, len, expect)                                            \
+#define TEST_WIDE(s1, s2, n2, len, expect)                                   \
   result = rw_match ((const char*)s1, (const wchar_t*)s2, size_t (len));     \
   rw_assert (expect == result,                                               \
              0, __LINE__,                                                    \
              "rw_match(%{#*s}, L%{#*ls}, %zu) == %zu, got %zu",              \
              int (sizeof s1 - 1), s1,                                        \
-             int (sizeof (s2) / sizeof *(s2) - 1), s2, len,                  \
+             n2, s2, len,                                                    \
              expect, result)
 
-    TEST (0,      (wchar_t*)0, -1, 0);
-    TEST ("",     (wchar_t*)0, -1, 0);
+#define TEST(s1, s2, len, expect) \
+    TEST_WIDE (s1, s2, int (sizeof (s2) / sizeof *(s2) - 1), len, expect)
+
+    TEST_WIDE (0,      (wchar_t*)0, 0, -1, 0);
+    TEST_WIDE ("",     (wchar_t*)0, 0, -1, 0);
     TEST (0,      L"",         -1, 0);
     TEST ("",     L"",         -1, 1);
 
@@ -923,15 +926,15 @@ test_rw_match ()
     TEST (0, L"abcdef", -1, 6);
 
     // same as above but with the arguments reversed
-    TEST ("a",      (wchar_t*)0, -1, 1);
-    TEST ("ab",     (wchar_t*)0, -1, 2);
-    TEST ("abc",    (wchar_t*)0, -1, 3);
-    TEST ("a@0",    (wchar_t*)0, -1, 0);
-    TEST ("a@1",    (wchar_t*)0, -1, 1);
-    TEST ("a@2",    (wchar_t*)0, -1, 2);
-    TEST ("a@2b@0", (wchar_t*)0, -1, 2);
-    TEST ("a@2b@1", (wchar_t*)0, -1, 3);
-    TEST ("a@2b@2", (wchar_t*)0, -1, 4);
+    TEST_WIDE ("a",      (wchar_t*)0, 0, -1, 1);
+    TEST_WIDE ("ab",     (wchar_t*)0, 0, -1, 2);
+    TEST_WIDE ("abc",    (wchar_t*)0, 0, -1, 3);
+    TEST_WIDE ("a@0",    (wchar_t*)0, 0, -1, 0);
+    TEST_WIDE ("a@1",    (wchar_t*)0, 0, -1, 1);
+    TEST_WIDE ("a@2",    (wchar_t*)0, 0, -1, 2);
+    TEST_WIDE ("a@2b@0", (wchar_t*)0, 0, -1, 2);
+    TEST_WIDE ("a@2b@1", (wchar_t*)0, 0, -1, 3);
+    TEST_WIDE ("a@2b@2", (wchar_t*)0, 0, -1, 4);
 
     TEST ("",     L"a",      -1, 0);
     TEST ("a",    L"",       -1, 0);
@@ -985,6 +988,8 @@ test_rw_match ()
     // invalid directives
     TEST ("a@b",   L"a@b",   -1, 4);
     TEST ("a@b@c", L"a@b@c", -1, 6);
+
+#undef TEST_WIDE
 
     //////////////////////////////////////////////////////////////////
     rw_info (0, 0, 0, "rw_match(char*, const UserChar*, size_t)");

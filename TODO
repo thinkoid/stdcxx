@@ -27,18 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO The wide =rw_match= self-test computes an array bound from a pointer
-
-The diagnostic in =tests/self/0.char.cpp= 902 computes the length of
-its second operand with =sizeof=. Eleven rows pass a null =wchar_t*=
-where the other rows pass array literals. GCC 16 in 15D warns that
-dividing the pointer size by the element size gives no array bound.
-
-Fix: give the null rows a diagnostic length of zero and keep the
-literal lengths, including any embedded nulls, for the array rows.
-
-Check: =0.char= builds without =-Wsizeof-pointer-div= and holds at pin.
-
 ** TODO The input =MyStreambuf= constructor declares an unused type
 
 The copy loop in =tests/include/rw_streambuf.h= 276 declares =UChar=
@@ -107,6 +95,17 @@ removing an unused name.
 
 Check: the eight tests build without these warnings and hold at their
 GCC 15D pins.
+
+** TODO The =rw_match= diagnostics pass integer literals to =%zu=
+
+The three =rw_match= row macros in =0.char= pass =len= and =expect=
+to =%zu= as =int=. With =--trace= a passing row with expected count 2
+can print a different expected count beside the correct result of 2.
+
+Fix: pass =size_t= values for the two =%zu= arguments.
+
+Check: run =0.char --trace= and compare the printed lengths and
+expected counts with the rows for all three overloads.
 
 ** TODO Review test tools and retire those of limited use
 
