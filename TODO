@@ -27,22 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO Two exception messages of =27.ostream= name =basic_filebuf=
-
-=tests/iostream/27.ostream.cpp=, =test_formatted=, the =tsb.throws_=
-and =tnp.throws_= blocks: four messages say the exception was
-"thrown by basic_filebuf", but the buffer is the test's own
-=test_streambuf=, and in the =tnp.throws_= block the exception comes
-from the test's =num_put= facet. The last of them also joins
-"basic_filebuf" and "when" with no space between. By reading, while
-making the failed output row of =27.ostream= print its value,
-2026-11-21.
-
-Fix: the messages name the buffer and the facet that throw; the
-missing space goes in.
-
-Check: reading; the test at its pin.
-
 ** TODO =27.ostream= and =27.istream.sentry= build with warnings of their own
 
 GCC 16 in 15D warns on the sources of two stream tests, apart from what

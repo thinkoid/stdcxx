@@ -949,7 +949,7 @@ void test_formatted (charT, int line1, int line2,
     enum { E_unknown = 1, E_failure };
     int caught = 0;
 
-    const char *caught_what = "none (none thrown)";
+    const char *caught_what = "no exception";
 
     try {
         os << val;
@@ -1013,47 +1013,39 @@ void test_formatted (charT, int line1, int line2,
                    line2, cname, tname, TOSTR (val), rdstate);
     }
 
+    // With badbit in the exception mask, the inserter must rethrow the
+    // original exception. Otherwise it must suppress it.
     if (tsb.throws_) {
-
-        // verify that the same exception (and not ios_base::failure)
-        // as the one thrown from basic_filebuf has been propagated
-        // and caught when badbit is set in exceptions, and that no
-        // exception has been thrown if exceptions is clear
         if (exceptions & Bad && caught != tsb.throws_) {
 
             rw_assert (false, __FILE__, line1,
                        "%d. std::basic_ostream<%s>::operator<<(%s = %s) "
-                       "failed to propagate an exception thrown by "
-                       "basic_filebuf; caught %s instead",
+                       "failed to propagate the exception from test_streambuf "
+                       "(caught %s)",
                        line2, cname, tname, TOSTR (val), caught_what);
         }
         else {
             rw_assert ((exceptions & Bad) || !caught, 0, line1,
                        "%d. std::basic_ostream<%s>::operator<<(%s = %s) "
-                       "propagated an exception thrown by basic_filebuf "
-                       "when ios_base::badbit is clear in exceptions",
-                       line2, cname, tname, TOSTR (val));
+                       "propagated %s after test_streambuf threw "
+                       "with badbit clear in exceptions()",
+                       line2, cname, tname, TOSTR (val), caught_what);
         }
     }
 
     if (tnp.throws_) {
-
-        // verify that the same exception (and not ios_base::failure)
-        // as the one thrown from num_put has been propagated and caught
-        // when badbit is set in exceptions, and that no exception has
-        // been thrown if exceptions is clear
         if (exceptions & Bad)
             rw_assert (caught == tnp.throws_, 0, line1,
                        "%d. std::basic_ostream<%s>::operator<<(%s = %s) "
-                       "failed to propagate exception thrown by "
-                       "basic_filebuf; caught %s instead",
+                       "failed to propagate the exception from test_num_put "
+                       "(caught %s)",
                        line2, cname, tname, TOSTR (val), caught_what);
         else
             rw_assert (!caught, __FILE__, line1,
                        "%d. std::basic_ostream<%s>::operator<<(%s = %s) "
-                       "propagated an exception thrown by basic_filebuf"
-                       "when ios_base::badbit is clear in exceptions",
-                       line2, cname, tname, TOSTR (val));
+                       "propagated %s after test_num_put threw "
+                       "with badbit clear in exceptions()",
+                       line2, cname, tname, TOSTR (val), caught_what);
     }
 }
 
