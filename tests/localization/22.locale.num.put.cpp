@@ -2264,8 +2264,6 @@ void numput_virtuals_test (charT, const char *cname)
                        t2name, Abs (expect_2 - ncalls_2 - !N), !N);  \
     } while (0)
 
-    typedef unsigned short ushort;
-    typedef unsigned int   uint;
     typedef unsigned long  ulong;
 
     // verify that each public member function calls each corresponding

@@ -27,16 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO =numput_virtuals_test= declares two unused types
-
-In GCC 15D, =22.locale.num.put= draws =-Wunused-local-typedefs=
-for =ushort= and =uint= in =numput_virtuals_test=. Neither type is
-used by the virtual dispatch checks.
-
-Fix: remove the two unused typedefs.
-
-Check: the test builds without these two warnings and holds at its pin.
-
 ** TODO =rw_any_t::tostr= loses volatile access when reading a string
 
 The =volatile char*= and =volatile wchar_t*= cases in =tests/src/any.cpp=
