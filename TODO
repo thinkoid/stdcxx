@@ -291,6 +291,55 @@ Fix: pass each classification operation's own identifier.
 Check: inject a character exception in each overload and check the
 reported operation and its throw counter.
 
+** TODO The wide =rw_match= self-test computes an array bound from a pointer
+
+The diagnostic in =tests/self/0.char.cpp= 902 computes the length of
+its second operand with =sizeof=. Eleven rows pass a null =wchar_t*=
+where the other rows pass array literals. GCC 16 in 15D warns that
+dividing the pointer size by the element size gives no array bound.
+
+Fix: give the null rows a diagnostic length of zero and keep the
+literal lengths, including any embedded nulls, for the array rows.
+
+Check: =0.char= builds without =-Wsizeof-pointer-div= and holds at pin.
+
+** TODO The input =MyStreambuf= constructor declares an unused type
+
+The copy loop in =tests/include/rw_streambuf.h= 276 declares =UChar=
+and passes the source character directly to =make_char=.
+
+Fix: remove the unused declaration.
+
+Check: =21.string.io= builds without the header's
+=-Wunused-local-typedefs= warning and holds at pin.
+
+** TODO A clean build of =rwtest= draws further GCC warnings
+
+GCC 16 in 15D warns about the conjunction in =braceexp.cpp= 892,
+the unused counters in =cmdopt.cpp= 883 and =opt_lines.cpp= 307,
+and the array address tested in =driver.cpp= 1164. In =printf.cpp=
+it reports a shadowed =ULLong= at 1129 and switch fallthrough at
+1309 and 2832. All paths are under =tests/src/=.
+
+Fix: read the expressions and switch arms against their callers.
+Remove unused bookkeeping and express the intended conditions and
+fallthroughs.
+
+Check: rebuild the whole driver and compare the affected driver
+self-tests with the 15D pin.
+
+** TODO GCC questions three formatted output bounds in =rwtest=
+
+A clean GCC 16 build of the 15D driver reports =-Wformat-overflow=
+at =tests/src/locale.cpp= 1230 and =tests/src/printf.cpp= 2845 and
+3055. The diagnostics alone do not establish the reachable lengths.
+
+Fix: establish each destination's capacity and the bound on its
+formatted output, including the terminator. Correct any short bound.
+
+Check: the three sites build cleanly and the locale and formatter
+checks exercise the intended output lengths.
+
 * Certification
 
 The scripts under =bin= and the nightly run: building the
