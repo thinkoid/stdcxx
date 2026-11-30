@@ -27,26 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO =rw_any_t= takes a =signed char= or =unsigned char= pointer as =const void*=
-
-=tests/include/rw_any.h= declares constructors for =char= and
-=wchar_t= pointers but none for =signed char*= or =unsigned char*=, so
-such a pointer converts to =const void*=. =type_name= then reads
-"const void*" and =tostr= formats the address with =%p=. The rows of
-=27.ostream='s =test_formatted= that insert ~(const signed char*)~ and
-~(const unsigned char*)~ strings thus name their type "const void*"
-and, when they fail, print an address for the value: a scratch row
-that inserts "A" and expects "a" reports ~operator<<(const void* =
-00005563be1b6d70) inserted "A", expected "a"~. Seen while making the
-failed output row of =27.ostream= print its value, 2026-11-21.
-
-Fix: =rw_any_t= takes the =signed char= and =unsigned char= pointers
-(the four cv forms of each, as for =char=), with their type ids and
-names, and =tostr= formats them as strings.
-
-Check: the scratch row prints ~(const signed char* = A)~; the tests
-that include =rw_any.h= hold at pin.
-
 ** TODO Two exception messages of =27.ostream= name =basic_filebuf=
 
 =tests/iostream/27.ostream.cpp=, =test_formatted=, the =tsb.throws_=
@@ -317,6 +297,20 @@ used by the virtual dispatch checks.
 Fix: remove the two unused typedefs.
 
 Check: the test builds without these two warnings and holds at its pin.
+
+** TODO =rw_any_t::tostr= loses volatile access when reading a string
+
+The =volatile char*= and =volatile wchar_t*= cases in =tests/src/any.cpp=
+pass the pointer to the ordinary string formatter. In =tests/src/printf.cpp=
+it reads through =const char*= or =const wchar_t*=, even when the array
+itself was declared volatile. The =27.ostream= rows point into string
+literals, whose elements are =const char=.
+
+Fix: preserve volatile access when reading characters from such a string.
+
+Check: exercise narrow and wide arrays declared volatile and verify that
+the reads use volatile-qualified lvalues. The ordinary string cases hold
+at their pins.
 
 * Certification
 

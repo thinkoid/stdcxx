@@ -73,6 +73,16 @@ public:
     rw_any_t (volatile char*);
     rw_any_t (const volatile char*);
 
+    rw_any_t (signed char*);
+    rw_any_t (const signed char*);
+    rw_any_t (volatile signed char*);
+    rw_any_t (const volatile signed char*);
+
+    rw_any_t (unsigned char*);
+    rw_any_t (const unsigned char*);
+    rw_any_t (volatile unsigned char*);
+    rw_any_t (const volatile unsigned char*);
+
     rw_any_t (wchar_t);
 
     rw_any_t (wchar_t*);
@@ -98,7 +108,9 @@ public:
         t_wchar,
         t_pvoid, t_c_pvoid, t_v_pvoid, t_cv_pvoid,
         t_str, t_c_str, t_v_str, t_cv_str,
-        t_wstr, t_c_wstr, t_v_wstr, t_cv_wstr
+        t_wstr, t_c_wstr, t_v_wstr, t_cv_wstr,
+        t_sstr, t_c_sstr, t_v_sstr, t_cv_sstr,
+        t_ustr, t_c_ustr, t_v_ustr, t_cv_ustr
     };
 
 private:

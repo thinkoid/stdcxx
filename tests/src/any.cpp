@@ -30,90 +30,73 @@
 #include <rw_printf.h>   // for rw_sprintfa()
 
 #include <stdlib.h>      // for free()
-#include <string.h>      // for memset()
 
 
 rw_any_t::rw_any_t (bool value)
-    : str_ (0), tid_ (t_bool)
+    : val_ (), str_ (0), tid_ (t_bool)
 {
-    // using memset instead of default-initialization in the ctor
-    // initializer list here and in all other ctors to work around
-    // a SunPro -xarch=v9 bug (PR #28328) that causes the following:
-    // Warning (Anachronism): Assigning int to __BIT_BLAST_16_16.
-    // Error: Cannot cast from int to __BIT_BLAST_16_16
-    
-    memset (&val_, 0, sizeof val_);
     val_.bool_ = value;
 }
 
 rw_any_t::rw_any_t (char value)
-    : str_ (0), tid_ (t_char)
+    : val_ (), str_ (0), tid_ (t_char)
 {
-    memset (&val_, 0, sizeof val_);
     val_.char_ = value;
 }
 
 
 rw_any_t::rw_any_t (signed char value)
-    : str_ (0), tid_ (t_schar)
+    : val_ (), str_ (0), tid_ (t_schar)
 {
-    memset (&val_, 0, sizeof val_);
     val_.schar_ = value;
 }
 
 
 rw_any_t::rw_any_t (unsigned char value)
-    : str_ (0), tid_ (t_uchar)
+    : val_ (), str_ (0), tid_ (t_uchar)
 {
-    memset (&val_, 0, sizeof val_);
     val_.uchar_ = value;
 }
 
 
 rw_any_t::rw_any_t (signed short value)
-    : str_ (0), tid_ (t_sshrt)
+    : val_ (), str_ (0), tid_ (t_sshrt)
 {
-    memset (&val_, 0, sizeof val_);
     val_.sshrt_ = value;
 }
 
 
 rw_any_t::rw_any_t (unsigned short value)
-    : str_ (0), tid_ (t_ushrt)
+    : val_ (), str_ (0), tid_ (t_ushrt)
 {
-    memset (&val_, 0, sizeof val_);
     val_.ushrt_ = value;
 }
 
 
 rw_any_t::rw_any_t (signed int value)
-    : str_ (0), tid_ (t_sint)
+    : val_ (), str_ (0), tid_ (t_sint)
 {
-    memset (&val_, 0, sizeof val_);
     val_.sint_ = value;
 }
 
 
 rw_any_t::rw_any_t (unsigned int value)
-    : str_ (0), tid_ (t_uint)
+    : val_ (), str_ (0), tid_ (t_uint)
 {
-    memset (&val_, 0, sizeof val_);
     val_.uint_ = value;
 }
 
 
 rw_any_t::rw_any_t (signed long value)
-    : str_ (0), tid_ (t_slong)
+    : val_ (), str_ (0), tid_ (t_slong)
 {
-    memset (&val_, 0, sizeof val_);
     val_.slong_ = value;
 }
 
 
 rw_any_t::rw_any_t (unsigned long value)
-    : str_ (0), tid_ (t_ulong)
+    : val_ (), str_ (0), tid_ (t_ulong)
 {
-    memset (&val_, 0, sizeof val_);
     val_.ulong_ = value;
 }
 
@@ -121,17 +104,15 @@ rw_any_t::rw_any_t (unsigned long value)
 #ifdef _RWSTD_LONG_LONG
 
 rw_any_t::rw_any_t (signed _RWSTD_LONG_LONG value)
-    : str_ (0), tid_ (t_sllong)
+    : val_ (), str_ (0), tid_ (t_sllong)
 {
-    memset (&val_, 0, sizeof val_);
     val_.sllong_ = value;
 }
 
 
 rw_any_t::rw_any_t (unsigned _RWSTD_LONG_LONG value)
-    : str_ (0), tid_ (t_ullong)
+    : val_ (), str_ (0), tid_ (t_ullong)
 {
-    memset (&val_, 0, sizeof val_);
     val_.ullong_ = value;
 }
 
@@ -139,119 +120,104 @@ rw_any_t::rw_any_t (unsigned _RWSTD_LONG_LONG value)
 
 
 rw_any_t::rw_any_t (float value)
-    : str_ (0), tid_ (t_flt)
+    : val_ (), str_ (0), tid_ (t_flt)
 {
-    memset (&val_, 0, sizeof val_);
     val_.flt_ = value;
 }
 
 
 rw_any_t::rw_any_t (double value)
-    : str_ (0), tid_ (t_dbl)
+    : val_ (), str_ (0), tid_ (t_dbl)
 {
-    memset (&val_, 0, sizeof val_);
     val_.dbl_ = value;
 }
 
 
 rw_any_t::rw_any_t (long double value)
-    : str_ (0), tid_ (t_ldbl)
+    : val_ (), str_ (0), tid_ (t_ldbl)
 {
-    memset (&val_, 0, sizeof val_);
     val_.ldbl_ = value;
 }
 
 
 rw_any_t::rw_any_t (void* value)
-    : str_ (0), tid_ (t_pvoid)
+    : val_ (), str_ (0), tid_ (t_pvoid)
 {
-    memset (&val_, 0, sizeof val_);
     val_.pvoid_ = value;
 }
 
 rw_any_t::rw_any_t (const void* value)
-    : str_ (0), tid_ (t_c_pvoid)
+    : val_ (), str_ (0), tid_ (t_c_pvoid)
 {
-    memset (&val_, 0, sizeof val_);
     val_.pvoid_ = value;
 }
 
 rw_any_t::rw_any_t (volatile void* value)
-    : str_ (0), tid_ (t_v_pvoid)
+    : val_ (), str_ (0), tid_ (t_v_pvoid)
 {
-    memset (&val_, 0, sizeof val_);
     val_.pvoid_ = value;
 }
 
 rw_any_t::rw_any_t (const volatile void* value)
-    : str_ (0), tid_ (t_cv_pvoid)
+    : val_ (), str_ (0), tid_ (t_cv_pvoid)
 {
-    memset (&val_, 0, sizeof val_);
     val_.pvoid_ = value;
 }
 
 
-rw_any_t::rw_any_t (char* value)
-    : str_ (0), tid_ (t_str)
-{
-    memset (&val_, 0, sizeof val_);
-    val_.pvoid_ = value;
-}
+#define DEFINE_STRING_CTOR(T, id)             \
+    rw_any_t::rw_any_t (T* value)             \
+        : val_ (), str_ (0), tid_ (id)        \
+    {                                         \
+        val_.pvoid_ = value;                  \
+    }
 
-rw_any_t::rw_any_t (const char* value)
-    : str_ (0), tid_ (t_c_str)
-{
-    memset (&val_, 0, sizeof val_);
-    val_.pvoid_ = value;
-}
+DEFINE_STRING_CTOR (char,                         t_str)
+DEFINE_STRING_CTOR (const char,                   t_c_str)
+DEFINE_STRING_CTOR (volatile char,                t_v_str)
+DEFINE_STRING_CTOR (const volatile char,          t_cv_str)
 
-rw_any_t::rw_any_t (volatile char* value)
-    : str_ (0), tid_ (t_v_str)
-{
-    memset (&val_, 0, sizeof val_);
-    val_.pvoid_ = value;
-}
+DEFINE_STRING_CTOR (signed char,                  t_sstr)
+DEFINE_STRING_CTOR (const signed char,            t_c_sstr)
+DEFINE_STRING_CTOR (volatile signed char,         t_v_sstr)
+DEFINE_STRING_CTOR (const volatile signed char,   t_cv_sstr)
 
-rw_any_t::rw_any_t (const volatile char* value)
-    : str_ (0), tid_ (t_cv_str)
-{
-    memset (&val_, 0, sizeof val_);
-    val_.pvoid_ = value;
-}
+DEFINE_STRING_CTOR (unsigned char,                t_ustr)
+DEFINE_STRING_CTOR (const unsigned char,          t_c_ustr)
+DEFINE_STRING_CTOR (volatile unsigned char,       t_v_ustr)
+DEFINE_STRING_CTOR (const volatile unsigned char, t_cv_ustr)
+
+#undef DEFINE_STRING_CTOR
+
 
 rw_any_t::rw_any_t (wchar_t value)
-    : str_ (0), tid_ (t_wchar)
+    : val_ (), str_ (0), tid_ (t_wchar)
 {
-    memset (&val_, 0, sizeof val_);
     val_.wchar_ = value;
 }
 
 
 rw_any_t::rw_any_t (wchar_t* value)
-    : str_ (0), tid_ (t_wstr)
+    : val_ (), str_ (0), tid_ (t_wstr)
 {
-    memset (&val_, 0, sizeof val_);
     val_.pvoid_ = value;
 }
 
 rw_any_t::rw_any_t (const wchar_t* value)
-    : str_ (0), tid_ (t_c_wstr)
+    : val_ (), str_ (0), tid_ (t_c_wstr)
 {
-    memset (&val_, 0, sizeof val_);
     val_.pvoid_ = value;
 }
 
 rw_any_t::rw_any_t (volatile wchar_t* value)
-    : str_ (0), tid_ (t_v_wstr)
+    : val_ (), str_ (0), tid_ (t_v_wstr)
 {
-    memset (&val_, 0, sizeof val_);
     val_.pvoid_ = value;
 }
 
 rw_any_t::rw_any_t (const volatile wchar_t* value)
-    : str_ (0), tid_ (t_cv_wstr)
+    : val_ (), str_ (0), tid_ (t_cv_wstr)
 {
-    memset (&val_, 0, sizeof val_);
     val_.pvoid_ = value;
 }
 
@@ -280,8 +246,7 @@ rw_any_t::~rw_any_t ()
     // free string allocated by tostr() (via a call to sprintfa())
     free (str_);
 
-    memset (&val_, 0, sizeof val_);
-
+    val_ = uval_t ();
     str_ = 0;
     tid_ = type_id_t ();
 }
@@ -301,7 +266,11 @@ rw_any_t::type_name () const
         "void*", "const void*", "volatile void*", "const volatile void*",
         "char*", "const char*", "volatile char*", "const volatile char*",
         "wchar_t*", "const wchar_t*", "volatile wchar_t*",
-        "const volatile wchar_t*"
+        "const volatile wchar_t*",
+        "signed char*", "const signed char*", "volatile signed char*",
+        "const volatile signed char*",
+        "unsigned char*", "const unsigned char*", "volatile unsigned char*",
+        "const volatile unsigned char*"
     };
 
     // the liftime of the returned string must extend
@@ -431,6 +400,14 @@ rw_any_t::tostr (const char *fmt /* = 0 */)
     case t_c_str:
     case t_v_str:
     case t_cv_str:
+    case t_sstr:
+    case t_c_sstr:
+    case t_v_sstr:
+    case t_cv_sstr:
+    case t_ustr:
+    case t_c_ustr:
+    case t_v_ustr:
+    case t_cv_ustr:
         if (0 == fmt)
             fmt = "%s";
         str_ = rw_sprintfa (fmt, val_.pvoid_);
