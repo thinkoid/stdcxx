@@ -269,6 +269,22 @@ formatted output, including the terminator. Correct any short bound.
 Check: the three sites build cleanly and the locale and formatter
 checks exercise the intended output lengths.
 
+** TODO Algorithm predicates and =Size= draw =-Wdeprecated-copy=
+
+In a GCC 15D build of the 24 chapter 25 tests that use =assign=,
+18 tests also warn about implicitly copying their function objects
+or =Size<int>=. The diagnostics name types such as =Less=,
+=BinaryPredicate= and =EqualityPredicate=. These types declare an
+assignment operator to restrict the operations available to the
+algorithm. The warnings recur across iterator instantiations.
+
+Fix: check the copy and assignment requirements of each type. Make
+the required copies available and keep the forbidden operations
+inaccessible.
+
+Check: rebuild the affected algorithm tests with GCC 15D. The
+reported copy warnings disappear and the runtime rows hold at pin.
+
 * Certification
 
 The scripts under =bin= and the nightly run: building the
