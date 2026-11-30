@@ -58,8 +58,6 @@
     &UserClass::def_ctor_throw_count_;
 /* static */ size_t* UserClass::copy_ctor_throw_ptr_ =
     &UserClass::copy_ctor_throw_count_;
-/* static */ size_t* UserClass::dtor_throw_ptr_ =
-    &UserClass::dtor_throw_count_;
 /* static */ size_t* UserClass::op_assign_throw_ptr_ =
     &UserClass::op_assign_throw_count_;
 /* static */ size_t* UserClass::op_plus_assign_throw_ptr_ =
@@ -78,7 +76,6 @@
 // exception throwing initially disabled
 /* static */ size_t UserClass::def_ctor_throw_count_        = size_t (-1);
 /* static */ size_t UserClass::copy_ctor_throw_count_       = size_t (-1);
-/* static */ size_t UserClass::dtor_throw_count_            = size_t (-1);
 /* static */ size_t UserClass::op_assign_throw_count_       = size_t (-1);
 /* static */ size_t UserClass::op_plus_assign_throw_count_  = size_t (-1);
 /* static */ size_t UserClass::op_minus_assign_throw_count_ = size_t (-1);
@@ -146,16 +143,7 @@ UserClass::~UserClass ()
     RW_ASSERT (id_ && id_ <= id_gen_);
 
     // increment the total number of invocations of the dtor
-    // (do so even if the function throws an exception below)
     ++n_total_dtor_;
-
-    // throw an exception if the number of calls
-    // to the class dtor reaches the given value
-    if (dtor_throw_ptr_ && n_total_dtor_ == *dtor_throw_ptr_) {
-        Dtor ex;
-        ex.id_ = id_;
-        throw ex;
-    }
 
     // decrement the number of objects in existence
     --count_;

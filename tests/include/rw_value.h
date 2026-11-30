@@ -136,7 +136,6 @@ struct UserClass
     struct Exception { int id_; };
     struct DefCtor: Exception { };
     struct CopyCtor: Exception { };
-    struct Dtor: Exception { };
     struct OpAssign: Exception { };
     struct OpPlusAssign: Exception { };
     struct OpMinusAssign: Exception { };
@@ -150,7 +149,6 @@ struct UserClass
     // by the respective pointer below
     static _RWSTD_SIZE_T* def_ctor_throw_ptr_;
     static _RWSTD_SIZE_T* copy_ctor_throw_ptr_;
-    static _RWSTD_SIZE_T* dtor_throw_ptr_;
     static _RWSTD_SIZE_T* op_assign_throw_ptr_;
     static _RWSTD_SIZE_T* op_plus_assign_throw_ptr_;
     static _RWSTD_SIZE_T* op_minus_assign_throw_ptr_;
@@ -162,7 +160,6 @@ struct UserClass
     // objects to which the pointers above initally point
     static _RWSTD_SIZE_T def_ctor_throw_count_;
     static _RWSTD_SIZE_T copy_ctor_throw_count_;
-    static _RWSTD_SIZE_T dtor_throw_count_;
     static _RWSTD_SIZE_T op_assign_throw_count_;
     static _RWSTD_SIZE_T op_plus_assign_throw_count_;
     static _RWSTD_SIZE_T op_minus_assign_throw_count_;
