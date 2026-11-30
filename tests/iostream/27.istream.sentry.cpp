@@ -155,15 +155,21 @@ struct Ctype: std::ctype<charT>
 
     /* virtual */ bool
     do_is (std::ctype_base::mask m, charT c) const {
-        if (m & std::ctype_base::space)
-            return ws_ == c;
-        return Base::is (m, c);
+        return ((m & Base::space) && ws_ == c)
+            || Base::do_is (m & ~Base::space, c);
     }
 
     /* virtual */ const charT*
     do_is (const charT *from, const charT *to,
            std::ctype_base::mask *m) const {
-        return Base::is (from, to, m);
+        Base::do_is (from, to, m);
+        for (; from != to; ++from, ++m) {
+            if (*from == ws_)
+                *m |= Base::space;
+            else
+                *m &= ~Base::space;
+        }
+        return to;
     }
 
     /* virtual */ const charT*
@@ -199,6 +205,32 @@ struct Ctype<char>: private CtypeTable, std::ctype<char>
     Ctype (unsigned ref, char white)
         : CtypeTable (white), std::ctype<char> (table_, false, ref) { }
 };
+
+static void
+test_wide_ctype ()
+{
+    typedef std::ctype_base C;
+
+    const Ctype<wchar_t> facet (1, L'x');
+    const wchar_t chars[] = L"7 x";
+    C::mask masks [3];
+
+    rw_assert (facet.is (C::digit, L'7'), 0, __LINE__, "is(digit, '7')");
+    rw_assert (facet.is (C::space | C::digit, L'7'), 0, __LINE__,
+               "is(space | digit, '7')");
+    rw_assert (facet.is (chars, chars + 3, masks) == chars + 3, 0, __LINE__,
+               "range is() return value");
+
+    const C::mask classes = C::space | C::digit | C::alpha;
+    const C::mask expect[] = { C::digit, C::mask (0), C::space | C::alpha };
+    for (unsigned i = 0; i != 3; ++i) {
+        rw_assert ((masks [i] & classes) == expect [i], 0, __LINE__,
+                   "range is() at offset %u: got %{LC}, expected %{LC}",
+                   i, masks [i] & classes, expect [i]);
+        rw_assert (facet.is (C::space, chars [i]) == bool (expect [i] & C::space),
+                   0, __LINE__, "is(space) at offset %u", i);
+    }
+}
 
 
 template <class charT, class Traits>
@@ -508,6 +540,9 @@ run_test (int, char**)
     test_ ## what ((charT*)0, (Traits*)0, #charT, #Traits)
 
     using namespace std;
+
+    if (0 <= opt_wchar && (0 <= opt_char_traits || 0 <= opt_user_traits))
+        test_wide_ctype ();
 
     if (rw_note (0 <= opt_char && 0 <= opt_char_traits, 0, __LINE__,
                  "istream::sentry tests disabled")) {

@@ -27,18 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO The wide =27.istream.sentry= facet reenters its classification overrides
-
-In =Ctype<wchar_t>=, the scalar =do_is= fallback calls =Base::is=,
-whose virtual call returns to the override. The range overload does
-the same for every request. The sentry rows ask only for scalar =space=.
-
-Fix: call the base classification implementation directly where the
-facet delegates, and apply the custom whitespace rule to the range.
-
-Check: classify a digit and a range containing the chosen whitespace
-character. Each request completes and the scalar and range masks agree.
-
 ** TODO =UserCtype<wchar_t>::do_scan_not= skips unlisted characters
 
 With a custom table listing only 'a' as space, =is(space, L'b')=
