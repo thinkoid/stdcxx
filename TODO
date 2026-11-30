@@ -27,25 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO The =--enable-num_get= mode of =22.locale.num.put= fails 552 assertions
-
-=tests/localization/22.locale.num.put.cpp= reads each row's output
-back through =num_get= under =--enable-num_get=. Off by default, so no
-pin sees it. In 15D under GCC it fails 552 of 4115 assertions: 6 per
-row of =inf_nan_test= (lines 1365-1473 after the =ullong_test= rows),
-where =num_get= stores 0 with =failbit= for "inf", "INF" and "-inf",
-and 2 per row at 1635-1638, 1722-1724 and 1734-1738 of the
-floating tests. The atoms of stage 2, 14882:2003 22.2.2.1.2 p8, hold
-no "i" or "n", so the infinity rows may be expectations the mode
-should skip, as it skips a negative precision. Seen while adding the
-=ullong_test= rows, 2026-11-21; those rows round-trip clean.
-
-Fix: skip the rows whose output =num_get= is not required to read,
-or record why each fails.
-
-Check: =22.locale.num.put --enable-num_get= in 15D: 0 failed, or each
-failure explained.
-
 ** TODO =rw_any_t= takes a =signed char= or =unsigned char= pointer as =const void*=
 
 =tests/include/rw_any.h= declares constructors for =char= and
@@ -326,6 +307,16 @@ harness reads it.
 
 Check: ~make run RUN=limits~ in the =examples= of 15D passes on an
 x86-64 and on an aarch64 host.
+
+** TODO =numput_virtuals_test= declares two unused types
+
+In GCC 15D, =22.locale.num.put= draws =-Wunused-local-typedefs=
+for =ushort= and =uint= in =numput_virtuals_test=. Neither type is
+used by the virtual dispatch checks.
+
+Fix: remove the two unused typedefs.
+
+Check: the test builds without these two warnings and holds at its pin.
 
 * Certification
 

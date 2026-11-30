@@ -277,6 +277,41 @@ template <class charT>
 
 /**************************************************************************/
 
+#ifndef NO_NUM_GET
+
+template <class T>
+bool readback_value (const char*, T&) { return true; }
+
+template <class T>
+bool float_readback_value (const char *text, const char *fmt, T maxval,
+                           T &value)
+{
+    // Stage 2 has no 'i' for infinity (22.2.2.1.2, p8).
+    if (value < -maxval || maxval < value)
+        return false;
+
+    if (text) {
+        // printf may have rounded the reference to fewer digits.
+        const int n = std::sscanf (text, fmt, &value);
+        RW_ASSERT (1 == n);
+    }
+
+    return true;
+}
+
+inline bool readback_value (const char *text, double &value)
+{
+    return float_readback_value (text, "%lg", DBL_MAX, value);
+}
+
+inline bool readback_value (const char *text, long double &value)
+{
+    return float_readback_value (text, "%" _RWSTD_LDBL_SCANF_PREFIX "g",
+                                 LDBL_MAX, value);
+}
+
+#endif   // NO_NUM_GET
+
 template <class charT, class T>
 void do_test (charT           /* dummy */,
               const char     *cname,    // charT name
@@ -344,11 +379,11 @@ void do_test (charT           /* dummy */,
 
     /******************************************************************/
 
+    char cbuf [sizeof buf / sizeof *buf];
+    const bool printf_ref = str && '%' == *str;
+
     if (str) {
-
-        char cbuf [sizeof buf / sizeof *buf] = { '\0' };
-
-        if ('%' == *str) {
+        if (printf_ref) {
             std::sprintf (cbuf, str, val);
             str = cbuf;
 
@@ -439,6 +474,10 @@ void do_test (charT           /* dummy */,
             ? std::ios::eofbit : std::ios::goodbit;
 
         val_expect = val;
+        if (!readback_value (printf_ref ? cbuf : 0, val_expect)) {
+            err_expect = std::ios_base::failbit;
+            x = val_expect = T (1);   // failed conversion keeps its input value
+        }
     }
 
     last = ng.get (next, bufend, ios, err, x);
@@ -1633,9 +1672,9 @@ void dbl_test (charT, const char *cname)
     TEST (T, -1.0, 0, 0, 0, ' ', "", "%.0g");
     TEST (T, -1.0, 0, 0, 0, ' ', "", "-1");
     TEST (T,  1.1, 0, 0, 0, ' ', "", "%.0g");
-    TEST (T,  1.1, 0, 0, 0, ' ', "", "1");
+    TEST (T,  1.1, 0, 0, 0, ' ', "", "1", Eof, 1.0);
     TEST (T, -1.1, 0, 0, 0, ' ', "", "%.0g");
-    TEST (T, -1.1, 0, 0, 0, ' ', "", "-1");
+    TEST (T, -1.1, 0, 0, 0, ' ', "", "-1", Eof, -1.0);
 
 
     // exercise formatting of very large numbers in a fixed notation
