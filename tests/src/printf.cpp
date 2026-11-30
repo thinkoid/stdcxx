@@ -2847,7 +2847,8 @@ _rw_vasnprintf_ext (FmtSpec    *pspec,
         }
         else {
             char text [80];
-            len = sprintf (text, "%%{%.*s}", int (sizeof text - 3), fmt);
+            len = sprintf (text, "%%{%.*s}", int (sizeof text - sizeof "%{}"),
+                           fmt);
             if (0 == _rw_bufcat (buf, text, size_t (len)))
                 return -1;
         }
@@ -3057,7 +3058,8 @@ _rw_fmtexpr (FmtSpec &spec, Buffer &buf, VarArgs *pva)
             spec.strarg [strlen (spec.strarg)] = oper [0];
 
         char text [256];
-        len = sprintf (text, "%%{$%.*s}", int (sizeof text - 3), spec.strarg);
+        len = sprintf (text, "%%{$%.*s}", int (sizeof text - sizeof "%{$}"),
+                       spec.strarg);
         if (0 == _rw_bufcat (buf, text, size_t (len))) {
             free (fmtword);
             return -1;

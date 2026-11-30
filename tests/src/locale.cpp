@@ -924,8 +924,8 @@ _rw_tolower (char ch)
 
 // our locale database is a big array of these
 struct _rw_locale_entry {
-    char locale_name    [64]; // English_United States.1252
-    char canonical_name [32]; // en-US-1-1252
+    char locale_name [64];      // English_United States.1252
+    const char* canonical_name; // en-US-1-1252
     struct _rw_locale_entry* next;
 };
 
@@ -1227,8 +1227,11 @@ _rw_all_locales ()
             }
 
             // the canonical name for lookup
-            sprintf (entry->canonical_name, "%s-%s-%d-%s",
-                     planguage, pcountry, int (MB_CUR_MAX), pencoding);
+            char* const canonical_name =
+                rw_sprintfa ("%s-%s-%d-%s", planguage, pcountry,
+                             int (MB_CUR_MAX), pencoding);
+            if (!canonical_name)
+                break;
 
             //
             // eliminate locales that are duplicates according to
@@ -1242,8 +1245,7 @@ _rw_all_locales ()
             // the back
             for (size_t e = size; 0 != e; --e) {
 
-                if (!strcmp (entries [e-1].canonical_name,
-                             entry->canonical_name)) {
+                if (!strcmp (entries [e-1].canonical_name, canonical_name)) {
 
                     //rw_note (0, __FILE__, __LINE__,
                     //         "ignoring duplicate locale '%s'",
@@ -1255,8 +1257,12 @@ _rw_all_locales ()
                 }
             }
 
-            if (!duplicate)
-               size += 1;
+            if (duplicate)
+                free (canonical_name);
+            else {
+                entry->canonical_name = canonical_name;
+                ++size;
+            }
         }
 
         fclose (file);
@@ -1320,10 +1326,7 @@ rw_locale_query (int loc_cat, const char* query, size_t wanted)
     // return the result of the previous one
     length = 0;
 
-    _rw_locale_entry rejects;
-    rejects.canonical_name [0] = '\0';
-    rejects.locale_name    [0] = '\0';
-    rejects.next = all.entries;
+    _rw_locale_entry rejects = { "", "", all.entries };
 
     // for each result locale name
     size_t count = 0;

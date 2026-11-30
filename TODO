@@ -27,17 +27,17 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO GCC questions three formatted output bounds in =rwtest=
+** TODO Bound the native codeset copy in =_rw_all_locales=
 
-A clean GCC 16 build of the 15D driver reports =-Wformat-overflow=
-at =tests/src/locale.cpp= 1230 and =tests/src/printf.cpp= 2845 and
-3055. The diagnostics alone do not establish the reachable lengths.
+Before building the canonical locale name, =tests/src/locale.cpp=
+uppercases the string from =nl_langinfo(CODESET)= into a 40-byte array.
+The loop copies the whole string and then writes its terminator.
 
-Fix: establish each destination's capacity and the bound on its
-formatted output, including the terminator. Correct any short bound.
+Fix: make room for the complete codeset or check that it fits before
+copying it. Encoding lookup requires the full name.
 
-Check: the three sites build cleanly and the locale and formatter
-checks exercise the intended output lengths.
+Check: exercise names on either side of the 39-byte payload limit and
+verify that lookup receives a complete name for each accepted locale.
 
 ** TODO Algorithm predicates and =Size= draw =-Wdeprecated-copy=
 
