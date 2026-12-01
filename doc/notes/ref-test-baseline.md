@@ -146,7 +146,9 @@ two are normalized by `bin/norm`, which keeps the table from its
 heading to the failed assertions line, drops the timing columns and
 squeezes the blanks. The verdict counts the tables identical to their
 pins; one that differs fails the run, with the difference beside the
-log. `bin/derive-pin` writes a pin from a run log. A pin edited by
+log. Shared builds also have their exported names checked as chapter
+6 describes; an extraction or comparison failure fails the run.
+`bin/derive-pin` writes a pin from a run log. A pin edited by
 hand for one row takes the row's difference in its `Assertions` total
 in the same edit; a pin derived from a full run has both.
 
@@ -682,8 +684,14 @@ member its class declares without `inline`. It leaves when the last
 such use goes. The nightly run of the eight
 configurations derives the names of each shared build and compares
 those of 15D and 15D-clang with their pins, and its summary reports
-a difference as it reports a table's. `bin/driver` does not compare
-them.
+a difference as it reports a table's. `bin/driver` makes the same
+check. It writes the names to `<night-dir>/<config>.exports` and the
+difference to `<night-dir>/<config>.exports.diff`. The pin comes
+from the exported revision, or the directory named by `-p`, as the
+table's does. An extraction or comparison failure makes the driver
+exit non-zero even when every test table matches. A shared build
+without an exports pin is reported as unpinned; its names are still
+derived and retained. Archive builds have no dynamic exports to check.
 
 The names of 12D are derived and not pinned, because the set of an
 optimized library follows the optimizer as well as the sources and

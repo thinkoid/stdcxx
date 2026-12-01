@@ -39,11 +39,15 @@
 #     each build to its build directory as index.html, and compares
 #     the table of each run with its pin, both normalized by
 #     bin/norm, their difference in <night-dir>/<config>.diff.
+#     For each shared build it derives the exported names into
+#     <night-dir>/<config>.exports and, when an exports pin exists,
+#     writes their difference to <night-dir>/<config>.exports.diff.
+#     A shared build without an exports pin is reported as unpinned.
 #
 #     Each configuration logs to <night-dir>/<config>.log. The script
 #     writes one line per step to stdout, then the verdict: the
 #     number of tables identical to their pins. It exits non-zero
-#     when a step fails or a table differs from its pin.
+#     when a step fails or a table or exported names differ from a pin.
 #
 #     The scripts run from the tree the driver is in; the revision
 #     tested is exported. The logs carry the environment, the host
@@ -64,8 +68,9 @@
 #
 #     -p <pin-dir>
 #         Specifies the directory of the pins, named as under
-#         doc/notes/baseline: <config>.txt. When omitted, defaults to
-#         doc/notes/baseline of the exported revision.
+#         doc/notes/baseline: <config>.txt and <config>.exports.
+#         When omitted, defaults to doc/notes/baseline of the
+#         exported revision.
 #
 #     -r <revision>
 #         Specifies the git revision to test. When omitted, defaults
@@ -245,6 +250,44 @@ compare_table()
 
 
 ##########
+# compare_exports(): derives a shared build's exported names and
+# compares them with its pin, leaving the names and the difference
+# beside the table's; reports non-zero on extraction or comparison
+# failure, and names builds with no exports pin without failing them
+compare_exports()
+{
+    cfg=$1
+    bt=$(build_type "$cfg")
+
+    case $bt in
+        *[dD]) ;;  # a shared library has dynamic exports
+        *) return 0;;  # an archive has no dynamic exports
+    esac
+
+    lib=$night/$cfg/build/lib/libstd$bt.so
+    pin=${pindir:-$night/$cfg/doc/notes/baseline}/$cfg.exports
+
+    if ! "$topdir/bin/derive-exports" "$lib" > "$night/$cfg.exports" \
+            2> "$night/$cfg.exports.log"; then
+        echo "### exports of $cfg: extraction failed, $night/$cfg.exports.log"
+        return 1
+    fi
+
+    if [ ! -e "$pin" ]; then
+        echo "### exports of $cfg: no pin $pin; names in $night/$cfg.exports"
+        return 0
+    fi
+
+    if diff "$pin" "$night/$cfg.exports" > "$night/$cfg.exports.diff"; then
+        echo "### exports of $cfg: identical to ${pin##*/}"
+    else
+        echo "### exports of $cfg: comparison failed, $night/$cfg.exports.diff"
+        return 1
+    fi
+}
+
+
+##########
 # report(): writes the outcome of a step and records a failure in the
 # script's exit status
 report()
@@ -328,7 +371,7 @@ for cfg in $configs; do
 done
 
 
-# compare the table of each configuration with its pin
+# compare each table and each shared build's exports with their pins
 identical=0
 total=0
 
@@ -340,8 +383,10 @@ for cfg in $configs; do
     else
         status=1
     fi
+
+    compare_exports "$cfg" || status=1
 done
 
-echo "### verdict: $identical of $total tables identical to their pins"
+echo "### verdict: $identical of $total tables identical to their pins; status $status"
 
 exit $status

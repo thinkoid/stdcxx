@@ -93,23 +93,22 @@ The scripts under =bin= and the nightly run: building the
 configurations, running their suites and comparing the tables with
 their pins.
 
-** TODO =bin/driver= does not compare the exported names
+** TODO The suite pins lag three changed assertion counts
 
-=bin/driver= compares the table of each configuration with its pin
-under =doc/notes/baseline=, but not the names a shared build exports
-with =15D.exports= or =15D-clang.exports=; only the nightly run of
-the eight configurations does. A certification run through the driver
-alone misses a name that left. Seen while the exported names were
-pinned, 2026-11-16.
+Fresh GCC 12D and 15D runs at b56b7174 each pass all 277 programs,
+but three rows differ from their pins: =0.ctype= has 5137 assertions
+rather than 5109, =23.list.ops= has 5126 rather than 5252, and
+=27.istream.sentry= has 845 rather than 836. Each total is 89 lower.
+The changes are accounted for by the four ctype fixes
+(8d22f5d9, fbdd7543, edad7619, cbdc0e24), the list sort fix
+(b6521c3d), and the sentry regression checks (d977d826).
 
-Fix: =bin/driver= derives the names of each shared build with
-=bin/derive-exports=, compares them with =<config>.exports= of the
-exported revision, writes the difference beside the table's, and
-counts it in its verdict.
+Fix: re-pin the affected rows from measured runs of each configuration
+and update the totals and the baseline reference together.
 
-Check: a driver run of 15D at the pin reports the names identical;
-one with the mark taken off =time_get_byname= reports the 16 names it
-hides and fails.
+Check: each normalized suite table matches its pin, with no failed
+assertion, non-zero exit or signal. Every changed count is attributed
+to its implementation or test change.
 
 * Locales
 
