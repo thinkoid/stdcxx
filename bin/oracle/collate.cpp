@@ -44,7 +44,12 @@
  *            pair, "ours ties" when only the C library does
  *
  * The first few disagreements of each check are listed as code
- * points; the exit status is 0 when nothing disagrees.
+ * points; expected differences are counted separately and do not
+ * fail the run. In zh_CN.UTF-8, U+743B has no weight or UNDEFINED
+ * rule, so POSIX puts it after 'a'; glibc puts it before 'a'.
+ * Explicit checks of U+743B and aU+743B against 'a', in both
+ * directions and both facets, require the library's order even
+ * when a wrong result would agree with glibc. See ref-locale.md 11.4.
  *
  * Build, against a build directory $B of the library, with the
  * CPPFLAGS of its makefile.in (15D here, a debug build):
@@ -165,29 +170,62 @@ print_string (const std::wstring& s)
 struct tally_t
 {
     const char*   name;
+    const char*   locale;
     unsigned long pairs;
     unsigned long count;
+    unsigned long expected;
 
-    tally_t (const char* what): name (what), pairs (0), count (0) { }
+    tally_t (const char* what, const char* loc)
+        : name (what), locale (loc), pairs (0), count (0), expected (0) { }
 
-    void check (int ours, int libc,
+    bool check (int ours, int libc,
                 const std::wstring& a, const std::wstring& b) {
         ++pairs;
 
-        if (sign (ours) == sign (libc))
-            return;
+        ours = sign (ours);
+        libc = sign (libc);
 
-        if (count++ < unsigned (nlisted)) {
+        // Only these pairs have an independent expectation. Do not
+        // exempt every difference involving an unlisted character.
+        int want  = libc;
+        int known = libc;
+        if (0 == std::strcmp (locale, "zh_CN.UTF-8")) {
+            if (L"\x743b" == a && L"a" == b) {
+                want = 1;
+                known = -1;
+            }
+            else if (L"a" == a && L"\x743b" == b) {
+                want = -1;
+                known = 1;
+            }
+            else if (L"a\x743b" == a && L"a" == b)
+                want = known = 1;
+            else if (L"a" == a && L"a\x743b" == b)
+                want = known = -1;
+        }
+
+        const bool accepted = ours == want && (libc == ours || libc == known);
+        if (accepted && ours == libc)
+            return false;
+
+        const unsigned long n = accepted ? expected++ : count++;
+
+        if (n < unsigned (nlisted)) {
             std::printf ("  %s: ", name);
             print_string (a);
             std::printf (" ");
             print_string (b);
-            std::printf (" ours %d libc %d\n", sign (ours), sign (libc));
+            std::printf (" ours %d libc %d expected %d%s\n",
+                         ours, libc, want,
+                         accepted ? " (expected difference)" : " (failure)");
         }
+
+        return !accepted;
     }
 
     void report () const {
-        std::printf ("%-14s %8lu of %8lu\n", name, count, pairs);
+        std::printf ("%-14s %8lu failures of %8lu, %lu expected differences\n",
+                     name, count, pairs, expected);
     }
 };
 
@@ -339,16 +377,16 @@ int main (int argc, char* argv [])
     for (std::size_t i = 0; i < sizeof names / sizeof *names; ++i)
         words.push_back (widen (nl_langinfo (names [i])));
 
-    tally_t words_w ("words wide");
-    tally_t words_n ("words narrow");
+    tally_t words_w ("words wide", name);
+    tally_t words_n ("words narrow", name);
 
     for (std::size_t i = 0; i < words.size (); ++i)
         for (std::size_t j = i + 1; j < words.size (); ++j)
             co.compare (words_w, words_n, words [i], words [j]);
 
     // random strings of the alphabet
-    tally_t random_w ("random wide");
-    tally_t random_n ("random narrow");
+    tally_t random_w ("random wide", name);
+    tally_t random_n ("random narrow", name);
 
     std::srand (seed);
 
@@ -370,11 +408,12 @@ int main (int argc, char* argv [])
 
     std::sort (singles.begin (), singles.end (), by_wcscoll ());
 
-    unsigned long inverted   = 0;
-    unsigned long libc_ties  = 0;
-    unsigned long ours_ties  = 0;
-    unsigned long npairs_1   = 0;
-    int           nprinted   = 0;
+    unsigned long inverted        = 0;
+    unsigned long libc_ties       = 0;
+    unsigned long ours_ties       = 0;
+    unsigned long wrong_agreement = 0;
+
+    tally_t single ("single", name);
 
     std::wstring prev_xfrm;
 
@@ -389,27 +428,37 @@ int main (int argc, char* argv [])
                                                  s.c_str ()));
             const int ours = sign (prev_xfrm.compare (xfrm));
 
-            ++npairs_1;
-
-            if (ours != libc) {
-                if (0 == libc)
+            if (single.check (ours, libc, singles [i - 1], s)) {
+                if (ours == libc)
+                    ++wrong_agreement;
+                else if (0 == libc)
                     ++libc_ties;
                 else if (0 == ours)
                     ++ours_ties;
                 else
                     ++inverted;
-
-                if (nprinted++ < nlisted) {
-                    std::printf ("  single: ");
-                    print_string (singles [i - 1]);
-                    std::printf (" ");
-                    print_string (s);
-                    std::printf (" ours %d libc %d\n", ours, libc);
-                }
             }
         }
 
         prev_xfrm = xfrm;
+    }
+
+    // These checks run even when neither the alphabet nor a word
+    // file includes the unlisted character.
+    tally_t unlisted_w ("unlisted wide", name);
+    tally_t unlisted_n ("unlisted narrow", name);
+
+    if (0 == std::strcmp (name, "zh_CN.UTF-8")) {
+        const std::wstring a (L"a");
+        const std::wstring unlisted [] = { L"\x743b", L"a\x743b" };
+
+        for (std::size_t i = 0; i < sizeof unlisted / sizeof *unlisted; ++i) {
+            co.compare (unlisted_w, unlisted_n, unlisted [i], a);
+            co.compare (unlisted_w, unlisted_n, a, unlisted [i]);
+        }
+
+        unlisted_w.report ();
+        unlisted_n.report ();
     }
 
     words_w.report ();
@@ -417,10 +466,12 @@ int main (int argc, char* argv [])
     random_w.report ();
     random_n.report ();
 
-    std::printf ("%-14s %8lu of %8lu (inverted %lu, libc ties %lu,"
-                 " ours ties %lu)\n", "single", inverted + libc_ties
-                 + ours_ties, npairs_1, inverted, libc_ties, ours_ties);
+    single.report ();
+    std::printf ("  inverted %lu, libc ties %lu, ours ties %lu,"
+                 " wrong agreements %lu\n",
+                 inverted, libc_ties, ours_ties, wrong_agreement);
 
     return    words_w.count || words_n.count || random_w.count
-           || random_n.count || inverted || libc_ties || ours_ties;
+           || random_n.count || single.count
+           || unlisted_w.count || unlisted_n.count;
 }

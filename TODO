@@ -124,28 +124,6 @@ to its implementation or test change.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO The collation oracle counts an expected difference for unlisted characters
-
-In =zh_CN.UTF-8= the library sorts 琻 (U+743B) after =a=. glibc
-sorts it before =a=. The charmap contains 琻, but the pinyin table
-assigns it no weight and gives no =UNDEFINED= rule. POSIX puts such
-characters after the listed ones (XBD 7.3.2.4). Both library facets
-give that order. The oracle in =bin/oracle/collate.cpp= counts every
-difference from glibc as a failure, including this one.
-
-An earlier defect made the narrow facet discard the whole sort key
-when it met an unlisted multibyte character. Commit cb4d8143 fixed
-that lookup. =22.locale.collate= already tests it.
-
-Fix: distinguish the expected difference in the oracle results. Keep
-checking that the narrow and wide facets agree and that both put an
-unlisted character last when the definition gives no =UNDEFINED= rule.
-
-Check: compare 琻 with =a=, then compare =a琻= with =a=. Both facets
-must put the first string of each pair second. Report glibc's opposite
-order for the first pair separately. A reversed library result must
-still fail the check.
-
 ** TODO Ignored characters can reverse a comparison or break a tie
 
 In =sv_SE.UTF-8= the library sorts ü after ÿ. They tie through the

@@ -1921,13 +1921,23 @@ names `22.locale.collate.cpp:1159`; "Tests that GCC and Clang let
 through" names `22.locale.messages.cpp:600` (`getcwd`) and
 `22.locale.collate.stdcxx-1010.cpp:71` (a UTF-8 literal).
 
+Outside the suite, `bin/oracle/collate.cpp` compares both facets with
+the C library. It counts failures and expected differences separately.
+For `zh_CN.UTF-8`, it checks U+743B against `a` and `aU+743B` against
+`a`, in both directions, even when the corpus omits those strings.
+The charmap contains U+743B, but the pinyin collation table assigns
+it no weight and has no `UNDEFINED` rule. XBD 7.3.2.4 puts such
+characters after the listed ones. Both facets give that order;
+glibc puts U+743B before `a`. This difference does not fail the run.
+
+The oracle requires the library's order on those pairs even when a
+wrong result would agree with glibc. The same expectations apply
+when the word, random or single-character checks meet those pairs.
+Other unexplained differences still fail; the exception does not
+cover every string containing U+743B or another unlisted character.
+
 ### 11.5 Open
 
-- `TODO` "Characters outside a collation table sort last, glibc's
-  first" (Locales): the narrow lookup steps into a multibyte character
-  before it misses, the validity check starts on a continuation byte,
-  and the transform is empty. Check: the collation oracle over those
-  ranges finds no disagreement over a character outside the table.
 - `TODO` "A character ignored at a level sorts after a weight there"
   (Locales): the `position` mark puts a string with a trailing ignored
   element after the same string without it, against XBD 7.3.2.3;
