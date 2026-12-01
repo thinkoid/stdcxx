@@ -26,7 +26,7 @@
  **************************************************************************/
 
 #include <rw_braceexp.h>
-#include <rw_environ.h>   // for rw_putenv()
+#include <rw_environ.h>   // for rw_setenv()
 
 #include <stdio.h>        // for fprintf(), size_t, stderr
 #include <stdlib.h>       // for free()
@@ -338,7 +338,7 @@ run_shell_expand_tests ()
 #if 0   // not implemented yet
 
     // set the three variables
-    rw_putenv ("var=baz:varx=vx:vary=vy");
+    rw_setenv ("var=baz:varx=vx:vary=vy");
 
     TEST ("foo{bar,${var}.}", "foobar foobaz.");
     TEST ("foo{bar,${var}}",  "foobar foobaz");
@@ -348,7 +348,7 @@ run_shell_expand_tests ()
     TEST ("${var}{x,y}",      "bazx bazy");
 
     // unset all three variables
-    rw_putenv ("var=:varx=:vary=");
+    rw_setenv ("var=:varx=:vary=");
 
 #endif   // 0
 }

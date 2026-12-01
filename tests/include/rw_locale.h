@@ -70,7 +70,7 @@ rw_topdir ();
 // atexit()
 // if the environment variable RW_PUTENV is defined, defines any
 // additional environment variable(s) specified by it (by calling
-// rw_putenv(0))
+// rw_setenv(0))
 // returns the absolute pathname of the directory
 const char*
 rw_set_locale_root ();

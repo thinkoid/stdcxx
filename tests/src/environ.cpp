@@ -26,165 +26,57 @@
  * 
  **************************************************************************/
 
+#ifndef _POSIX_C_SOURCE
+#  define _POSIX_C_SOURCE 200809L   // for setenv, unsetenv, strdup
+#endif
+
 #include <rw_environ.h>
 
-#include <assert.h>   // for assert
-#include <stdlib.h>   // for getenv, malloc, putenv
-#include <string.h>   // for strchr, strlen, ...
+#include <stdlib.h>   // for free, getenv, setenv, unsetenv
+#include <string.h>   // for strchr, strdup
 
 
-extern "C" {
-
-// char** environ;
-
-#ifndef _RWSTD_NO_PUTENV_CONST_CHAR
-
-int putenv (const char*) _LIBC_THROWS ();
-
-#else   // if defined (_RWSTD_NO_PUTENV_CONST_CHAR)
-
-int putenv (char*) _LIBC_THROWS ();
-
-#endif   // _RWSTD_NO_PUTENV_CONST_CHAR
-
-
-}   // extern "C"
-
-
-// sets (or unsets) one or more sep-separated environment variables
 int
-rw_putenv (const char* str, int sep /* = -1 */)
+rw_setenv (const char* str, int sep /* = -1 */)
 {
-    int nset = 0;
-    int ret  = 0;
-
     if (!str) {
         str = getenv ("RW_PUTENV");
-        if (str)
-            sep = *str++;
-        else
+        if (!str || !*str)
             return 0;
+        sep = (unsigned char)*str++;
     }
 
-    // set separator to NUL if it's invalid
+    if (!*str)
+        return 0;
+
     if (sep < 0 || int (_RWSTD_UCHAR_MAX) < sep)
         sep = 0;
 
-    for (const char *pvar = str; pvar && *pvar; ++nset) {
+    // The input may itself be an environment value replaced by this batch.
+    char* const buf = strdup (str);
+    if (!buf)
+        return -1;
 
-        // look for separator (or the terminating NUL by default)
-        const char *pend = strchr (pvar, sep);
+    int nset = 0;
+    int ret  = 0;
 
-        if (0 == pend)
-            pend = pvar + strlen (pvar);
+    for (char *entry = buf; entry && *entry; ++nset) {
+        char *next = sep ? strchr (entry, sep) : 0;
+        if (next)
+            *next++ = '\0';
 
-        const size_t varlen = pend - pvar;
-
-        // reserve the one more character for Windows mode
-        char* const envvar = (char*)malloc (varlen + 2);
-        if (0 == envvar)
-            return -1;
-
-        memcpy (envvar, pvar, varlen);
-        envvar [varlen] = '\0';
-
-        // look for the first equals sign
-        char* const equals = strchr (envvar, '=');
-
-        char *var = 0;
-
-        // putenv mode: 0 - POSIX; 1 - undefined; 2 - Windows
-        static int mode = 1;
-
+        char* const equals = strchr (entry, '=');
         if (equals) {
-            // add the variable to the environment or modify it if
-            // it's already defined
-
-            // Note: calling Solaris 7 putenv() during program startup
-            // (i.e., from ctors of namespace-scope objects) prevents
-            // getenv() from finding that variable at program runtime
-
-            char namebuf [256];
-            const size_t namelen = equals - envvar;
-            assert (namelen < sizeof (namebuf));
-
-            memcpy (namebuf, envvar, namelen);
-            namebuf [namelen] = '\0';
-
-            switch (!equals [1] * mode) {
-            case 0:
-                ret = putenv (envvar);
-                break;
-            case 1:
-                ret = putenv (envvar);
-                if (getenv (namebuf)) {
-                    mode = 0;
-                    break;
-                }
-                mode = 2;
-                // fall through
-            case 2:
-                // on Windows it's impossible to set empty environment variable
-                // append any character after '='
-                equals [1] = '1';
-                equals [2] = '\0';
-                ret = putenv (envvar);
-                equals [1] = '\0';
-                break;
-            }
-
-            // determine wheteher putenv() made copy of the variable
-            // or if it simply used the pointer passed to it; if the
-            // former, deallocate the buffer dynamically allocated
-            // above
-            var = getenv (namebuf);
-
-            // empty the environment variable directly on Windows
-            if (!equals [1] && 2 == mode)
-                *var = '\0';
-
-            if (equals + 1 != var)
-                free (envvar);
+            *equals = '\0';
+            ret = setenv (entry, equals + 1, 1);
         }
-        else if ((var = getenv (envvar))) {
-            // try to remove variable from the environment
+        else if (*entry)
+            ret = unsetenv (entry);
 
-            ret = unsetenv (envvar);
-
-            if (0 == ret) {
-                // see if the variable has been removed
-                var = getenv (envvar);
-                if (var) {
-                    // if not, zero-out the first byte of its name
-                    // FIXME: make this more robust, e.g., by calling
-                    // unsetenv() when provided or by manipulating
-                    // the environment directly
-                    *(var - 1 - varlen) = '\0';
-
-#if 0   // disabled
-
-                    char **penv = environ;
-                    if (penv) {
-                        while (*penv && *penv != (var - 1 - varlen))
-                            ++penv;
-
-                        while (*penv)
-                            *penv = penv [1];
-                    }
-
-#endif   // 0/1
-
-                }
-            }
-
-            free (envvar);
-        }
-
-        pvar = pend + !!*pend;
+        entry = next;
     }
 
-    if (1 == nset)
-        return ret;
+    free (buf);
 
-    return nset;
+    return nset == 1 ? ret : nset;
 }

@@ -29,7 +29,7 @@
 #include <cstdio>        // for remove()
 #include <cstdlib>       // for getenv()
 
-#include <rw_environ.h>  // for rw_putenv()
+#include <rw_environ.h>  // for rw_setenv()
 #include <rw_file.h>     // for rw_fwrite()
 #include <rw_driver.h>   // for rw_test(), etc.
 #include <rw_locale.h>   // for rw_localedef()
@@ -92,11 +92,11 @@ run_test (int, char*[])
     rw_error (0 == test_localedef (), 0, __LINE__, "");
 
     // exercise with TOPDIR set but empty
-    rw_putenv ("TOPDIR=");
+    rw_setenv ("TOPDIR=");
     rw_error (0 == test_localedef (), 0, __LINE__, "");
 
     // exercise with TOPDIR unset
-    rw_putenv ("TOPDIR");
+    rw_setenv ("TOPDIR");
     rw_error (0 == test_localedef (), 0, __LINE__, "");
 
     return 0;

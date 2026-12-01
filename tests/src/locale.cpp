@@ -27,7 +27,7 @@
  **************************************************************************/
 
 #include <rw_locale.h>
-#include <rw_environ.h>   // for rw_putenv()
+#include <rw_environ.h>   // for rw_setenv()
 #include <rw_file.h>      // for SHELL_RM_RF, rw_tmpnam
 #include <rw_process.h>   // for rw_system()
 #include <rw_printf.h>    // for rw_snprintf()
@@ -314,7 +314,7 @@ rw_set_locale_root ()
 {
     // set any additional environment variables defined in
     // the RW_PUTENV environment variable (if it exists)
-    rw_putenv (0);
+    rw_setenv (0);
 
     // create a temporary directory for files created by the test
     const char* const locale_root = rw_tmpnam (rw_locale_root);
@@ -338,7 +338,7 @@ rw_set_locale_root ()
 
     // set the "RWSTD_LOCALE_ROOT" environment variable
     // where std::locale looks for locale database files
-    rw_putenv (envvar);
+    rw_setenv (envvar);
 
     rw_error (0 == atexit (atexit_rm_locale_root), __FILE__, __LINE__,
               "atexit(atexit_rm_locale_root) failed: %m");

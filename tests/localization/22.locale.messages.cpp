@@ -29,7 +29,7 @@
 #include <locale>
 
 #include <rw_driver.h>   // for rw_test()
-#include <rw_environ.h>  // for rw_putenv()
+#include <rw_environ.h>  // for rw_setenv()
 #include <rw_file.h>     // for SHELL_RM_F
 #include <rw_locale.h>   // for rw_locales(), rw_create_catalog()
 #include <rw_process.h>  // for rw_system()
@@ -591,7 +591,7 @@ void test_use_nls_path (const char *cname)
 
     // create NLSPATH string
     std::sprintf (nlspath, "NLSPATH=%s/%%N.cat", cwd);
-    rw_putenv (nlspath);
+    rw_setenv (nlspath);
 
     const std::locale loc;
 

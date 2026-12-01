@@ -27,20 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO =rw_putenv= retains strings after environment changes
-
-=0.printf= leaves 253 bytes in 25 allocations from =rw_putenv= under
-LeakSanitizer. The existing =moneypunct= analysis records the same
-allocation site under Valgrind. On systems where =putenv= keeps its
-argument, the string has to live while the environment refers to it.
-
-Fix: give the environment a copy where the platform supports it, or
-track which strings the driver owns and release them after replacement
-or removal.
-
-Check: the environment-expression cases of =0.printf= still pass,
-and LeakSanitizer no longer reports these allocations.
-
 ** TODO The suite against other libraries
 
 The suite tests the C++03 library through clauses 18 to 27. Most of

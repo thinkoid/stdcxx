@@ -3004,7 +3004,7 @@ _rw_fmtexpr (FmtSpec &spec, Buffer &buf, VarArgs *pva)
         strcat (pbuf, "=");
         strcat (pbuf, val);
 
-        rw_putenv (pbuf);
+        rw_setenv (pbuf);
         if (pbuf != varbuf)
             free (pbuf);
     }

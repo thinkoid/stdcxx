@@ -134,7 +134,7 @@ void run_test (charT, const char *tname)
     // to the name of the (non-C, non-POSIX) locale
     char envvar [80];
     std::sprintf (envvar, "LC_ALL=%s", first_non_c);
-    rw_putenv (envvar);
+    rw_setenv (envvar);
     check_numpunct (charT (), tname, "", loc);
 }
 

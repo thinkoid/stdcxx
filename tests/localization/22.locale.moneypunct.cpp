@@ -38,7 +38,7 @@
 #include <sstream>       // for basic_ostringstream
 
 #include <rw_driver.h>   // for rw_test()
-#include <rw_environ.h>  // for rw_putenv()
+#include <rw_environ.h>  // for rw_setenv()
 #include <rw_locale.h>   // for rw_locales()
 #include <rw_printf.h>   // for rw_fprintf()
 
@@ -286,11 +286,11 @@ runTest()
     assert (std::strlen(first_non_c) + sizeof "LC_ALL=" <= sizeof envvar);
 
     std::sprintf (envvar, "LC_ALL=%s", first_non_c);
-    rw_putenv (envvar);
+    rw_setenv (envvar);
     check_moneypunct ("");
 
-    // remove LC_ALL from the environment
-    rw_putenv ("LC_ALL=");
+    // leave LC_ALL set to an empty value
+    rw_setenv ("LC_ALL=");
 }
 
 /**************************************************************************/

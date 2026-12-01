@@ -33,13 +33,13 @@
 #include <rw_testdefs.h>
 
 
-// rw_putenv is a wrapper for the C standard library putenv function
-// when called with the first argument of 0, rw_putenv defines any
-// environment variables specified in the RW_PUTENV environment
-// variable (e.g., RW_PUTENV=:foo=1:bar=2 will cause the variables
-// foo=1 and bar=2 to be defined in the environment)
+// Set NAME=value (including an empty value) or unset a bare NAME.
+// A separator splits multiple entries. With a null argument, read
+// RW_PUTENV and take its first byte as the separator.
+// Return the system call's status for one entry, the entry count for
+// a batch, or -1 if the input cannot be copied.
 int
-rw_putenv (const char*, int = -1);
+rw_setenv (const char*, int = -1);
 
 
 #endif   // RW_ENVIRON_H_INCLUDED

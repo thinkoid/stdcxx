@@ -38,7 +38,7 @@
 #include <cassert>       // for assert()
 
 #include <rw_driver.h>   // for rw_test(), ...
-#include <rw_environ.h>  // for rw_putenv()
+#include <rw_environ.h>  // for rw_setenv()
 #include <rw_file.h>     // for pcs_write(), ...
 #include <rw_locale.h>   // for rw_localedef(), ...
 #include <rw_printf.h>   // for rw_snprintf()
@@ -58,7 +58,7 @@ const char* locale_root;
 
 inline void set_TZ (const char* str)
 {
-    rw_putenv (str);
+    rw_setenv (str);
 
     tzset ();
 }

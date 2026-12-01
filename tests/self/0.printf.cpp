@@ -27,7 +27,7 @@
  **************************************************************************/
 
 #include <rw_any.h>     // for rw_any_t
-#include <rw_environ.h> // for rw_putenv()
+#include <rw_environ.h> // for rw_setenv()
 #include <rw_printf.h>
 #include <rw_process.h> // for rw_pid_t
 #include <rw_value.h>   // for UserClass
@@ -2137,7 +2137,7 @@ test_envvar ()
 {
     printf ("%s\n", "extension: \"%{$string}\": environment variable");
 
-    rw_putenv ("FOO=bar");
+    rw_setenv ("FOO=bar");
     TEST ("[%{$FOO}]",     0,     0, 0, "[bar]");
     TEST ("[%{$*}]",       "FOO", 0, 0, "[bar]");
     TEST ("[%{$*}][%1$s]", "FOO", 0, 0, "[bar][bar]");
@@ -2157,9 +2157,9 @@ test_envvar ()
     // | ${parameter+word}  |     word    |    word     |    null     |
     // +--------------------+-------------+-------------+-------------+
 
-    rw_putenv ("NOT_NULL=FOO");
-    rw_putenv ("NULL=");   // define to null (empty string)
-    rw_putenv ("UNSET");   // undefine if defined
+    rw_setenv ("NOT_NULL=FOO");
+    rw_setenv ("NULL=");   // define to null (empty string)
+    rw_setenv ("UNSET");   // undefine if defined
 
     // ":-" use parameter if not null, otherwise word
     TEST ("[%{$NOT_NULL:-word}]", 0, 0, 0, "[FOO]");
@@ -2179,8 +2179,8 @@ test_envvar ()
     TEST ("[%{$UNSET}]",          0, 0, 0, "[word]");
 
     // restore variables assigned above
-    rw_putenv ("NULL=");
-    rw_putenv ("UNSET");
+    rw_setenv ("NULL=");
+    rw_setenv ("UNSET");
 
     // "=" use parameter if not null, assign word when unset, otherwise null
     TEST ("[%{$NOT_NULL=word}]",  0, 0, 0, "[FOO]");
@@ -2189,8 +2189,8 @@ test_envvar ()
     TEST ("[%{$UNSET}]",          0, 0, 0, "[word]");
 
     // restore variables assigned above
-    rw_putenv ("NULL=");
-    rw_putenv ("UNSET");
+    rw_setenv ("NULL=");
+    rw_setenv ("UNSET");
 
     // ":?" use parameter if not null, otherwise error
     TEST ("[%{$NOT_NULL:?word}]", 0, 0, 0, "[FOO]");
@@ -2214,9 +2214,9 @@ test_envvar ()
 
     //////////////////////////////////////////////////////////////////
 
-    rw_putenv ("NOT_NULL=bar");
-    rw_putenv ("NULL=");   // define to null (empty string)
-    rw_putenv ("UNSET");   // undefine if defined
+    rw_setenv ("NOT_NULL=bar");
+    rw_setenv ("NULL=");   // define to null (empty string)
+    rw_setenv ("UNSET");   // undefine if defined
 
     TEST ("[%{$*:-WORD}]", "NOT_NULL", 0, 0, "[bar]");
     TEST ("[%{$*:-WORD}]", "NULL",     0, 0, "[WORD]");
@@ -2233,8 +2233,8 @@ test_envvar ()
     TEST ("[%{$*}]",       "UNSET",    0, 0, "[WORD]");
 
     // restore variables assigned above
-    rw_putenv ("NULL=");
-    rw_putenv ("UNSET");
+    rw_setenv ("NULL=");
+    rw_setenv ("UNSET");
 
     TEST ("[%{$*=WORD}]",  "NOT_NULL", 0, 0, "[bar]");
     TEST ("[%{$*=WORD}]",  "NULL",     0, 0, "[]");
@@ -2242,8 +2242,8 @@ test_envvar ()
     TEST ("[%{$*}]",       "UNSET",    0, 0, "[WORD]");
 
     // restore variables assigned above
-    rw_putenv ("NULL=");
-    rw_putenv ("UNSET");
+    rw_setenv ("NULL=");
+    rw_setenv ("UNSET");
 
     TEST ("[%{$*:?WORD}]", "NOT_NULL", 0, 0, "[bar]");
     TEST ("[%{$*:?WORD}]", "NULL",     0, 0, "[%{$*:?WORD}]");
@@ -2278,8 +2278,8 @@ test_envvar ()
     TEST ("[%{$*}]",    "UNSET",    0,      0, "[WORD]");
 
     // restore variables assigned above
-    rw_putenv ("NULL=");
-    rw_putenv ("UNSET");
+    rw_setenv ("NULL=");
+    rw_setenv ("UNSET");
 
     TEST ("[%{$*=*}]",  "NOT_NULL", "WORD", 0, "[bar]");
     TEST ("[%{$*=*}]",  "NULL",     "WORD", 0, "[]");
@@ -2287,8 +2287,8 @@ test_envvar ()
     TEST ("[%{$*}]",    "UNSET",    0,      0, "[WORD]");
 
     // restore variables assigned above
-    rw_putenv ("NULL=");
-    rw_putenv ("UNSET");
+    rw_setenv ("NULL=");
+    rw_setenv ("UNSET");
 
     TEST ("[%{$*:?*}]", "NOT_NULL", "WORD", 0, "[bar]");
     TEST ("[%{$*:?*}]", "NULL",     "WORD", 0, "[%{$*:?*}]");
