@@ -116,391 +116,363 @@ hides and fails.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO =localedef= writes no money pattern for an unavailable =sign_posn=
-
-A =sign_posn= of =CHAR_MAX=, unset or written as -1, gives
-=format_of= in =util/localedef/wmonetary.cpp= four =CHAR_MAX= parts
-in =pos_format= or =neg_format=. That is not a pattern C++ allows
-(22.2.6.3 p1); =src/punct.cpp= yields four =none= for the same
-fields, not one either. Of the 502 definitions in =SUPPORTED= only
-=C.UTF-8= reaches it: its =p_sign_posn= and =n_sign_posn= are -1,
-and its unset =int_= ones take them.
-
-Fix: open. Neither the C library nor C++ names a pattern for a value
-that is not available; =format_of= and =src/punct.cpp= should agree
-on one valid pattern.
-
-Check: the four patterns of =C.UTF-8= and of =punct.cpp='s facets
-built from the C locale each hold one =symbol=, =sign= and =value=
-and one =space= or =none=.
-
-Also: =C.UTF-8= has =frac_digits= 127; on the C-library path
-(=RWSTD_LOCALE_ROOT= pointing nowhere) =money_put= throws
-=runtime_error= from =include/loc/_money_put.cc= 197, on the database
-path it writes nothing (round 2 worker, by probe, 2026-11-02). The
-check covers =frac_digits= and both paths.
-
-** TODO Characters outside a collation table sort last, glibc's first
-
-A character that a definition does not name and no =UNDEFINED=
-covers gets one shared collation value at every level, after every
-defined character. glibc gives such a character =IGNORE= at the
-first three levels and a weight at the fourth: =wcsxfrm= of U+743B,
-a Han character outside the pinyin table, writes no weight before
-the fourth level under =zh_CN.UTF-8=, so it sorts before every
-letter. POSIX (XBD 7.3.2.4) says the utility shall warn and place
-such characters at the end of the collation order, which =localedef=
-has done since the 2005 import. glibc's own comment in
-=ld-collate.c= means the same, but its =output_weight= returns 0 for
-=UNDEFINED= before writing weights, so a missing character takes
-weight index 0, the lowest defined character's, =IGNORE= at three
-levels in =iso14651_t1_common=: a defect of 1999 by reading, and
-measured on glibc 2.44: under =zh_CN.UTF-8= U+743B transforms to
-three empty levels and a fourth-level value, as U+0001 does, and
-sorts before it; under =de_DE.UTF-8= the same character gets a
-distinct primary weight after every letter, because the common
-table gives the Han block computed weights and only the pinyin
-table's reorder leaves the rest of the block undefined.
-The narrow facet agrees with glibc by accident: its byte lookup
-(=src/collate.cpp= near line 400) advances into the character before
-it misses, the validity check then starts on a continuation byte and
-=do_transform= returns an empty string, so a letter followed by a
-missing character sorts before the letter alone; the wide lookup
-does not advance and sorts last, as =localedef= intends. The oracles
-count 1584 disagreements of 50000 random strings over U+4E00 to
-U+9FFF in =zh_CN=, all over characters outside the table; U+061D in
-=fa_IR=; U+0D00, U+0D04, U+0D3B and U+0D3C in =ml_IN=; the 9
-single-character pairs of 297266 that differ in =en_US=, at the
-boundaries of the CJK extension blocks and over the newest symbols.
-
-Fix: POSIX's order and the library's rule, decided 2026-10-28 with
-the back-end plan; repair the narrow facet's miss path; record the
-oracle's disagreements over missing characters as explained
-residue.
-
-Check: the collation oracle over those ranges finds no disagreement
-over a character outside the table.
-
-** TODO A character ignored at a level sorts after a weight there
-
-The library and glibc part over strings that differ only in a character
-subject to =IGNORE= at some level. Under =sv_SE=, ü (=IGNORE= at the
-fourth level) against ÿ (its code point there), equal at the first
-three: glibc puts ü first, the library second. Under =en_US=, "é"
-against "é>", where =>= is =IGNORE= at the first three levels: glibc
-puts the shorter string first, the library second. The same shape
-accounts for the 1 disagreement of 50000 random strings in =en_US= and 3
-in =fa_IR= and 6 in =ml_IN= once the characters outside the table are
-left out. Hypothesis: the fourth level of =iso14651_t1= is
-=forward,position=, and for an element subject to =IGNORE= at a position
-level the transform writes its =IGNORE= mark, =CHAR_MAX= narrow and
-=WCHAR_MAX= wide, which sorts after every weight
-(=doc/notes/analysis-collate-transform.md=); the punctuation of the
-=<SPECIAL>= section is read backward at the second level, so a string
-that mixes it with letters may mix directions as well.
-
-POSIX (XBD 7.3.2.3) decides both pairs: at a =position= level "the
-string containing an element not subject to IGNORE after the fewest
-collating elements subject to IGNORE from the start of the compare
-shall collate first", and a string exhausted of such elements
-collates first; at every other level elements subject to IGNORE
-behave as if removed (7.3.2.4). glibc's spelling, a count of the
-ignored elements before each weighted one and nothing after the
-last, realizes that; the library's mark, sorting after every weight,
-puts a string with a trailing ignored element after the same string
-without it, which the standard forbids. Agreement with glibc on
-other strings is no evidence either way.
-
-The same mark decides a pair of the test locale of =22.locale.collate=:
-=<U00E8>= takes =<a>='s weights under ~forward;backward;forward,position~,
-while the definition re-enters =<a>= under =reorder-after <b>= in the
-all-forward section, so =<a>= carries forward directions at every
-level. At the third level =<a>='s =IGNORE= writes nothing and
-=<U00E8>='s writes the mark, and =compare ("\xc3\xa8", "a")= returns 1
-on both facets, where 7.3.2.3 ties two strings exhausted of weighted
-elements; with the count spelling both write nothing and the pair
-compares 0. Measured on 15D, 2026-11-08; the pair compares 0 when the
-definition does not reorder =<a>=.
-
-Fix: a runtime change in =src/collate.cpp=, the count spelling of
-=__rw_process_offsets= with the prefix-free rule the weights got in
-2026; the standard is the specification and glibc, whose spelling
-realizes it clause by clause, a usable oracle for position levels; first
-the transform of each pair against =wcsxfrm=, level by level, to see
-whether the backward second level adds a second cause. Decided
-2026-10-28 with the back-end plan: the writer keeps the zero and the
-direction bits.
-
-Check: the collation oracle finds no disagreement over strings of
-letters and characters subject to =IGNORE= at the first three
-levels in =en_US=, =sv_SE=, =fa_IR= and =ml_IN=, and the pair
-compares 0 on both facets, with a row in =22.locale.collate=.
-
-** TODO =number_value= accepts any integer for the monetary small ints
-
-glibc bounds =sign_posn=, =cs_precedes= and =sep_by_space= and their
-=int_= forms to their POSIX ranges and diagnoses the rest; the
-front end's =number_value= accepts any integer, and the writer's
-=format_of= falls through its default case to four empty parts for
-a value it cannot place, as the old compiler did.
-
-Fix: bound the values in =scalar.cpp= as glibc's =ld-monetary.c=
-does, with its diagnostic.
-
-Check: a definition with =p_sign_posn 5= draws the diagnostic; the
-502 of =SUPPORTED= draw none.
-
-** TODO The sanity test's name patterns fail on the tree's own names
-
-=run_utils -s=, with =RWSTD_LOCALE_ROOT= at the build's =nls= and
-=RWSTD_SRC_ROOT= at =etc/nls=, fails 251 of 464 assertions with
-either compiler and either =locale=. =locale -a= lists the root
-directory, codeset databases such as =ISO-8859-1= among the locales,
-and the check wants every name in the =xx_YY= form: 55 fail.
-=locale -m= lists =etc/nls/charmaps=, whose files carry glibc's names
-without the =.cm= suffix the check greps for: all 196 fail.
-
-Fix, to decide: =locale -a= lists only the locale directories, or
-the check skips the codeset databases; the =-m= check takes any file
-of the directory as a charmap.
-
-Check: the sanity test in that environment fails no assertion.
-
-** TODO =locale --help= leaves out =-p= and shows the options combined
-
-=print_help= in =util/locale.cpp= lists every option =main= parses
-but =-p=. Its synopsis, =locale [-ckhlw] name ...=, shows the
-options combined in one argument, but =main= reads one option per
-argument, =-ck= the one combination. The reference page,
-=doc/stdlibref/localeutility.html=, follows the code.
-
-Fix: add =-p= to the message and spell the synopsis as the page
-does.
-
-Check: =locale --help= lists each option =main= parses, and the
-sanity test still finds its first line.
-
-** TODO The collate dump of =locale= shows neither directions nor multibyte keys
-
-=locale -ck LC_COLLATE= prints one =order_start= line for a database,
-from the header's =weight_type= (=util/locale.cpp= 1060-1075), which
-holds one section's directions, and prints the weights of each element
-without the direction word stored in front of them (=print_weight=,
-the FIXME at 861 skips the word); for the =22.locale.collate= locale,
-whose first section is ~forward;backward;forward,position~ and whose
-last is all forward, the dump says ~forward;forward;forward~. It also
-prints a key of more than one byte by its first byte: =<U00E8>= comes
-out as ~\d195~. The dump thus cannot show whether an element is
-=forward= or =forward,position=, which decided a pair of that test
-locale on 2026-11-08.
-
-Fix: print each section's directions from the words the elements
-carry, and decode a key of more than one byte through the charmap
-before printing it (=write_coll_info= builds the key byte by byte).
-
-Check: the dump of the =22.locale.collate= locale shows
-=forward;backward;forward,position= for its first section and
-=<U00E8>= by name.
-
-** TODO The =localedef= objects have no header dependencies
-
-=etc/config/GNUmakefile.bin= names =localedb.d= as the only
-dependency file, so a change to a header under =util/localedef=
-leaves the objects that include it stale. Found when a change to
-=cmap.h= left =ldef.o= behind and the binary hung in =~cmap_t= on
-the ABI mismatch, until the eight objects were removed by hand.
-
-Fix: generate a dependency file per object for the =localedef=
-objects as the library's rules do, or list the headers.
-
-Check: touch =util/localedef/cmap.h= and =make localedef= rebuilds
-every object that includes it.
-
-** TODO =scan_utf8= rejects the five- and six-byte forms =utf8_of= writes
-
-The charmap's =utf8_of= still writes the five- and six-byte forms of
-the original UTF-8 definition, and =scan_utf8=, glibc's decoder,
-rejects them, so a lookup by bytes of a character above U+10FFFF
-would fail where a lookup by code point succeeds. No charmap in the
-tree or on the build machine has such a character.
-
-Fix: decide the ceiling once, 0x10FFFF or the old 0x7FFFFFFF, and
-make the two agree.
-
-Check: a charmap with one character above U+10FFFF reads, and the
-character is found by name, by code point and by bytes alike.
-
-** TODO =localedef= writes the shared files in place
-
-The shared =LC_CTYPE= file of a charmap and the charmap's codecvt
-database are written beside the locale directories by the first
-locale to need them: =share_ctype= and =share_codecvt= in
-=util/localedef/ldef.cpp= =stat= the file and write it when absent.
-Two locales that need one file, built at once, both write. The build
-seeds, 52a86884's successor: the first locale of each codeset is
-built alone and every other locale waits on all the seeds
-(=etc/config/GNUmakefile.bin= 116; its comment at 110-113 still says
-each waits on its own codeset's seed), which covers the codecvt
-database and the ctype file the seed writes. A locale whose
-=LC_CTYPE= copies another definition than the seed's, the =am_ET=
-and =tr_TR= groups, still writes its ctype file beside a sibling
-built at once. Every writer writes the same bytes, so the file is
-whole once every writer is done; a reader that opens it between a
-truncation and the end of a write sees a short file.
-
-Fix: =write_file= writes to a temporary name in the directory and
-renames it over the final name; the rename is atomic and no reader
-sees a partial file. The locale's own files take the same path at no
-cost.
-
-Check: =make -j16 locales= twice into two directories and =make
-locales= once, the three trees byte-identical; a =localedef= run
-killed mid-write leaves no file under the final name.
-
-** TODO =etc/nls/posix= is read by nothing
-
-=etc/nls/posix= holds a second, smaller set of definitions and
-charmaps (81 and 594 files, =C.src=, =ascii.cm=, Perforce =$Id=
-lines) beside =etc/nls/src= and =etc/nls/charmaps=. No makefile,
-script, test or document names it; it came with the 2005 import and
-was never wired.
-
-Fix: remove the directory, or name what it was for.
-
-Check: =git grep posix/= finds no reference; the build and the suite
-are unchanged.
-
-** TODO The transliteration page and its dead reader
-
-=doc/notes/plan-localedef-backend.md= 2.2 decided (d): drop the
-section and the dead reader, =xliteration_off= in
-=include/loc/_localedef.h= (line 89), =__rw_xlit= and the guarded
-block in =src/wcodecvt.cpp= (181, 638-645), "with the removal of the
-old compiler", as the first format commit after acceptance. The
-removal (ec1b536d) did not; the writer still emits the empty page
-(=util/localedef/wcodecvt.cpp= 195-197). Found by the documentation
-sweep of 2026-11-02.
-
-Fix: the format change the plan decided: the field, the reader and
-the empty page go together.
-
-Check: every codecvt database rebuilt; =22.locale.codecvt= on its
-pin; the =sizeof= of =__rw_codecvt_t= in the plan's 1.3 updated.
-
-** TODO The wide =LC_CTYPE= table covers the charmap, glibc's rule not revisited
-
-=doc/notes/plan-localedef-backend.md= 3.3 decided that the wide
-table covers the charmap's characters, not every code point the
-source names as glibc does (=iswalpha= of Cyrillic under
-=de_DE.ISO-8859-1=), and that "glibc's rule is revisited at the
-import". The import (cb1f2768) did not revisit it; no plan or entry
-carries it. Found by the documentation sweep of 2026-11-02.
-
-Fix: a decision: keep the charmap bound and record it as a departure
-from glibc in the master locale document, or widen the table.
-
-Check: the decision recorded; if widened, =22.locale.ctype= rows
-under an ISO-8859 locale for a character outside its charmap.
-
-** TODO The vector of hybrid records
-
-=doc/notes/plan-localedef-backend.md= 2.1 (d) and section 6 name a
-vector of hybrid records as "the shape of the redesign that follows,
-once the two tries have been worked through", "with its own plan".
-No plan and no entry exist. Found by the documentation sweep of
-2026-11-02.
-
-Fix: a plan note, or a decision that the two tries stay and the
-redesign is dropped, recorded in the plan's Result.
-
-Check: the plan written or the Result amended.
-
-** TODO The functionality scripts exit 4: =localedef= rejects the dumps of stage 1
-
-=etc/config/run_locale_utils.sh= (=test_locale=) builds a locale from
-=etc/nls= (stage 1), dumps it with =locale --charmap -l= and =locale
--ck -h -l LC_ALL=, and builds stage 2 from the two dumps;
-=generate_locale= exits with =localedef='s status. In a 15D build
-under GCC the stage 2 =localedef= rejects the dumps and exits 4, its
-status when it counted an error (=util/localedef/diag.h=,
-=exit_status=). For =de_DE.ISO-8859-1= it prints 560 diagnostics: 409
-"garbage at end of character code specification" and 140
-"LC_COLLATE: syntax error" on the weights the dump writes as the
-database's bytes
-(~<U0024>  "\x1b\x28";\x22;\x04;"\xf1\x72";~), "trailing garbage
-at end of line" on the charmap dump's first line,
-~<escape_char>   \~, then "invalid character code" on
-=<code_set_name>=, =<mb_cur_max>= and the range ~<U0000>..<U00FF>~,
-six =era= errors and one undefined weight. =en_US.UTF-8=,
-=ja_JP.EUC-JP= and =ru_RU.KOI8-R= also exit 4 at stage 2. The =rm= of
-the stage 1 database fails on a directory just before, but the script
-does not read its status: with the three =rm= made =rm -r= in a
-scratch copy, =de_DE.ISO-8859-1= still exits 4 at the same step.
-=doc/notes/plan-localedef-removal.md= 80-83 records the exit "with
-either compiler". The collate dump is lossy already (the entry "The
-collate dump of =locale= shows neither directions nor multibyte
-keys"). Seen while reproducing the exit 4, 2026-11-21.
-
-Fix, to decide: =locale -h= writes source the compiler reads (the
-weights as collating symbols, a charmap header in the compiler's
-syntax), or the round trip compares something other than a
-recompiled dump; which side moved is to be read from the history of
-=util/locale.cpp= and of the old compiler's reader.
-
-Check: the =RUNTARGET= scripts pass in a 15D build.
-
-** TODO =locale -ck -h -l LC_ALL= dies of =SIGBUS= on the =C.UTF-8= database
-
-=bin/C.UTF-8.sh= exits 135: the stage 1 dump, =locale -ck -h -l
-LC_ALL= on the database =localedef= built from =etc/nls/src/C= and the
-=UTF-8= charmap, dies of =SIGBUS= in =print_grouping=
-(=util/locale.cpp= 1476, under =print_lc_numeric=). The loop runs to
-~punct_ext_off - grouping_off - 2~, a =size_t=; =C='s =grouping= is
-=-1=, an empty grouping, one NUL (=grouping_off= 15, =punct_ext_off=
-16), so the bound is 16 - 15 - 2, which wraps, and the loop prints
-bytes past the grouping until it leaves the mapped file. Measured in
-a 15D build under GCC on an x86-64 host. Seen while reproducing the
-exit 4, 2026-11-21.
-
-Fix: print the grouping by its length, not by the distance to the
-next field less two.
-
-Check: =locale -ck -h -l LC_ALL= on that database prints =grouping -1=
-and exits 0; =C.UTF-8.sh= gets past stage 1.
-
-** TODO A codecvt database converts only the characters of its charmap
-
-=localedef= writes the codecvt database of a codeset from the
-charmap alone (=util/localedef/wcodecvt.cpp=), and the wide byname
-=codecvt= of a locale with a database converts through it, so a
-character the charmap does not list fails =in= and =out= with
-=error=. glibc converts UTF-8 and the four-byte ranges of GB18030
-algorithmically, whatever its charmap lists. Under the 328 UTF-8
-locales of =SUPPORTED= the library thus rejects 814730 scalar values
-that glibc converts, every one outside the 297334 code points of the
-UTF-8 charmap, the unassigned ones and the noncharacters: =out= of
-U+0378 returns =error=, =wcrtomb= writes =cd b8=, and a character a
-later Unicode assigns fails too. Under =zh_CN.GB18030= it rejects
-867023, assigned characters among them, since the GB18030 charmap
-lists the supplementary planes only as far as an old Unicode: =out=
-of U+1F600 returns =error= with no bytes, =wcrtomb= writes
-=94 39 fc 36=. The facet named =UTF-8= converts
-every value by algorithm (=ref-locale.md= 9.2), so the codeset
-converts differently by the name it is reached through. 22.2.1.5 p3
-leaves the encodings to the implementor and 22.2.1.5.2 p2 lets =in=
-and =out= stop at a character they cannot convert, so this is no
-departure from 14882:2003; it is a departure from the C library that
-no document records. Seen while the codecvt oracle was run over
-=SUPPORTED=, 2026-11-21.
-
-Fix: a decision: the algorithmic converters for the UTF-8 codeset
-and the four-byte ranges of GB18030 behind a locale's facet, as the
-facet named =UTF-8= has them, or the departure documented in
-=ref-locale.md= 9.3.
-
-Check: =bin/oracle/codecvt.cpp= under =de_DE.UTF-8= and
-=zh_CN.GB18030=: no =out= disagreement but the values past U+10FFFF
-that glibc encodes in UTF-8, or the decision recorded.
+** TODO =money_put= cannot print an amount in =C.UTF-8=
+
+Formatting 1234 in =C.UTF-8= produces an empty string with the
+library's locale database. With no database, the library gets its
+monetary conventions from glibc and the same call throws =runtime_error=.
+
+Of the 502 locales in =SUPPORTED=, only =C.UTF-8= leaves the position
+of the monetary sign unspecified. C represents that by =CHAR_MAX=.
+C++ requires a pattern that says where to put the sign, currency
+symbol and amount, even when the sign and symbol are empty
+(14882:2003, 22.2.6.3 p1).
+
+=localedef= writes =CHAR_MAX= in all four pattern fields, so
+=money_put= finds no field where it should write the amount. The
+glibc fallback in =src/punct.cpp= fills all four fields with =none=.
+=money_put= throws on the first field because =none= cannot come
+first. Both paths also return =CHAR_MAX= from =frac_digits()= as
+though it were the number of decimal places.
+
+Fix: choose one fallback for unspecified sign position and precision
+and use it on both paths. The classic locale supplies a candidate:
+=symbol, sign, none, value= and zero decimal places.
+
+Check: format 1234 and -1234 in =C.UTF-8=, first with its database,
+then with =RWSTD_LOCALE_ROOT= pointing to an empty directory. Check
+the positive and negative patterns, the precision and the exact text
+against the chosen fallback for domestic and international amounts,
+with both =char= and =wchar_t=.
+
+** TODO The collation oracle counts an expected difference for unlisted characters
+
+In =zh_CN.UTF-8= the library sorts 琻 (U+743B) after =a=. glibc
+sorts it before =a=. The charmap contains 琻, but the pinyin table
+assigns it no weight and gives no =UNDEFINED= rule. POSIX puts such
+characters after the listed ones (XBD 7.3.2.4). Both library facets
+give that order. The oracle in =bin/oracle/collate.cpp= counts every
+difference from glibc as a failure, including this one.
+
+An earlier defect made the narrow facet discard the whole sort key
+when it met an unlisted multibyte character. Commit cb4d8143 fixed
+that lookup. =22.locale.collate= already tests it.
+
+Fix: distinguish the expected difference in the oracle results. Keep
+checking that the narrow and wide facets agree and that both put an
+unlisted character last when the definition gives no =UNDEFINED= rule.
+
+Check: compare 琻 with =a=, then compare =a琻= with =a=. Both facets
+must put the first string of each pair second. Report glibc's opposite
+order for the first pair separately. A reversed library result must
+still fail the check.
+
+** TODO Ignored characters can reverse a comparison or break a tie
+
+In =sv_SE.UTF-8= the library sorts ü after ÿ. They tie through the
+first three collation levels. At the fourth, ü has no weight and ÿ
+has one. The string with no weighted character left should come
+first. Instead, =__rw_process_offsets= in =src/collate.cpp= puts the
+largest character value in the sort key for the ignored ü. The same
+marker makes è sort after =a= in the =22.locale.collate= test locale,
+where their weights should tie.
+
+In =en_US.UTF-8= the library also sorts é after é>. Here the first
+difference in the keys is an extra separator in the key for é>.
+The function writes an end-of-level separator each time the sorting
+direction changes, even when that run contributes no weight.
+
+Fix: emit one separator per level. At a level marked =position=,
+encode how many ignored elements precede each weighted element and
+omit trailing ignored elements (POSIX XBD 7.3.2.3). Keep backward
+runs in their specified order. The database already holds the weights
+and directions.
+
+Check: both facets sort ü before ÿ in Swedish, é before é> in US
+English, and è equal to =a= in the test locale. Compare the sort
+keys by level and rerun the collation oracle for =en_US=, =sv_SE=,
+=fa_IR= and =ml_IN=.
+
+** TODO =localedef= accepts impossible positions for the monetary sign and symbol
+
+Change =p_sign_posn= from 1 to 5 in =en_US=. The library's
+=localedef= succeeds, but formatting a positive amount with the
+resulting database throws =runtime_error=. The compiler knows how
+to build a pattern for sign positions 0 through 4. Value 5 leaves
+the domestic pattern with four empty fields. glibc's compiler
+diagnoses the invalid value at the source line.
+
+Fix: validate each monetary field in =util/localedef/scalar.cpp=.
+The sign position permits 0 through 4, symbol placement
+(=cs_precedes=) permits 0 or 1, and spacing (=sep_by_space=)
+permits 0 through 2. Allow -1 for unavailable data. Apply the same
+limits to positive, negative, domestic and international fields.
+
+Check: compile inputs at each limit and one above it. The diagnostic
+must name the offending field. All 502 entries in =SUPPORTED= should
+remain free of these diagnostics.
+
+** TODO The locale listing test rejects valid names and overlooks stray files
+
+With a database for =C.UTF-8=, =locale -a= lists =C=, =C.UTF-8=,
+the converter file =UTF-8= and a shared character classification
+file. Only the first two are locale names. The sanity test in
+=etc/config/run_locale_utils.sh= accepts =C= specially, then looks
+for a name like =en_US= anywhere in each remaining line. It rejects
+=C.UTF-8=, yet a shared file named =tr_TR.ctype.UTF-8= passes.
+Its =locale -m= check expects the old =.cm= naming convention and
+rejects all 233 current charmaps.
+
+Fix: use the locale directories and the files in =etc/nls/charmaps=
+as the expected names. Decide whether =locale -a= should filter the
+shared files itself or whether the test should skip them when
+checking the utility's directory listing.
+
+Check: run =run_utils -s= with =RWSTD_LOCALE_ROOT= at the built
+locales and =RWSTD_SRC_ROOT= at =etc/nls=. A missing locale or
+charmap must fail its check. =C.UTF-8= and =UTF-8= must each pass
+in the appropriate list.
+
+** TODO =locale --help= omits =-p= and suggests options can be combined
+
+The synopsis shows =locale [-ckhlw] name ...=. Following it can
+silently change the output: =locale -h -c decimal_point= prints
+the category name, while =locale -hc decimal_point= drops it. The
+parser reads the first option letter and recognizes =-ck= specially.
+It also accepts =-p=, which prints portable character-set names
+where available. The help omits that option.
+
+Fix: make =print_help= in =util/locale.cpp= follow the synopsis in
+=doc/stdlibref/localeutility.html=. Show separate arguments, the
+supported =-ck= spelling and the meaning of =-p=.
+
+Check: compare =locale --help= with the parser and the reference
+page. Run an example from the synopsis and the existing help checks
+in =run_utils -s=.
+
+** TODO The collation dump loses sort directions and the last byte of each raw key
+
+The locale built by =22.locale.collate= has two sets of sort rules.
+The first sorts its second level backward and counts positions at
+the third. The second sorts all three levels forward. A dump with
+=locale -ck LC_COLLATE= prints one all-forward =order_start= for
+the whole database. =print_weight= in =util/locale.cpp= skips the
+direction word on each row.
+
+In the same dump, è is encoded by bytes 195 and 168, but its key
+prints as ~\d195~. Single-byte keys print as blanks. =write_coll_info=
+assembles the full key and prints one byte too few. With =-h= and
+the original charmap, it already prints =<U00E8>= correctly.
+
+Fix: emit the directions that apply to each group of rows. In the
+raw form print every byte of the assembled key.
+
+Check: dump the test locale with and without =-h=. Both dumps must
+show the two sets of directions. The raw dump must show both bytes
+of è and the byte of =a=. The symbolic dump must name both characters.
+
+** TODO Editing a header can leave =localedef= built from incompatible objects
+
+After a change to =util/localedef/cmap.h=, an incremental build can
+combine two different layouts of =cmap_t= in one executable. An
+earlier build hung in its destructor this way. In an up-to-date
+build, asking make to treat =cmap.h= as newer schedules no work.
+Treating =ldef.cpp= as newer recompiles it and relinks the tool.
+
+=etc/config/GNUmakefile.bin= tracks which locale sources go into a
+database, but gives make no header dependencies for the C++ objects.
+
+Fix: generate and include a dependency file for each utility object
+as the library build does, or list the header dependencies explicitly.
+
+Check: change the timestamp of =cmap.h= in a scratch checkout.
+Every object that includes it, directly or indirectly, must rebuild,
+and =localedef= must relink. A second make must do no work.
+
+** TODO A UTF-8 charmap can find a character by name and reject its own bytes
+
+In a test charmap, looking up =<U00200000>= by name or number returns
+a five-byte encoding. Looking up those same bytes fails.
+=util/localedef/cmap.cpp= can generate the older UTF-8 forms up to
+six bytes. Its reverse lookup calls =scan_utf8=, which rejects lead
+bytes above F4. The mismatch begins within the four-byte forms:
+the three lookups agree at 0x110000 but disagree at 0x140000.
+Both values are outside Unicode. The shipped UTF-8 charmap stays
+within the Unicode range.
+
+Fix: decide which values a UTF-8 charmap may define. If it is
+Unicode scalar values, diagnose out-of-range values and surrogates
+when reading the map. If the historical range is required, make the
+reverse lookup accept the encodings the writer produces.
+
+Check: use a scratch charmap at the Unicode limit and on both sides
+of the four-, five- and six-byte boundaries. Each accepted entry must
+round-trip by name, number and bytes. Rejected entries must produce a
+diagnostic when the map is read.
+
+** TODO A failed =localedef= write can leave a partial database that a retry accepts
+
+A clean build of =de_DE.ISO-8859-1= writes a 4534-byte shared
+=LC_CTYPE= file. With a 4096-byte file-size limit the build fails,
+but leaves 4096 bytes under the final name. Run it again without
+the limit: it succeeds and keeps the short file. =share_ctype= and
+=share_codecvt= in =util/localedef/ldef.cpp= use existence as the
+test that another locale has finished writing the file.
+
+The same window exists during parallel builds. The makefile builds
+one locale per codeset first, but later locales can share a different
+=LC_CTYPE= file that the first locale did not need.
+
+Fix: write each image to a temporary file in the destination directory.
+Close it successfully before renaming it to the final name. Remove
+the temporary file on a write error.
+
+Check: interrupt or limit a write. The final name must be absent or
+still hold the previous complete file. Retry and compare with a clean
+build. Two parallel builds of the locales, each in a fresh directory,
+must produce the same files as a serial build.
+
+** TODO Decide whether to keep the unused locale sources in =etc/nls/posix=
+
+The build takes its locale list from =etc/nls/SUPPORTED= and reads
+=etc/nls/src= and =etc/nls/charmaps=. A second collection under
+=etc/nls/posix= has its own =gen_list=, 81 source files and 594
+charmaps. It came in with the 2005 import. The project notes mention
+it, but no build rule, script or test selects it.
+
+Fix: remove the second collection, or document the use that warrants
+keeping it.
+
+Check: if removed, build the locales from a clean checkout and
+compare the resulting databases and suite table with the originals.
+If kept, identify the consumer or archival purpose in the documentation.
+
+** TODO Every codecvt database carries an unused transliteration table
+
+Each codeset file contains a 1024-byte table for replacing an
+unrepresentable character with an approximation. Every entry says
+there is no replacement. The only runtime lookup, =__rw_xlit= in
+=src/wcodecvt.cpp=, sits behind a condition that is always false.
+The compiler separately uses transliteration when a locale string
+must fit a narrow codeset. That use still matters.
+
+Fix: carry out the format change agreed in =plan-localedef-backend.md=
+section 2.2. Remove the empty page from =util/localedef/wcodecvt.cpp=,
+its offset and accessor from =__rw_codecvt_t=, and the disabled
+runtime lookup. Rebuild the databases for the new layout.
+
+Check: inspect the offsets in a regenerated codeset file. The
+character table must follow the conversion tables directly.
+=22.locale.codecvt= must match its baseline, and the format
+description in section 1.3 of the plan must match the new header.
+
+** TODO Decide which wide characters an 8-bit locale should classify
+
+In =de_DE.ISO-8859-1=, glibc classifies Ā (U+0100) as a letter.
+The library's =ctype<wchar_t>= facet does not. The locale source
+includes that letter, but Latin-1 cannot encode it. The writer in
+=util/localedef/wctype.cpp= walks the charmap, so the wide table
+omits it too. The two implementations disagree on alphabetic
+classification for 148064 code points in this locale.
+
+Fix: decide whether the wide table should follow the locale source,
+as glibc's does, or stay limited to the charmap. The former gives
+wide characters the same classification across codesets using the
+same source. The latter keeps the 8-bit databases small. Section 3.3
+of =plan-localedef-backend.md= deferred that choice until the locale
+source import, which is complete.
+
+Check: record the decision in =ref-locale.md=. If the table is widened,
+add a =22.locale.ctype= case for U+0100 under Latin-1 and compare its
+wide classification with glibc. Check that narrow classification
+continues to follow the bytes of Latin-1.
+
+** TODO Decide whether to store character conversions as ranges on disk
+
+The charmap reader can keep a contiguous range as one record. The
+codecvt writer expands every member and builds two lookup trees:
+one from external bytes to wide characters, the other for the
+reverse conversion. Section 2.1(d) of =plan-localedef-backend.md=
+proposed keeping the ranges on disk too. One table would hold each
+range's endpoints and starting bytes. A second index would order
+the same records by bytes for decoding.
+
+Fix: write the proposed format and migration plan, or record the
+decision to keep the two trees in the existing plan's Result. A
+replacement must preserve the charmap's range boundaries, byte
+aliases and preferred encoding when a character has more than one.
+Account for the readers in codecvt, ISO-2022, ctype and collate.
+
+Check: the plan either closes the proposal or describes how to
+compare both conversion directions, database size and lookup speed
+against the existing format before switching readers.
+
+** TODO =localedef= cannot rebuild a locale from the output of =locale -l=
+
+The functionality test compiles a locale, dumps its charmap and
+categories as text, then tries to compile those two files. With
+=de_DE.ISO-8859-1= the first build succeeds and the second exits 4.
+The first diagnostic is on the charmap's first line: the dump ends
+the escape-character declaration with a backslash, which the reader
+takes as a line continuation. The category dump also writes collation
+weights as escaped numbers where the compiler expects source syntax.
+Fixing the charmap header alone cannot make the round trip work.
+
+Fix: decide whether to keep the documented promise that =-l= emits
+input for =localedef=. If kept, make the charmap and category dumps
+valid input that preserves the database's meaning. If changed, revise
+the help, reference page and functionality test together to state
+what the dump is for and test that contract.
+
+Check: run the generated locale scripts in a 15D build. With the
+current contract, the second build must accept both dumps and the
+third stage must reproduce the second stage's text. Include
+=de_DE.ISO-8859-1=, =en_US.UTF-8=, =ja_JP.EUC-JP= and =ru_RU.KOI8-R=.
+
+** TODO =locale= crashes when printing the empty digit grouping in =C.UTF-8=
+
+A grouping tells the formatter how many digits belong between
+thousands separators. =C.UTF-8= specifies no grouping. Its numeric
+database stores one terminating zero at offset 15. The next field
+starts at offset 16. In =util/locale.cpp=, =print_grouping= subtracts
+two from that one-byte distance. The unsigned result wraps, and the
+loop reads past the mapped file. The full category dump has been
+observed to end with =SIGBUS= before the round-trip test can rebuild
+anything.
+
+Fix: print the grouping entries without counting alignment padding
+as data. Handle an empty grouping explicitly. The monetary grouping
+printer uses the same subtraction and needs the same treatment.
+
+Check: the =C.UTF-8= dump prints =grouping -1= and =mon_grouping -1=
+and exits successfully. The =de_DE.ISO-8859-1= source specifies
+=grouping 3=. Its dump must print that single group size. Today it
+prints =grouping 3;0;0=.
+
+** TODO Database-backed codecvt rejects characters that UTF-8 and GB18030 can encode
+
+Under =de_DE.UTF-8=, converting U+0378 to bytes returns
+=codecvt_base::error=. glibc writes =CD B8=. Under =zh_CN.GB18030=
+the library rejects 😀 (U+1F600), while glibc writes =94 39 FC 36=.
+The first example is an unassigned Unicode value, the second an
+assigned character. Both are absent from the respective charmaps.
+
+=util/localedef/wcodecvt.cpp= builds its conversion tables from
+listed characters alone. glibc computes UTF-8 and the four-byte
+GB18030 ranges by rule. Even within the library the choice matters:
+a codecvt facet constructed with the name =UTF-8= uses an algorithm,
+while the facet from the named German locale uses its database.
+C++03 permits a conversion to report an unrepresentable character
+(22.2.1.5.2 p2). The open question is which repertoire to support.
+
+Fix: use the encoding rules for these two codesets, or document the
+charmap restriction and its consequences in =ref-locale.md= section 9.3.
+
+Check: use =bin/oracle/codecvt.cpp= with both databases. Under the
+algorithmic choice, the examples must encode to the bytes above and
+decode back, and the output comparison must agree with glibc across
+Unicode scalar values. Under the charmap choice, verify the documented
+errors and that every listed mapping still works.
 
 * EDG porting
 
