@@ -2,13 +2,14 @@
 #+TITLE: The queue for the stdcxx revival
 #+STARTUP: overview
 #+OPTIONS: toc:nil ^:nil
-#+TODO: TODO WAITING | DONE
+#+TODO: TODO WAITING PARKED | DONE
 
 The queue, one chapter per part of the tree, in the order the work is
 wanted; within a chapter, priority order top first. Each entry states
 the fact, the fix and the check that settles it. A =WAITING= entry is
 investigated and reported and waits on its owner; it leaves when the
-fix it waits for lands and its check passes. Finished entries leave;
+fix it waits for lands and its check passes. A =PARKED= entry is
+deferred indefinitely. Finished entries leave;
 git keeps them. The =analysis-= notes under =doc/notes= carry the
 longer investigations.
 
@@ -27,7 +28,7 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO The suite against other libraries
+** PARKED The suite against other libraries
 
 The suite tests the C++03 library through clauses 18 to 27. Most of
 its assertions check standard behaviour, not the library's additions.
@@ -42,7 +43,7 @@ Check: the census of the tests that build, a table per library, and
 each disagreement read against the standard and filed where it
 belongs.
 
-** WAITING ThreadSanitizer cannot follow =longjmp= on glibc 2.44
+** PARKED ThreadSanitizer cannot follow =longjmp= on glibc 2.44
 
 Under the sanitizer every =longjmp= and =siglongjmp= dies with "can't
 find longjmp buf" and exit 66. A ten-line program with =sigsetjmp=
@@ -65,7 +66,7 @@ Check: =0.inputiter=, =0.outputiter=,
 =18.setjmp= and =18.csetjmp= exit 0 under a sanitizer runtime that
 reads the new guard.
 
-** TODO The =limits= example expects the =traps= of an x86-64 host
+** PARKED The =limits= example expects the =traps= of an x86-64 host
 
 =examples/manual/out/limits.out= 29 holds ~traps = true~ for
 =numeric_limits<int>=. =include/limits= takes the value from the
@@ -1624,7 +1625,7 @@ jump out of signal handlers or test =setjmp=; the sanitizer's
 =longjmp= interceptor finds no buffer for the jump, its check fails,
 and the program exits 66, the sanitizer's own =exitcode= default.
 The defect is the sanitizer runtime's against glibc 2.44, not the
-tests' (the =WAITING= entry on =longjmp= under the sanitizer).
+tests' (the =PARKED= entry on =longjmp= under the sanitizer).
 The address-space limit plays no part: the exit is the same without
 it. =0.inputiter= and =0.outputiter= die with an empty tail because
 they close =stderr= first, to silence the assertions they provoke,
