@@ -6,7 +6,7 @@ NAME                                     STATUS WARN ASSERTS FAILED PERCNT
 0.fnmatch                                  NOUT    0                      
 0.inputiter                                   0    0      20      0   100%
 0.locale                                      0    0       3      0   100%
-0.new                                         0    0      26      0   100%
+0.new                                         0    0      39      0   100%
 0.outputiter                                  0    0       0      0   100%
 0.printf                                 FORMAT    0                      
 0.process                                     0    0      17      0   100%
@@ -283,5 +283,5 @@ PROGRAM SUMMARY:
   Compiler warnings:            0
   Linker warnings:              0
   Runtime warnings:            31
-  Assertions:            12345072
+  Assertions:            12345085
   Failed assertions:            0

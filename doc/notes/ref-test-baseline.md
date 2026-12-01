@@ -106,10 +106,10 @@ uppercase 64-bit.
 
 | configuration | file | programs | assertions | failed | non-zero exits | signalled |
 |---|---|---|---|---|---|---|
-| 11S, debug, archive, 64-bit | `baseline/11S.txt` | 277 | 12,342,548 | 0 | 0 | 0 |
-| 11s, debug, archive, 32-bit | `baseline/11s.txt` | 277 | 12,342,307 | 0 | 0 | 0 |
-| 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 277 | 12,345,072 | 0 | 0 | 0 |
-| 12D, optimized, shared, threads, 64-bit | `baseline/12D.txt` | 277 | 12,345,073 | 0 | 0 | 0 |
+| 11S, debug, archive, 64-bit | `baseline/11S.txt` | 277 | 12,342,561 | 0 | 0 | 0 |
+| 11s, debug, archive, 32-bit | `baseline/11s.txt` | 277 | 12,342,320 | 0 | 0 | 0 |
+| 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 277 | 12,345,085 | 0 | 0 | 0 |
+| 12D, optimized, shared, threads, 64-bit | `baseline/12D.txt` | 277 | 12,345,086 | 0 | 0 | 0 |
 
 Chapter 4 lists where the four differ.
 
@@ -571,10 +571,10 @@ pinned the same way. `analysis-clang.md` records what it took.
 
 | configuration | assertions | failed | non-zero exits | signalled |
 |---|---|---|---|---|
-| 11S-clang | 12,342,548 | 0 | 0 | 0 |
-| 11s-clang | 12,342,322 | 0 | 0 | 0 |
-| 15D-clang | 12,345,072 | 0 | 0 | 0 |
-| 12D-clang | 12,345,073 | 0 | 0 | 0 |
+| 11S-clang | 12,342,561 | 0 | 0 | 0 |
+| 11s-clang | 12,342,335 | 0 | 0 | 0 |
+| 15D-clang | 12,345,085 | 0 | 0 | 0 |
+| 12D-clang | 12,345,086 | 0 | 0 | 0 |
 
 Measured at 44420f7a, they matched the GCC tables of that date row
 for row, with one exception. `18.numeric.special.float` runs 134

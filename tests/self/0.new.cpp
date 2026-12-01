@@ -30,6 +30,7 @@
 
 #include <cstddef>    // for size_t
 
+#include <rw_allocator.h>
 #include <rw_new.h>
 #include <rw_driver.h>
 
@@ -282,6 +283,79 @@ void test_stress ()
 
 /**************************************************************************/
 
+static void
+expect_bad_alloc (UserAlloc<int> &alloc, std::size_t count, const char *why)
+{
+    bool threw = false;
+    try {
+        int* const ptr = alloc.allocate (count);
+        alloc.deallocate (ptr, count);
+    }
+    catch (const std::bad_alloc&) {
+        threw = true;
+    }
+
+    rw_assert (threw, __FILE__, __LINE__,
+               "allocate (%zu) should throw bad_alloc: %s", count, why);
+}
+
+static void
+check_pool (int line, const SharedAlloc &pool,
+            std::size_t blocks, std::size_t bytes)
+{
+    rw_assert (pool.n_blocks_ == blocks && pool.n_bytes_ == bytes,
+               __FILE__, line, "pool holds %zu blocks and %zu bytes, "
+               "expected %zu and %zu", pool.n_blocks_, pool.n_bytes_,
+               blocks, bytes);
+}
+
+static void
+test_shared_alloc ()
+{
+    SharedAlloc pool (3 * sizeof (int), 2);
+    UserAlloc<int> alloc (&pool);
+
+    int* const first = alloc.allocate (2);
+    expect_bad_alloc (alloc, 2, "one int worth of bytes remains");
+    check_pool (__LINE__, pool, 1, 2 * sizeof (int));
+
+    int* const last = alloc.allocate (1);
+    expect_bad_alloc (alloc, 0, "both blocks are in use");
+    check_pool (__LINE__, pool, 2, 3 * sizeof (int));
+    rw_assert (alloc.max_size () == 3, __FILE__, __LINE__,
+               "max_size() should give the capacity of an empty pool");
+
+    alloc.deallocate (first, 2);
+    check_pool (__LINE__, pool, 1, sizeof (int));
+    int* const empty = alloc.allocate (0);
+    check_pool (__LINE__, pool, 2, sizeof (int));
+    alloc.deallocate (empty, 0);
+    alloc.deallocate (last, 1);
+    check_pool (__LINE__, pool, 0, 0);
+
+    UserAlloc<char> chars (alloc);
+    char *whole = 0;
+    int fail;
+    NOTHROW (whole = chars.allocate (pool.max_bytes_));
+    if (whole)
+        chars.deallocate (whole, pool.max_bytes_);
+
+    rwt_free_store* const pst = rwt_get_free_store (0);
+    *pst->throw_at_calls_ [0] = pst->new_calls_ [0] + 1;
+    expect_bad_alloc (alloc, 1, "operator new failed");
+    *pst->throw_at_calls_ [0] = std::size_t (-1);
+    check_pool (__LINE__, pool, 0, 0);
+
+    SharedAlloc no_blocks (sizeof (int), 0);
+    rw_assert (no_blocks.max_size (sizeof (int)) == 0, __FILE__, __LINE__,
+               "a pool with no blocks should have zero capacity");
+
+    SharedAlloc unlimited;
+    UserAlloc<int> large (&unlimited);
+    expect_bad_alloc (large, _RWSTD_SIZE_MAX / sizeof (int) + 1,
+                      "byte count exceeds SIZE_MAX");
+}
+
 static int rw_opt_no_new_delete;      // for --no-new-delete
 static int rw_opt_no_bad_alloc;       // for --no-bad_alloc
 static int rw_opt_no_leaks;           // for --no-leaks
@@ -296,6 +370,7 @@ int run_test (int, char**)
     else                                                        \
         test_ ## name ()
 
+    test_shared_alloc ();
     TEST (bad_alloc);
     TEST (leaks);
     TEST (stress);

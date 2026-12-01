@@ -27,18 +27,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO =SharedAlloc= does not account for live allocations in its pool limits
-
-=SharedAlloc::allocate= and =deallocate= leave =n_blocks_= and
-=n_bytes_= at zero. Its allocation limit tests therefore miss blocks
-already held in the pool and count elements toward the block limit.
-
-Fix: account for each successful allocation and deallocation. Apply
-the block limit per allocation.
-
-Check: allocate two blocks, release one, and check the pool counts.
-Verify that a refused allocation leaves both counts intact.
-
 ** TODO =rw_putenv= retains strings after environment changes
 
 =0.printf= leaves 253 bytes in 25 allocations from =rw_putenv= under

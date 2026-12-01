@@ -104,28 +104,38 @@ allocate (size_t nelems, size_t size, const void* /* = 0 */)
 {
     funcall (m_allocate);
 
-    const size_t nbytes = nelems * size;
-
-    if (max_blocks_ < n_blocks_ + nelems)
+    if (n_blocks_ >= max_blocks_)
         rw_throw (ex_bad_alloc, __FILE__, __LINE__, 0,
                   "allocate (%zu):  reached block limit of %zu",
-                  nbytes, max_blocks_);
+                  nelems, max_blocks_);
 
-    if (max_bytes_ < n_bytes_ + nbytes)
+    // Check the remaining capacity before multiplying the element count.
+    if (n_bytes_ > max_bytes_
+        || (size && nelems > (max_bytes_ - n_bytes_) / size))
         rw_throw (ex_bad_alloc, __FILE__, __LINE__, 0,
-                  "allocate (%zu):  reached size limit of %zu",
-                  nbytes, max_bytes_);
+                  "allocate (%zu elements of %zu bytes):  "
+                  "reached size limit of %zu", nelems, size, max_bytes_);
 
-    return operator_new (nbytes, false);
+    const size_t nbytes = nelems * size;
+    void* const ptr = operator_new (nbytes, false);
+    ++n_blocks_;
+    n_bytes_ += nbytes;
+
+    return ptr;
 }
 
 
 /* virtual */ void SharedAlloc::
-deallocate (void *ptr, size_t /* nelems */, size_t /* size */)
+deallocate (void *ptr, size_t nelems, size_t size)
 {
     funcall (m_deallocate);
 
-    return operator_delete (ptr, false);
+    if (ptr) {
+        --n_blocks_;
+        n_bytes_ -= nelems * size;
+    }
+
+    operator_delete (ptr, false);
 }
 
 
@@ -134,7 +144,7 @@ max_size (size_t size /* = 1 */)
 {
     funcall (m_max_size);
 
-    return max_blocks_ / size;
+    return max_blocks_ ? max_bytes_ / size : 0;
 }
 
 
