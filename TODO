@@ -93,18 +93,22 @@ The scripts under =bin= and the nightly run: building the
 configurations, running their suites and comparing the tables with
 their pins.
 
-** TODO The suite pins lag three changed assertion counts
+** TODO Six suite pins still lag three changed assertion counts
 
-Fresh GCC 12D and 15D runs at b56b7174 each pass all 277 programs,
-but three rows differ from their pins: =0.ctype= has 5137 assertions
-rather than 5109, =23.list.ops= has 5126 rather than 5252, and
-=27.istream.sentry= has 845 rather than 836. Each total is 89 lower.
+Fresh GCC 12D and 15D runs at b56b7174 each passed all 277 programs,
+but three rows differed from their preceding pins: =0.ctype= has
+5137 assertions rather than 5109, =23.list.ops= has 5126 rather than
+5252, and =27.istream.sentry= has 845 rather than 836. Each total is
+89 lower.
 The changes are accounted for by the four ctype fixes
 (8d22f5d9, fbdd7543, edad7619, cbdc0e24), the list sort fix
 (b6521c3d), and the sentry regression checks (d977d826).
 
-Fix: re-pin the affected rows from measured runs of each configuration
-and update the totals and the baseline reference together.
+The GCC 12D and 15D pins now come from those runs. The GCC 11S and
+11s pins and all four Clang pins still carry the old counts.
+
+Fix: re-pin the remaining six configurations from measured runs
+and update their totals and the baseline reference together.
 
 Check: each normalized suite table matches its pin, with no failed
 assertion, non-zero exit or signal. Every changed count is attributed

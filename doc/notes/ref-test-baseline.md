@@ -1,6 +1,7 @@
 # The test-suite baseline
 
-As of 2026-11-21 (ef11a8c8), all eight configurations.
+GCC 12D and 15D measured at b56b7174 on 2026-12-01. The other six
+tables await remeasurement of the three rows listed in chapter 2.
 
 The whole suite, run under its own harness on the current toolchain.
 It is the reference for every change: which tests fail, by how much,
@@ -31,6 +32,8 @@ exports (chapter 6).
   An aarch64 build exports the same names.
 
 Toolchain: GCC 16.2.1, Clang 23.1.4, glibc 2.44, x86-64 Linux.
+The 2026-12-01 GCC 12D and 15D runs use the same GCC and glibc
+versions on aarch64 Linux.
 
 ## 1. Running the suite
 
@@ -108,8 +111,8 @@ uppercase 64-bit.
 |---|---|---|---|---|---|---|
 | 11S, debug, archive, 64-bit | `baseline/11S.txt` | 277 | 12,342,561 | 0 | 0 | 0 |
 | 11s, debug, archive, 32-bit | `baseline/11s.txt` | 277 | 12,342,320 | 0 | 0 | 0 |
-| 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 277 | 12,345,085 | 0 | 0 | 0 |
-| 12D, optimized, shared, threads, 64-bit | `baseline/12D.txt` | 277 | 12,345,086 | 0 | 0 | 0 |
+| 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 277 | 12,344,996 | 0 | 0 | 0 |
+| 12D, optimized, shared, threads, 64-bit | `baseline/12D.txt` | 277 | 12,344,997 | 0 | 0 | 0 |
 
 Chapter 4 lists where the four differ.
 
@@ -441,6 +444,16 @@ all six tables:
   EOF on a FIFO and two locale tests lose descriptor surveys. Together
   those 21 rows drop 267,247 assertions in GCC 15D. The other seven tables
   take the same deltas. The timing and allocation rollback checks remain.
+- b56b7174, 2026-12-01: GCC 12D and 15D replaced whole from fresh
+  runs on aarch64. Three rows move in each: `0.ctype`, 5,109 to
+  5,137, gains 28 checks of classification and exception attribution
+  (8d22f5d9, fbdd7543, edad7619, cbdc0e24); `23.list.ops`, 5,252
+  to 5,126, loses 126 exception checks because the corrected sort
+  makes fewer comparisons (b6521c3d); `27.istream.sentry`, 836 to
+  845, gains nine wide classification checks (d977d826). Each total
+  falls by 89. All 277 programs pass, with no failed assertion,
+  non-zero exit or signal. No other row changes. The other six
+  tables retain their previous counts pending measured runs.
 
 The runtime warnings of every table fell from 60 to 42 with those of
 `22.locale.time.get`, to 33 when `2.smartptr.shared` and
@@ -594,6 +607,10 @@ Measured again at dc5300f5 on 2026-11-15 with Clang 23.1.4, the same
 holds: the 11S and 15D tables equal GCC's, and the 32-bit ones differ
 in that one row. The 12D-clang table, pinned on 2026-11-17 at
 5b56153e, equals the 12D one row for row.
+
+The GCC 12D and 15D re-pin of 2026-12-01 changes the three counts
+listed in chapter 2. The Clang tables above retain their previous
+counts pending measured runs.
 
 ## 6. The exported names
 
