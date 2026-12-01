@@ -2,6 +2,8 @@
 
 GCC 12D and 15D measured at b56b7174 on 2026-12-01. The other six
 tables await remeasurement of the three rows listed in chapter 2.
+GCC 15D also includes the subsequent unspecified monetary-data checks
+described there; those await measurement in the other seven builds.
 
 The whole suite, run under its own harness on the current toolchain.
 It is the reference for every change: which tests fail, by how much,
@@ -16,8 +18,9 @@ exports (chapter 6).
 - Every test builds. The harness runs 277 programs per configuration.
 - No assertion fails, no program exits non-zero or dies of a signal,
   in any configuration, under either compiler.
-- One configuration is optimized, 12D. Its table is the 15D one but
-  for one assertion of `23.deque.iterators` (chapter 4).
+- One build type is optimized, 12D. Its table differs from 15D by
+  one assertion of `23.deque.iterators` (chapter 4) and the 88 new
+  monetary checks not yet re-pinned in 12D (chapter 2).
 - The tables come from a host with every glibc locale installed. A
   host with `en_US.UTF-8` alone differs from them in fifteen locale
   rows (chapter 2). A pin is a configuration's table, whatever the
@@ -111,7 +114,7 @@ uppercase 64-bit.
 |---|---|---|---|---|---|---|
 | 11S, debug, archive, 64-bit | `baseline/11S.txt` | 277 | 12,342,561 | 0 | 0 | 0 |
 | 11s, debug, archive, 32-bit | `baseline/11s.txt` | 277 | 12,342,320 | 0 | 0 | 0 |
-| 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 277 | 12,344,996 | 0 | 0 | 0 |
+| 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 277 | 12,345,084 | 0 | 0 | 0 |
 | 12D, optimized, shared, threads, 64-bit | `baseline/12D.txt` | 277 | 12,344,997 | 0 | 0 | 0 |
 
 Chapter 4 lists where the four differ.
@@ -454,6 +457,14 @@ all six tables:
   falls by 89. All 277 programs pass, with no failed assertion,
   non-zero exit or signal. No other row changes. The other six
   tables retain their previous counts pending measured runs.
+- 2026-12-01, unspecified monetary data: GCC 15D's full suite adds
+  88 assertions to `22.locale.money.put`, 1,354 to 1,442. Both the
+  C-library path and a compiled C.UTF-8 database supply the classic
+  pattern and zero precision for unspecified fields. The checks
+  cover both character widths, domestic and international amounts,
+  both signs and overloads, with and without `showbase`. All 277
+  programs pass; no other row changes. The total is 12,345,084.
+  The other seven configurations await measured runs.
 
 The runtime warnings of every table fell from 60 to 42 with those of
 `22.locale.time.get`, to 33 when `2.smartptr.shared` and

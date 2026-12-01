@@ -279,6 +279,11 @@ __rw_get_numpunct (const __rw_facet *pfacet, int flags)
 static const void*
 __rw_get_moneypunct (const __rw_facet *pfacet, int flags)
 {
+    static const std::money_base::pattern classic_format = { {
+        std::money_base::symbol, std::money_base::sign,
+        std::money_base::none, std::money_base::value
+    } };
+
     const int   member = flags & ~(__rw_mon | __rw_wide | __rw_intl);
     const bool  winx   = !!(flags & __rw_wide);   // wide or narrow index
     const bool  intl   = !!(flags & __rw_intl);   // international or domestic
@@ -310,10 +315,21 @@ __rw_get_moneypunct (const __rw_facet *pfacet, int flags)
         case __rw_ps: return mon->positive_sign (winx);
         case __rw_ns: return mon->negative_sign (winx);
 
-        case __rw_pf: return mon->pos_format [intl];
-        case __rw_nf: return mon->neg_format [intl];
+        // 22.2.6.3, p1 requires a valid pattern even when the C data
+        // leaves the sign position unspecified. Both data sources
+        // use the classic pattern and zero unspecified precision.
+        case __rw_pf:
+            return _RWSTD_CHAR_MAX == mon->p_sign_posn [intl]
+                ? classic_format.field : mon->pos_format [intl];
+
+        case __rw_nf:
+            return _RWSTD_CHAR_MAX == mon->n_sign_posn [intl]
+                ? classic_format.field : mon->neg_format [intl];
 
         case __rw_fd:
+            if (_RWSTD_CHAR_MAX == mon->frac_digits [intl])
+                return 0;
+
             return reinterpret_cast< void* >((size_t)
                                       UChar (mon->frac_digits [intl]));
 
@@ -326,7 +342,7 @@ __rw_get_moneypunct (const __rw_facet *pfacet, int flags)
 
         static const void* const cdata[] = {
             ".", L".", ",", L",", "", L"", "", L"", "", L"",
-            "", L"", "", L"", "\2\3\0\4", "\2\3\0\4",
+            "", L"", "", L""
         };
 
         switch (member) {
@@ -337,8 +353,8 @@ __rw_get_moneypunct (const __rw_facet *pfacet, int flags)
         case __rw_cs: return cdata [6 + winx + 2 * intl];
         case __rw_ps: return cdata [10 + winx];
         case __rw_ns: return cdata [12 + winx];
-        case __rw_pf: return cdata [14];
-        case __rw_nf: return cdata [15];
+        case __rw_pf:
+        case __rw_nf: return classic_format.field;
 
         // the number of fractional digits in the "C" locale is not specified
         case __rw_fd: return 0;   // no fractional digits

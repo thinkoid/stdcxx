@@ -478,7 +478,8 @@ check_moneypunct (const char *locname)
                                               plconv->mon_thousands_sep,
                                               ',', (charT*)0));
 
-            check_frac_digits (plconv->int_frac_digits);
+            check_frac_digits (_RWSTD_CHAR_MAX == plconv->int_frac_digits
+                               ? 0 : plconv->int_frac_digits);
         }
         else {
             // note that values in 7.4 of C89, and 7.11, p2 of C99,

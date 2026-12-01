@@ -93,7 +93,7 @@ The scripts under =bin= and the nightly run: building the
 configurations, running their suites and comparing the tables with
 their pins.
 
-** TODO Six suite pins still lag three changed assertion counts
+** TODO Suite pins await the remaining measured runs
 
 Fresh GCC 12D and 15D runs at b56b7174 each passed all 277 programs,
 but three rows differed from their preceding pins: =0.ctype= has
@@ -107,8 +107,13 @@ The changes are accounted for by the four ctype fixes
 The GCC 12D and 15D pins now come from those runs. The GCC 11S and
 11s pins and all four Clang pins still carry the old counts.
 
-Fix: re-pin the remaining six configurations from measured runs
-and update their totals and the baseline reference together.
+The unspecified monetary-data regression adds 88 assertions to
+=22.locale.money.put=. Its 1442 assertions are measured in GCC 15D;
+the other seven pins still carry 1354.
+
+Fix: re-pin GCC 12D for the monetary checks and the other six
+configurations for all four changed rows, from measured runs.
+Update their totals and the baseline reference together.
 
 Check: each normalized suite table matches its pin, with no failed
 assertion, non-zero exit or signal. Every changed count is attributed
@@ -118,35 +123,6 @@ to its implementation or test change.
 
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
-
-** TODO =money_put= cannot print an amount in =C.UTF-8=
-
-Formatting 1234 in =C.UTF-8= produces an empty string with the
-library's locale database. With no database, the library gets its
-monetary conventions from glibc and the same call throws =runtime_error=.
-
-Of the 502 locales in =SUPPORTED=, only =C.UTF-8= leaves the position
-of the monetary sign unspecified. C represents that by =CHAR_MAX=.
-C++ requires a pattern that says where to put the sign, currency
-symbol and amount, even when the sign and symbol are empty
-(14882:2003, 22.2.6.3 p1).
-
-=localedef= writes =CHAR_MAX= in all four pattern fields, so
-=money_put= finds no field where it should write the amount. The
-glibc fallback in =src/punct.cpp= fills all four fields with =none=.
-=money_put= throws on the first field because =none= cannot come
-first. Both paths also return =CHAR_MAX= from =frac_digits()= as
-though it were the number of decimal places.
-
-Fix: choose one fallback for unspecified sign position and precision
-and use it on both paths. The classic locale supplies a candidate:
-=symbol, sign, none, value= and zero decimal places.
-
-Check: format 1234 and -1234 in =C.UTF-8=, first with its database,
-then with =RWSTD_LOCALE_ROOT= pointing to an empty directory. Check
-the positive and negative patterns, the precision and the exact text
-against the chosen fallback for domestic and international amounts,
-with both =char= and =wchar_t=.
 
 ** TODO The collation oracle counts an expected difference for unlisted characters
 

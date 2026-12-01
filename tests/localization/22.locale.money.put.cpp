@@ -30,9 +30,11 @@
 #include <locale>
 #include <stdexcept>   // for runtime_error
 #include <cstdio>      // for sprintf()
+#include <cstring>     // for memcmp()
 
 #include <rw_cmdopt.h>    // for rw_enabled()
 #include <rw_driver.h>    // for rw_assert(), rw_test(), ...
+#include <rw_locale.h>    // for rw_set_locale_root(), rw_localedef()
 #include <rw_valcmp.h>    // for rw_strncmp()
 
 /**************************************************************************/
@@ -950,6 +952,115 @@ void pattern_test (charT)
 
 /**************************************************************************/
 
+template <class charT, bool Intl>
+static void
+check_unspecified_money (charT, const char *cname, const std::locale &loc)
+{
+    const std::moneypunct<charT, Intl>& pun =
+        std::use_facet<std::moneypunct<charT, Intl> >(loc);
+
+    const std::money_base::pattern expected = set_pattern ("$-@1");
+    const std::money_base::pattern pos = pun.pos_format ();
+    const std::money_base::pattern neg = pun.neg_format ();
+
+    rw_assert (0 == std::memcmp (pos.field, expected.field, 4), 0, __LINE__,
+               "moneypunct<%s, %b>::pos_format() in %s == %{LM}, got %{LM}",
+               cname, Intl, loc.name ().c_str (), expected.field, pos.field);
+    rw_assert (0 == std::memcmp (neg.field, expected.field, 4), 0, __LINE__,
+               "moneypunct<%s, %b>::neg_format() in %s == %{LM}, got %{LM}",
+               cname, Intl, loc.name ().c_str (), expected.field, neg.field);
+    rw_assert (0 == pun.frac_digits (), 0, __LINE__,
+               "moneypunct<%s, %b>::frac_digits() in %s == 0, got %d",
+               cname, Intl, loc.name ().c_str (), pun.frac_digits ());
+
+    Ios<charT> ios;
+    ios.imbue (loc);
+
+    const MoneyPut<charT> mp;
+    const charT digits[] = { '-', '1', '2', '3', '4', '\0' };
+
+    for (int showbase = 0; showbase != 2; ++showbase) {
+        ios.flags (showbase ? std::ios_base::showbase
+                           : std::ios_base::fmtflags (0));
+
+        for (int negative = 0; negative != 2; ++negative) {
+            const std::basic_string<charT> str (digits + !negative);
+            const long double amount = negative ? -1234.0L : 1234.0L;
+
+            for (int string_arg = 0; string_arg != 2; ++string_arg) {
+                if (string_arg ? no_basic_string : !rw_enabled ("long double"))
+                    continue;
+
+                charT buf [512] = { 0 };
+                bool success = false;
+
+#ifndef _RWSTD_NO_EXCEPTIONS
+                try
+#endif   // _RWSTD_NO_EXCEPTIONS
+                {
+                    charT *end = string_arg
+                        ? mp.put (buf, Intl, ios, charT (' '), str)
+                        : mp.put (buf, Intl, ios, charT (' '), amount);
+                    *end = charT ();
+                    success = 0 == rw_strncmp (buf, "1234");
+                }
+#ifndef _RWSTD_NO_EXCEPTIONS
+                catch (const std::exception&) {
+                }
+#endif   // _RWSTD_NO_EXCEPTIONS
+
+                // C.UTF-8 has empty signs, as the classic locale does.
+                rw_assert (success, 0, __LINE__,
+                           "money_put<%s>::put() in %s: intl=%b, "
+                           "showbase=%b, negative=%b, string=%b; "
+                           "expected 1234 without an exception, got %{#*s}",
+                           cname, loc.name ().c_str (), Intl, showbase,
+                           negative, string_arg, int (sizeof (charT)), buf);
+            }
+        }
+    }
+}
+
+
+static void
+test_unspecified_money (const char *name)
+{
+    const std::locale loc (name);
+
+    if (rw_enabled ("char")) {
+        check_unspecified_money<char, false>(char (), "char", loc);
+        check_unspecified_money<char, true>(char (), "char", loc);
+    }
+
+    if (rw_enabled ("wchar_t")) {
+        check_unspecified_money<wchar_t, false>(wchar_t (), "wchar_t", loc);
+        check_unspecified_money<wchar_t, true>(wchar_t (), "wchar_t", loc);
+    }
+}
+
+
+static void
+test_unspecified_money ()
+{
+    if (!rw_error (0 != rw_set_locale_root (), 0, __LINE__,
+                   "failed to create an empty locale root"))
+        return;
+
+    // The empty root forces the C library path. The database uses a
+    // distinct name, so it cannot reuse a facet from that first call.
+    test_unspecified_money ("C.UTF-8");
+
+    const char* const name =
+        rw_localedef ("-w", "C", "UTF-8", "money-unspecified");
+    if (!rw_error (0 != name, 0, __LINE__,
+                   "failed to compile the C.UTF-8 monetary data"))
+        return;
+
+    test_unspecified_money (name);
+}
+
+/**************************************************************************/
+
 static int
 run_test (int, char*[])
 {
@@ -975,6 +1086,8 @@ run_test (int, char*[])
     }
     else
         rw_note (0, __FILE__, __LINE__, "wchar_t test disabled");
+
+    test_unspecified_money ();
 
     return 0;
 }

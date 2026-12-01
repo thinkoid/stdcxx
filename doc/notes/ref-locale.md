@@ -1418,6 +1418,16 @@ in `format_of`, the old compiler's `create_format`, and makes a sign
 `"()"` for both formats and widths when either format's `sign_posn`
 is 0 (plan-localedef-backend.md 3.7).
 
+The monetary accessor in `src/punct.cpp` translates an unspecified
+sign position to the classic pattern, `{ symbol, sign, none, value }`,
+and an unspecified fractional precision to zero. It applies the same
+rule to a mapped database and to data obtained from `localeconv`.
+The raw `CHAR_MAX` values remain in the database, so the locale
+utility can still report that the source left them unspecified.
+Specified positions and precision keep their values. The sign and
+currency strings also stay as the locale defines them: both signs
+are empty in `C.UTF-8`, so both 1234 and -1234 format as `1234`.
+
 The twelve `src/ti_*.cpp` of the family instantiate the `char` and
 `wchar_t` facets and their factories; the get and put factories,
 built with `_RWSTD_NO_BYNAME_FACET`, hold one static facet each.
@@ -1656,7 +1666,7 @@ built with `_RWSTD_NO_BYNAME_FACET`, hold one static facet each.
 | `22.locale.numpunct` | "C" values, a facet used alone, every host locale against `localeconv`, a multibyte separator, an empty separator on both paths, the bool names and a `boolalpha` round trip under a database locale it builds | 8950 |
 | `22.locale.numpunct.mt` | first use of a fresh facet from many threads (7c93badb) | 1200 |
 | `22.locale.money.get` | patterns, signs, symbols, white-space credit, long input and separators, `frac_digits` 305 and 4000, the digits as they appear | 4160 |
-| `22.locale.money.put` | `long double` and string, patterns, the two spaces, grouping | 1354 |
+| `22.locale.money.put` | `long double` and string, patterns, the two spaces, grouping; unspecified C.UTF-8 monetary data on both paths | 1442 |
 | `22.locale.moneypunct` | every host locale against `localeconv`, all four facets, composite names, an empty separator | 135028 |
 | `22.locale.moneypunct.mt` | first use of a fresh facet (79709615) | 1200 |
 | `22.locale.num.put.stdcxx-2` | `showpoint` with a zero value | NOUT |
@@ -1673,18 +1683,12 @@ programs were retired on 2026-10-19: the facets hold no state
 (5c1368e6, a701ec25, 72d94f0b, 70070c4b). No row of the family fails
 in any pin.
 
-`TODO` entries: the money pattern of an unavailable `sign_posn`; the
-unbounded monetary small integers of `number_value`; `src/punct.cpp`
-under EDG's export model (WAITING); glibc's `signbit` (WAITING), under
+`TODO` entries: the unbounded monetary small integers of `number_value`;
+`src/punct.cpp` under EDG's export model (WAITING); glibc's `signbit` (WAITING), under
 which `num_put`'s classification of floating values is stubbed.
 
 ### 10.5 Open
 
-- **C.UTF-8's money data.** Beside the `TODO` entry's four `CHAR_MAX`
-  parts, under which `money_put` writes nothing, its `frac_digits` is
-  127, and on the C-library path its four `none` make `money_put`
-  throw `runtime_error` (`RWSTD_LOCALE_ROOT=/nonexistent`, by probe).
-  Check: the entry's, with `frac_digits` and both paths.
 - **`digits` with leading zeros.** `"0.07"` yields `"07"` and `"007"`
   yields `"0700"` (by probe): neither every digit as read (p4) nor no
   leading zero, which the comment intends. Check: the string
