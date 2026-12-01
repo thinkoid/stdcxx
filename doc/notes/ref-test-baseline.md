@@ -12,7 +12,7 @@ exports (chapter 6).
 
 ## 0. The short version
 
-- Every test builds. The harness runs 278 programs per configuration.
+- Every test builds. The harness runs 277 programs per configuration.
 - No assertion fails, no program exits non-zero or dies of a signal,
   in any configuration, under either compiler.
 - One configuration is optimized, 12D. Its table is the 15D one but
@@ -24,8 +24,8 @@ exports (chapter 6).
   row.
 - A failure in the tables is a fact to record, not a regression to
   chase, until its `TODO` entry says otherwise.
-- The shared library of 15D exports 2155 names of its own under GCC
-  and 2143 under Clang, pinned in `15D.exports` and
+- The shared library of 15D exports 2154 names of its own under GCC
+  and 2142 under Clang, pinned in `15D.exports` and
   `15D-clang.exports` (chapter 6). It re-exports 167 and 157 names of
   the compiler's support library besides, which the pins leave out.
   An aarch64 build exports the same names.
@@ -106,10 +106,10 @@ uppercase 64-bit.
 
 | configuration | file | programs | assertions | failed | non-zero exits | signalled |
 |---|---|---|---|---|---|---|
-| 11S, debug, archive, 64-bit | `baseline/11S.txt` | 278 | 12,609,853 | 0 | 0 | 0 |
-| 11s, debug, archive, 32-bit | `baseline/11s.txt` | 278 | 12,609,612 | 0 | 0 | 0 |
-| 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 278 | 12,612,377 | 0 | 0 | 0 |
-| 12D, optimized, shared, threads, 64-bit | `baseline/12D.txt` | 278 | 12,612,378 | 0 | 0 | 0 |
+| 11S, debug, archive, 64-bit | `baseline/11S.txt` | 277 | 12,342,548 | 0 | 0 | 0 |
+| 11s, debug, archive, 32-bit | `baseline/11s.txt` | 277 | 12,342,307 | 0 | 0 | 0 |
+| 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 277 | 12,345,072 | 0 | 0 | 0 |
+| 12D, optimized, shared, threads, 64-bit | `baseline/12D.txt` | 277 | 12,345,073 | 0 | 0 | 0 |
 
 Chapter 4 lists where the four differ.
 
@@ -433,6 +433,12 @@ all six tables:
   argument and bounds its comparisons (3d9f732c). `27.ostream`, 6,452
   to 6,564: `put` and `write` (51f3193f). The tree's range insert
   (bb488d5a) moved no row; 278 programs in each.
+- The test-driver retirement removes the guard-page allocator's self-test
+  (58 assertions). Eighteen string and list programs lose allocation
+  checks that accepted every result. The filebuf destructor test observes
+  EOF on a FIFO and two locale tests lose descriptor surveys. Together
+  those 21 rows drop 267,247 assertions in GCC 15D. The other seven tables
+  take the same deltas. The timing and allocation rollback checks remain.
 
 The runtime warnings of every table fell from 60 to 42 with those of
 `22.locale.time.get`, to 33 when `2.smartptr.shared` and
@@ -492,20 +498,6 @@ The harness limits each test's address space to 1 GiB
 that takes the machine's memory. In thread-safe builds the limit
 grows by 128 MiB per processor, since each thread maps an 8 MiB stack
 and a 64 MiB `malloc` arena. On 32 processors 15D runs under 5 GiB.
-
-### 3.3 The double delete in `0.new`
-
-`test_double_delete` in `tests/self/0.new.cpp` frees a block twice
-and expects the test allocator to raise `SIGABRT` on the second call.
-On the first call, `operator_delete` in `tests/src/new.cpp` unlinks
-the block and frees its header. On the second call it reads
-`hdr->self_` from that freed header before it searches the list of
-live blocks. The diagnostic itself therefore reads freed memory.
-
-The ordinary 15D run passes all 26 assertions. AddressSanitizer can
-report the header read before the allocator reaches its intended
-diagnostic. If the allocator has unmapped the block, the read can
-fault there instead.
 
 ## 4. Differences between configurations
 
@@ -579,10 +571,10 @@ pinned the same way. `analysis-clang.md` records what it took.
 
 | configuration | assertions | failed | non-zero exits | signalled |
 |---|---|---|---|---|
-| 11S-clang | 12,609,853 | 0 | 0 | 0 |
-| 11s-clang | 12,609,627 | 0 | 0 | 0 |
-| 15D-clang | 12,612,377 | 0 | 0 | 0 |
-| 12D-clang | 12,612,378 | 0 | 0 | 0 |
+| 11S-clang | 12,342,548 | 0 | 0 | 0 |
+| 11s-clang | 12,342,322 | 0 | 0 | 0 |
+| 15D-clang | 12,345,072 | 0 | 0 | 0 |
+| 12D-clang | 12,345,073 | 0 | 0 | 0 |
 
 Measured at 44420f7a, they matched the GCC tables of that date row
 for row, with one exception. `18.numeric.special.float` runs 134
@@ -695,12 +687,12 @@ them.
 
 The names of 12D are derived and not pinned, because the set of an
 optimized library follows the optimizer as well as the sources and
-the marks. Under GCC 16 on x86-64 the 12D library exports 2151
+the marks. Under GCC 16 on x86-64 the 12D library exports 2150
 names. 36 names of `15D.exports` are not among them, and 32 of its
 names are not in the pin. The 36 and the 32 are members of
 `basic_string` that take or make its iterator, `__rw_debug_iter`
 under `_RWSTDDEBUG` and a pointer in 12D. Under Clang 23 the 12D
-library exports 2127 names: those of `15D-clang.exports` less the 36
+library exports 2126 names: those of `15D-clang.exports` less the 36
 and the base-object destructors (`D2`) of the twelve `_byname`
 specializations, plus the 32. A pin of the 12D names would thus move
 with a compiler release that inlines differently, with no change in

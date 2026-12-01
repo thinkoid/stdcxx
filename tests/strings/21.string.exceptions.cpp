@@ -78,9 +78,6 @@ test_simple_throw ()
 {
     rw_info (0, __FILE__, __LINE__, "exception handling test setup");
 
-    // establish a chekpoint for memory leaks
-    rwt_check_leaks (0, 0);
-
     int thrown = 0;
 
     try {
@@ -124,8 +121,7 @@ test_size_ctor ()
 {
     rw_info (0, __FILE__, __LINE__, "21.3.1, p4 (size)");
 
-    // establish a chekpoint for memory leaks
-    rwt_check_leaks (0, 0);
+    const rwt_allocations before = rwt_allocated ();
 
     int thrown = 0;
 
@@ -142,9 +138,8 @@ test_size_ctor ()
         thrown = -1;
     }
 
-    std::size_t nbytes; /* uninitialized */
-    std::size_t nblocks = rwt_check_leaks (&nbytes, 0);
-    _RWSTD_UNUSED (nblocks);
+    const rwt_allocations after = rwt_allocated ();
+    const std::size_t nbytes = after.bytes - before.bytes;
 
     rw_assert (1 == thrown, __FILE__, __LINE__,
                ("string::string (const string&, size_type, size_type, "
@@ -155,7 +150,7 @@ test_size_ctor ()
 
     rw_assert (0 == nbytes, __FILE__, __LINE__,
                "string::string (const string&, size_type, size_type, "
-               "const allocator_type&) leaked %u bytes", nbytes);
+               "const allocator_type&) leaked %zu bytes", nbytes);
 }
 
 static void
@@ -165,8 +160,7 @@ test_npos_ctor ()
 
     __rw::__rw_throw_proc = user_throw;
 
-    // establish a chekpoint for memory leaks
-    rwt_check_leaks (0, 0);
+    const rwt_allocations before = rwt_allocated ();
 
     int thrown = 0;
 
@@ -179,9 +173,8 @@ test_npos_ctor ()
     }
     catch (...) { /* empty */ }
 
-    std::size_t nbytes; /* uninitialized */
-    std::size_t nblocks = rwt_check_leaks (&nbytes, 0);
-    _RWSTD_UNUSED (nblocks);
+    const rwt_allocations after = rwt_allocated ();
+    const std::size_t nbytes = after.bytes - before.bytes;
 
     rw_assert (1 == thrown, __FILE__, __LINE__,
                "string::string (const string&, size_type, size_type, "
@@ -189,7 +182,7 @@ test_npos_ctor ()
 
     rw_assert (0 == nbytes, __FILE__, __LINE__,
                "string::string (const string&, size_type, size_type, "
-               "const allocator_type&) leaked %u bytes", nbytes);
+               "const allocator_type&) leaked %zu bytes", nbytes);
 
     rw_assert (s == s0, __FILE__, __LINE__,
                "original const string modified");
@@ -200,8 +193,7 @@ test_max_size_ctor1 ()
 {
     rw_info (0, __FILE__, __LINE__, "21.3.1, p7");
 
-    // establish a chekpoint for memory leaks
-    rwt_check_leaks (0, 0);
+    const rwt_allocations before = rwt_allocated ();
 
     int thrown = 0;
 
@@ -215,9 +207,8 @@ test_max_size_ctor1 ()
     }
     catch (...) { /* empty */ }
 
-    std::size_t nbytes; /* uninitialized */
-    std::size_t nblocks = rwt_check_leaks (&nbytes, 0);
-    _RWSTD_UNUSED (nblocks);
+    const rwt_allocations after = rwt_allocated ();
+    const std::size_t nbytes = after.bytes - before.bytes;
 
     rw_assert (1 == thrown, __FILE__, __LINE__,
                "string::string (const char_type*, size_type) "
@@ -225,7 +216,7 @@ test_max_size_ctor1 ()
 
     rw_assert (0 == nbytes, __FILE__, __LINE__,
                "string::string (const char_type*, size_type)"
-               "leaked %u bytes", nbytes);
+               "leaked %zu bytes", nbytes);
 
     rw_assert (s == s0, __FILE__, __LINE__,
                "original const string modified");
@@ -628,8 +619,7 @@ test_replace3 ()
     const String::size_type     s1_size = s1.size ();
     const String::size_type     s1_cap  = s1.capacity ();
 
-    // establish a chekpoint for memory leaks
-    rwt_check_leaks (0, 0);
+    const rwt_allocations before = rwt_allocated ();
 
     try {
         // make sure max_size() isn't too big
@@ -654,9 +644,8 @@ test_replace3 ()
     }
     catch (...) { /* empty */ }
 
-    std::size_t nbytes; /* uninitialized */
-    std::size_t nblocks = rwt_check_leaks (&nbytes, 0);
-    _RWSTD_UNUSED (nblocks);
+    const rwt_allocations after = rwt_allocated ();
+    const std::size_t nbytes = after.bytes - before.bytes;
 
     rw_assert (1 == thrown, __FILE__, __LINE__,
                "string::replace (size_type, size_type, const string&, "
@@ -668,10 +657,10 @@ test_replace3 ()
                "string::replace (size_type, size_type, const string&, "
                "size_type, size_type) modified *this");
 
-    // tests not only replace() but also string ctor (s2 above)
-    rw_assert (1 == thrown, __FILE__, __LINE__,
+    // The temporary string is destroyed during unwinding.
+    rw_assert (0 == nbytes, __FILE__, __LINE__,
                "string::replace (size_type, size_type, const string&, "
-               "size_type, size_type) leaked %u bytes", nbytes);
+               "size_type, size_type) leaked %zu bytes", nbytes);
 }
 
 static void

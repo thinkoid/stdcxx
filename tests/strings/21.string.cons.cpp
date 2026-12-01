@@ -653,9 +653,6 @@ void test_cons (charT*, Traits*, Allocator*, const RangeBase<
     // pointer to the returned reference
     String* ret_ptr = 0;
 
-    // start checking for memory leaks
-    rwt_check_leaks (0, 0);
-
     try {
         switch (func.which_) {
 
@@ -803,16 +800,6 @@ void test_cons (charT*, Traits*, Allocator*, const RangeBase<
                    __LINE__, 0 != expected, expected, caught);
     }
 
-    /* const */ std::size_t nbytes;
-    const       std::size_t nblocks = rwt_check_leaks (&nbytes, 0);
-
-    // FIXME: verify the number of blocks the function call
-    // is expected to allocate and detect any memory leaks
-    const std::size_t expect_blocks = nblocks;
-
-    rw_assert (nblocks == expect_blocks, 0, tcase.line,
-               "line %d. %{$FUNCALL} allocated %td bytes in %td blocks",
-               __LINE__, nbytes, expect_blocks);
 }
 
 /**************************************************************************/
@@ -875,9 +862,6 @@ void test_op_set (charT*, Traits*, Allocator*,
         else {
             // exceptions disabled for this test case
         }
-
-        // start checking for memory leaks
-        rw_check_leaks (str.get_allocator ());
 
         try {
             switch (func.which_) {
@@ -954,11 +938,6 @@ void test_op_set (charT*, Traits*, Allocator*,
                        "unexpectedly%{;} caught %s",
                        __LINE__, 0 != expected, expected, caught);
         }
-
-        // FIXME: verify the number of blocks the function call
-        // is expected to allocate and detect any memory leaks
-        rw_check_leaks (str.get_allocator (), tcase.line,
-                        std::size_t (-1), std::size_t (-1));
 
         if (caught) {
             // verify that an exception thrown during allocation

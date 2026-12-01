@@ -92,149 +92,14 @@ static rwt_free_store store = {
 static rwt_free_store* pst = &store;
 
 
-struct Header
-{
-    Header *prev_;   // link to the previous allocated block
-    Header *next_;   // link to the next allocated block
-    void   *ptr_;    // pointer to user block (== this + 1)
-    size_t  size_;   // size of user block in bytes
-    size_t  id_;     // unique id
-    void*   self_;   // padded to an even multiple of sizeof(size_t)
-                     // with the value of this
+// Keep the user storage aligned after the accounting information.
+union Header {
+    struct {
+        size_t size_;
+        size_t seq_;
+    } block_;
+    long double align_;
 };
-
-
-static Header *last;   // pointer to the most recently allocated block
-
-
-// guard block stored immediately after the end of the user block
-static const char Guard [8] = {
-    '\xf8', '\xf9', '\xfa', '\xfb', '\xfc', '\xfd', '\xfe', '\xff'
-};
-
-
-static void
-_rw_print_heap (size_t nbytes, size_t nblocks);
-
-// check the guards and the stored address of an allocated block;
-// the call will abort if the block has been corrupted
-static void
-_rw_check_block (const Header *hdr)
-{
-    // check the lead guard
-    if (hdr->self_ != hdr) {
-        rw_error (0, 0, __LINE__,
-                  "%s:%d: header guard corruption at %#p: "
-                  "expected %#p, got %#p",
-                  __FILE__, __LINE__,
-                  hdr->ptr_, (const void*)hdr, hdr->self_);
-        abort ();
-    }
-
-    // check that the stored pointer has the expected value
-    if (hdr->ptr_ != hdr + 1) {
-        rw_error (0, 0, __LINE__,
-                  "%s:%d: block address mismatch: "
-                  "expected %#p, got %#p",
-                  __FILE__, __LINE__,
-                  (const void*)(hdr + 1), hdr->ptr_);
-
-        abort ();
-    }
-
-    // check the trailing guard
-    const char* const grd = (char*)hdr->ptr_ + hdr->size_;
-
-    if (memcmp (grd, Guard, sizeof Guard)) {
-        size_t off = 0;
-        while (grd [off] == Guard [off])
-            ++off;
-
-        typedef unsigned char UChar;
-
-        rw_error (0, 0, __LINE__,
-                  "%s:%d: trailing guard corruption at %#p "
-                  "+ %zu of a %zu byte block: '0x%02x' != '0x%x'",
-                  __FILE__, __LINE__, hdr->ptr_,
-                  hdr->size_ + off + 1, hdr->size_,
-                  UChar (grd [off]), UChar (Guard [off]));
-
-        abort ();
-    }
-}
-
-// find a block by the user pointer in the list of allocated blocks
-static Header*
-_rw_find_block (void *ptr, const char *caller)
-{
-    size_t nblocks = 0;
-    size_t nbytes  = 0;
-
-    Header *res = 0;
-
-    for (Header *hdr = last; hdr; hdr = hdr->prev_) {
-        nblocks += 1;
-        nbytes  += hdr->size_;
-
-        _rw_check_block (hdr);
-
-        if (ptr == hdr->ptr_)
-            res = hdr;
-    }
-
-    // check that block and byte counters match the totals computed above
-    const size_t sum_blocks = pst->blocks_ [0] + pst->blocks_ [1];
-    const size_t sum_bytes  = pst->bytes_ [0] + pst->bytes_ [1];
-
-    if (sum_blocks != nblocks || sum_bytes != nbytes) {
-        rw_error (0, 0, __LINE__,
-                  "%s:%d: counts mismatch: found %zu "
-                  "bytes in %zu blocks, expected "
-                  "%zu in %zu", __FILE__, __LINE__,
-                  nbytes, nblocks, sum_bytes, sum_blocks);
-
-        abort ();
-    }
-
-    if (caller && ptr && !res) {
-
-        rw_error (0, 0, __LINE__,  
-                  "%s:%d: %s (%#p): invalid pointer",
-                  __FILE__, __LINE__, caller, ptr);
-
-        _rw_print_heap (sum_bytes, sum_blocks);
-
-        abort ();
-
-    }
-
-    return res;
-}
-
-
-// print the list of allocated blocks and check heap consistency
-static void
-_rw_print_heap (size_t nbytes, size_t nblocks)
-{
-    rw_info (0, 0, __LINE__,
-             "%s:%d: heap dump:\n%zu bytes in %zu blocks%s",
-             __FILE__, __LINE__, nbytes, nblocks, last ? ":" : "");
-
-    for (Header *hdr = last; hdr; hdr = hdr->prev_) {
-
-        const size_t seq = hdr->id_;
-        const bool array = !!(seq >> (_RWSTD_CHAR_BIT * sizeof (size_t) - 1));
-
-        rw_info (0, 0, __LINE__, 
-                 "%zu: %zu bytes at %#p allocated by operator new%s()",
-                 array ? ~seq : seq, hdr->size_, hdr->ptr_, array ? "[]" : "");
-    }
-
-    if (last) 
-        // check heap consistency
-        _rw_find_block (last, 0);
-}
-
 
 static size_t seq_gen;   // sequence number generator
 
@@ -351,7 +216,7 @@ operator_new (size_t nbytes, bool array)
 
     }
 
-    const size_t block_size = nbytes + sizeof (Header) + sizeof (Guard);
+    const size_t block_size = nbytes + sizeof (Header);
 
     // prevent arithmetic overflow
     if (nbytes < block_size)
@@ -392,37 +257,19 @@ operator_new (size_t nbytes, bool array)
     if (nbytes > pst->max_block_size_ [array])
         pst->max_block_size_ [array] = nbytes;
 
-    // copy guard to the end of the allocated block
-    memcpy ((char*)ptr + sizeof (Header) + nbytes, Guard, sizeof (Guard));
-
     Header* const hdr = (Header*)ptr;
-
-    hdr->ptr_  = (Header*)ptr + 1;
-    hdr->size_ = nbytes;
-    hdr->id_   = array ? ~seq_gen : seq_gen;
-    hdr->self_ = hdr;
-
-    if (0 == last) {
-        hdr->prev_ = 0;
-        hdr->next_ = 0;
-    }
-    else {
-        hdr->next_  = 0;
-        hdr->prev_  = last;
-        last->next_ = hdr;
-    }
-
-    last = hdr;
+    hdr->block_.size_ = nbytes;
+    hdr->block_.seq_  = seq_gen;
 
     if (trace_sequence [0] <= seq_gen && seq_gen < trace_sequence [1])
         rw_note (0, 0, __LINE__,
                  "%s:%d: %3zi. %s (%zu) --> %#p", 
                  __FILE__, __LINE__, seq_gen, 
-                 name [array], nbytes, hdr->ptr_);
+                 name [array], nbytes, (void*)(hdr + 1));
 
     ++seq_gen;
 
-    return hdr->ptr_;
+    return hdr + 1;
 }
 
 
@@ -440,83 +287,15 @@ operator_delete (void *ptr, bool array)
 
         Header* const hdr = (Header*)ptr - 1;
 
-        // a pointer not allocated by operator new, or one already
-        // deallocated (the block is invalidated when freed), fails
-        // the lead guard check; walk the heap to diagnose it, the
-        // call will abort
-        if (hdr->self_ != hdr)
-            _rw_find_block (ptr, name [array]);
+        const size_t nbytes = hdr->block_.size_;
+        const size_t seq    = hdr->block_.seq_;
 
-        // check the block being deallocated; the call will abort
-        // if the block has been corrupted
-        _rw_check_block (hdr);
+        if (trace_sequence [0] <= seq && seq < trace_sequence [1])
+            rw_note (0, 0, __LINE__, "%s:%d: %3zi. %s (%#p); size = %zu",
+                     __FILE__, __LINE__, seq, name [array], ptr, nbytes);
 
-        const size_t nbytes = hdr->size_;
-        
-        bool mismatch;
-
-        size_t seq = hdr->id_;
-        if (seq >> (_RWSTD_CHAR_BIT * sizeof (size_t) - 1)) {
-
-            // the MSB of the stored sequence number is set
-            // for blocks allocated with the array form of
-            // operator new and must be deallocated with
-            // the corresponding array form of operator
-            // delete
-            mismatch = !array;
-            seq      = ~seq;
-        }
-        else {
-            mismatch = array;
-        }
-
-        if (trace_sequence [0] <= seq && seq < trace_sequence [1]) {
-            if (mismatch)
-                rw_error (0, 0, __LINE__, "%s:%d: %3zi. %s (%#p); size = %zu"
-                          ": array form mismatch",
-                          __FILE__, __LINE__, seq, name [array], ptr, nbytes);
-            else
-                rw_note (0, 0, __LINE__, "%s:%d: %3zi. %s (%#p); size = %zu",
-                         __FILE__, __LINE__, seq, name [array], ptr, nbytes);
-        }
-        else if (mismatch) {
-
-            const size_t ord = (seq + 1) % 10;
-
-            const char* const ord_sfx =
-                1 == ord ? "st" : 2 == ord ? "nd" : 3 == ord ? "rd" : "th";
-
-            rw_error (0, 0, __LINE__,
-                      "%s:%d: deallocation mismatch: "
-                      "pointer allocated %zu%s in the program "
-                      "with a call to operator new%s(%zu) "
-                      "being deallocated with the wrong form of %s(%#p)",
-                      __FILE__, __LINE__,
-                      seq + 1, ord_sfx, array ? "" : "[]",
-                      nbytes, name [array], ptr);
-            abort ();
-        }
-
-        // decrement block and byte counters and remove block
-        // from the list only after all checks have succeeded
-        // so that tests that catch SIGABRT sent by one of the
-        // calls to abort() above and retry the operation may
-        // succeed
         pst->blocks_ [array] -= 1;
         pst->bytes_ [array]  -= nbytes;
-
-        if (hdr->prev_)
-            hdr->prev_->next_ = hdr->next_;
-        if (hdr->next_)
-            hdr->next_->prev_ = hdr->prev_;
-
-        if (hdr == last)
-            last = hdr->prev_;
-
-        const size_t block_size = nbytes + sizeof (Header) + sizeof (Guard);
-        
-        // invalidate the entire block including bookkeeping data
-        memset (hdr, -1, block_size);
 
         free (hdr);
     }
@@ -540,98 +319,14 @@ rwt_get_free_store (rwt_free_store *st)
     return ret;
 }
 
-static void
-rwt_checkpoint_compare (size_t* diffs, size_t n,
-                        const size_t* st0, const size_t* st1,
-                        bool& diff_0)
+rwt_allocations
+rwt_allocated ()
 {
-    for (size_t i = 0; i != n; ++i) {
-        diffs [i] = st1 [i] - st0 [i];
-        if (diffs [i])
-            diff_0 = false;
-    }
-}
-
-rwt_free_store*
-rwt_checkpoint (const rwt_free_store *st0, const rwt_free_store *st1)
-{
-    static rwt_free_store checkpoint;
-
-    if (st0 && st1) {
-
-        // compute the difference between the two states
-        // of the free_store specified by the arguments
-
-        static rwt_free_store diff;
-        memset (&diff, 0, sizeof diff);
-
-        bool diff_0 = true;   // difference of 0 (i.e., none)
-
-#define EXTENT(array) (sizeof (array) / sizeof(*array))
-#define COMPARE(member) \
-        rwt_checkpoint_compare (diff.member, EXTENT(diff.member), \
-                                st0->member, st1->member, diff_0)
-
-        COMPARE (new_calls_);
-        COMPARE (delete_calls_);
-        COMPARE (delete_0_calls_);
-        COMPARE (blocks_);
-        COMPARE (bytes_);
-        COMPARE (max_blocks_);
-        COMPARE (max_bytes_);
-        COMPARE (max_block_size_);
-
-        if (diff_0)
-            return 0;
-
-        return &diff;
-    }
-
-    if (!st0 && !st1) {
-        // compute the difference between the most recent checkpoint
-        // and the current state of the free store; store the current
-        // state as the new checkpoint
-
-        _rw_find_block (0, 0);
-
-        rwt_free_store* const ckpt = rwt_checkpoint (&checkpoint, pst);
-
-        memcpy (&checkpoint, pst, sizeof checkpoint);
-
-        return ckpt;
-    }
-
-    if (st0) {
-        // compute the difference between the checkpoint specified by
-        // the first argument and the current state of the free store
-        // store the current state as the last checkpoint
-
-        return rwt_checkpoint (st0, pst);
-    }
-
-    // compute the difference between the most recent checkpoint and
-    // the checkpoint specified by the second argument
-
-    return rwt_checkpoint (&checkpoint, st1);
-}
-
-
-_RWSTD_SIZE_T
-rwt_check_leaks (_RWSTD_SIZE_T *bytes, const rwt_free_store *st)
-{
-    const rwt_free_store* const ckpt = rwt_checkpoint (st, 0);
-
-    if (ckpt) {
-        if (bytes)
-            *bytes = ckpt->bytes_ [0] + ckpt->bytes_ [1];
-
-        return ckpt->blocks_ [0] + ckpt->blocks_ [1];
-    }
-
-    if (bytes)
-        *bytes = 0;
-
-    return 0;
+    const rwt_allocations counts = {
+        pst->blocks_ [0] + pst->blocks_ [1],
+        pst->bytes_ [0] + pst->bytes_ [1]
+    };
+    return counts;
 }
 
 

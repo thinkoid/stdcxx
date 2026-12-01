@@ -30,7 +30,7 @@
 
 #include <rw_driver.h>   // for rw_test()
 #include <rw_environ.h>  // for rw_putenv()
-#include <rw_file.h>     // for rw_nextfd()
+#include <rw_file.h>     // for SHELL_RM_F
 #include <rw_locale.h>   // for rw_locales(), rw_create_catalog()
 #include <rw_process.h>  // for rw_system()
 
@@ -407,11 +407,6 @@ close_catalog (const std::messages<charT> &msgs,
 template <class charT>
 void test_open_close (const char *loc_name, const char *cname)
 {
-    int fdcount [2];
-    int next_fd [2];
-
-    next_fd [0] = rw_nextfd (fdcount + 0);
-
     rw_info (0, 0, __LINE__,
              "std::messages<%s>::open() and close() in locale(#%s)",
              cname, loc_name);
@@ -432,15 +427,6 @@ void test_open_close (const char *loc_name, const char *cname)
 
     // an already closed cat should throw an exception
     close_catalog (msgs, cat, true, cname, __LINE__);
-
-    // verify that no file descriptor has leaked
-    next_fd [1] = rw_nextfd (fdcount + 1);
-
-    rw_assert (next_fd [1] == next_fd [0] && fdcount [0] == fdcount [1],
-               0, __LINE__,
-               "std::messages<%s>::close() leaked %d file descriptor(s) "
-               "(or descriptor mismatch)",
-               cname, fdcount [1] - fdcount [0]);
 }
 
 /***************************************************************************/

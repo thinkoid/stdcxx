@@ -30,57 +30,8 @@
 
 #include <cstddef>    // for size_t
 
-#include <setjmp.h>   // for siglongjmp(), sigsetjmp()
-#include <signal.h>   // for SIGABRT, signal()
-
 #include <rw_new.h>
 #include <rw_driver.h>
-
-/**************************************************************************/
-
-// program exit status
-int exit_status /* = 0 */;
-
-extern "C" {
-
-volatile int line;   // currently executed line
-volatile int fail;   // non-zero when line failed
-
-// restore the signal mask when jumping out of an expected assertion;
-// a longjmp out of the handler leaves SIGABRT blocked
-sigjmp_buf env;
-
-static void
-handle_ABRT (int)
-{
-    fail = 0;
-
-    siglongjmp (env, 1);
-}
-
-}
-
-#define FAIL(code)                                              \
-    fail = line = __LINE__;                                     \
-    signal (SIGABRT, handle_ABRT);                              \
-    if (0 == sigsetjmp (env, 1)) {                              \
-        code;                                                   \
-        exit_status = 1;                                        \
-        rw_assert (0, __FILE__, line, "expected assertion");    \
-    }                                                           \
-    else                                                        \
-        (void)0
-
-#define PASS(code)                                              \
-    fail = -1; line = __LINE__;                                 \
-    signal (SIGABRT, handle_ABRT);                              \
-    if (0 == sigsetjmp (env, 1)) {                              \
-        code;                                                   \
-    }                                                           \
-    else if (fail != line) {                                    \
-        exit_status = 1;                                        \
-        rw_assert (0, __FILE__, line, "unexpected assertion");  \
-    } (void)0
 
 /**************************************************************************/
 
@@ -90,29 +41,25 @@ void test_new_delete ()
              "exercising successful allocation and deallocation");
 
     {
-        void *p = 0;
-        PASS (p = operator new (0));
+        void *p = operator new (0);
         rw_assert (p != 0, __FILE__, __LINE__, "operator new(0) != 0");
         operator delete (p);
     }
 
     {
-        void *p = 0;
-        PASS (p = operator new (1));
+        void *p = operator new (1);
         rw_assert (p != 0, __FILE__, __LINE__, "operator new(1) != 0");
         operator delete (p);
     }
 
     {
-        void *p = 0;
-        PASS (p = operator new (2));
+        void *p = operator new (2);
         rw_assert (p != 0, __FILE__, __LINE__, "operator new(2) != 0");
         operator delete (p);
     }
 
     {
-        void *p = 0;
-        PASS (p = operator new (1024));
+        void *p = operator new (1024);
         rw_assert (p != 0, __FILE__, __LINE__, "operator new(1024) != 0");
         operator delete (p);
     }
@@ -141,6 +88,8 @@ void test_bad_alloc ()
              "operator new to throw std::bad_alloc");
 
     rwt_free_store* const pst = rwt_get_free_store (0);
+
+    int fail;
 
     *pst->throw_at_blocks_ [0] = pst->blocks_ [0];
 
@@ -218,146 +167,21 @@ void test_bad_alloc ()
 
 /**************************************************************************/
 
-void test_mismatch ()
-{
-    rw_info (0, __FILE__, __LINE__, 
-             "exercising the ability to detect "
-             "allocation/deallocation mismatches");
-    
-    {
-        // detect allocations by operator new() deallocated
-        // using (the array form of) operator delete[]
-        void *p = 0;
-        PASS (p = operator new (0));
-        FAIL (operator delete[](p));
-        PASS (operator delete (p));
-    }
-
-    {
-        void *p = 0;
-        PASS (p = operator new (1));
-        FAIL (operator delete[](p));
-        PASS (operator delete (p));
-    }
-
-    {
-        void *p = 0;
-        PASS (p = operator new[](33));
-        FAIL (operator delete (p));
-        PASS (operator delete[] (p));
-    }
-}
-
-/**************************************************************************/
-
-void test_bad_delete ()
-{
-    rw_info (0, __FILE__, __LINE__, 
-             "exercising the ability to detect "
-             "deletion of unallocated storage");
-
-    {
-        char *p = 0;
-        PASS (p = new char);
-
-        FAIL (delete (p - 1));
-        FAIL (delete (p + 1));
-
-        PASS (delete (p));
-    }
-
-    {
-        char *p = 0;
-        PASS (p = new char [4]);
-
-        FAIL (delete (p - 1));
-        FAIL (delete (p + 1));
-        FAIL (delete (p + 2));
-        FAIL (delete (p + 3));
-        FAIL (delete (p + 4));
-
-        FAIL (delete[] (p - 1));
-        FAIL (delete[] (p + 1));
-        FAIL (delete[] (p + 2));
-        FAIL (delete[] (p + 3));
-        FAIL (delete[] (p + 4));
-
-        PASS (delete[] p);
-    }
-}
-
-/**************************************************************************/
-
-void test_double_delete ()
-{
-    rw_info (0, __FILE__, __LINE__, 
-             "exercising the ability to detect double deletion");
-
-    {
-        char *p = 0;
-        PASS (p = new char);
-
-        PASS (delete (p));
-        FAIL (delete (p));
-    }
-
-    {
-        char *p = 0;
-        PASS (p = new char [32]);
-
-        PASS (delete[] p);
-        FAIL (delete[] p);
-        FAIL (delete p);
-    }
-}
-
-/**************************************************************************/
-
-void test_corruption ()
-{
-    rw_info (0, __FILE__, __LINE__, 
-             "exercising the ability to detect memory corruption");
-
-    // corrupt (and restore) memory past the end of the allocated block
-    for (std::size_t i = 1; i != 8; ++i) {
-        char *p = 0;
-        PASS (p = new char);
-
-        // save the value of the byte past the end of the block
-        // and temporarily overwrite it with another value
-        const char save = p [i];
-        p [i] = ~p [i];
-
-        // expect operator delete to diagnose the corruption
-        // and call abort() without actually freeing the block
-        FAIL (delete p);
-
-        // restore the corrupted byte to its original value
-        p [i] = save;
-
-        // expect operator delete not to complain
-        PASS (delete p);
-    }
-}
-
-/**************************************************************************/
-
-#define LEAK(code, bytes, blks)                                         \
+#define LEAK(code, expected_bytes, blks)                                \
     do {                                                                \
-        /* establish a checkpoint for memory leaks */                   \
-        rwt_check_leaks (0, 0);                                         \
+        const rwt_allocations before = rwt_allocated ();                \
                                                                         \
         code;                                                           \
                                                                         \
-        /* find memory leaks since the last checkpoint */               \
-        std::size_t nbytes;                                             \
-        const std::size_t nblocks = rwt_check_leaks (&nbytes, 0);       \
+        const rwt_allocations after = rwt_allocated ();                 \
+        const std::size_t nbytes = after.bytes - before.bytes;          \
+        const std::size_t nblocks = after.blocks - before.blocks;       \
                                                                         \
-        rw_assert (blks == nblocks && bytes == nbytes,                  \
+        rw_assert (blks == nblocks && expected_bytes == nbytes,         \
                    __FILE__, __LINE__,                                  \
                    "failed to detect a leak of %d bytes in "            \
                    "%d blocks: got %zu bytes in %zu blocks",            \
-                   bytes, blks, nbytes, nblocks);                       \
+                   expected_bytes, blks, nbytes, nblocks);              \
     } while (0)
 
 
@@ -369,19 +193,19 @@ void test_leaks ()
     {
         void *p = 0;
         LEAK (p = operator new (0), 0, 1);
-        PASS (operator delete (p));
+        operator delete (p);
     }
 
     {
         void *p = 0;
         LEAK (p = operator new (1), 1, 1);
-        PASS (operator delete (p));
+        operator delete (p);
     }
 
     {
         void *p = 0;
         LEAK (p = operator new (1234), 1234, 1);
-        PASS (operator delete (p));
+        operator delete (p);
     }
 
     {
@@ -389,14 +213,14 @@ void test_leaks ()
         void *p1 = 0;
         LEAK (p0 = operator new (32);
               p1 = operator new (64), 96, 2);
-        PASS (operator delete (p0));
-        PASS (operator delete (p1));
+        operator delete (p0);
+        operator delete (p1);
     }
 
     {
         void *p = 0;
         LEAK (p = operator new[] (12345), 12345, 1);
-        PASS (operator delete[] (p));
+        operator delete[] (p);
     }
 }
 
@@ -418,10 +242,10 @@ void test_stress ()
 
     for (std::size_t i = 0; i != N; ++i) {
         if (i % 2) {
-            PASS (ptrs [i] = operator new[](i));
+            ptrs [i] = operator new[](i);
         }
         else {
-            PASS (ptrs [i] = operator new (i));
+            ptrs [i] = operator new (i);
         }
     }
 
@@ -430,10 +254,10 @@ void test_stress ()
         const std::size_t j = (i * (i + 17)) % N;
 
         if (j % 2) {
-            PASS (operator delete[](ptrs [j]));
+            operator delete[](ptrs [j]);
         }
         else {
-            PASS (operator delete (ptrs [j]));
+            operator delete (ptrs [j]);
         }
 
         ptrs [j] = 0;
@@ -441,10 +265,10 @@ void test_stress ()
 
     for (std::size_t i = 0; i < N; ++i) {
         if (i % 2) {
-            PASS (operator delete[](ptrs [i]));
+            operator delete[](ptrs [i]);
         }
         else {
-            PASS (operator delete (ptrs [i]));
+            operator delete (ptrs [i]);
         }
     }
 
@@ -460,20 +284,11 @@ void test_stress ()
 
 static int rw_opt_no_new_delete;      // for --no-new-delete
 static int rw_opt_no_bad_alloc;       // for --no-bad_alloc
-static int rw_opt_no_mismatch;        // for --no-mismatch
-static int rw_opt_no_bad_delete;      // for --no-bad-delete
-static int rw_opt_no_double_delete;   // for --no-double-delete
-static int rw_opt_no_corruption;      // for --no-corruption
 static int rw_opt_no_leaks;           // for --no-leaks
 static int rw_opt_no_stress;          // for --no-stress
 
 int run_test (int, char**)
 {
-
-    // disable diagnostics issued by the replacement operator new
-    // and delete defined by the test driver in response to deliberate
-    // errors caused by this test
-    rw_enable (rw_error, false);
 
 #define TEST(name)                                            \
     if (rw_opt_no_ ## name)                                     \
@@ -482,10 +297,6 @@ int run_test (int, char**)
         test_ ## name ()
 
     TEST (bad_alloc);
-    TEST (mismatch);
-    TEST (double_delete);
-    TEST (bad_delete);
-    TEST (corruption);
     TEST (leaks);
     TEST (stress);
 
@@ -502,18 +313,10 @@ int main (int argc, char** argv)
                     run_test,
                     "|-no-new-delete# "
                     "|-no-bad_alloc# "
-                    "|-no-mismatch# "
-                    "|-no-bad-delete# "
-                    "|-no-double-delete# "
-                    "|-no-corruption# "
                     "|-no-leaks# "
                     "|-no-stress-test#",
                     &rw_opt_no_new_delete,
                     &rw_opt_no_bad_alloc,
-                    &rw_opt_no_mismatch,
-                    &rw_opt_no_bad_delete,
-                    &rw_opt_no_double_delete,
-                    &rw_opt_no_corruption,
                     &rw_opt_no_leaks,
                     &rw_opt_no_stress);
 }

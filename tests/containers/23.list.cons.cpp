@@ -431,9 +431,6 @@ void test_cons (T*, Allocator*, const ContRangeBase<
         // pointer to the returned reference
         List* ret_ptr = 0;
 
-        // start checking for memory leaks
-        rwt_check_leaks (0, 0);
-
         const bool is_class = ListIds::UserClass == func.elem_id_;
 
         const std::size_t x_count_save = UserClass::count_;
@@ -593,17 +590,6 @@ void test_cons (T*, Allocator*, const ContRangeBase<
         if (!caught)
             UserClass::copy_ctor_throw_count_ = std::size_t (-1);
 
-        /* const */ std::size_t nbytes;
-        const       std::size_t nblocks = rwt_check_leaks (&nbytes, 0);
-
-        // FIXME: verify the number of blocks the function call
-        // is expected to allocate and detect any memory leaks
-        const std::size_t expect_blocks = nblocks;
-
-        rw_assert (nblocks == expect_blocks, 0, tcase.line,
-                   "line %d. %{$FUNCALL} allocated %td bytes in %td blocks",
-                   __LINE__, nbytes, expect_blocks);
-
         if (is_class)
             rw_assert (x_count_save == UserClass::count_, 0, tcase.line,
                        "line %d. %{$FUNCALL} leaked %zu value(s) "
@@ -677,9 +663,6 @@ void test_op_set (T*, Allocator*,
         else {
             // exceptions disabled for this test case
         }
-
-        // start checking for memory leaks
-        rw_check_leaks (lst.get_allocator ());
 
         try {
             const bool is_class = ListIds::UserClass == func.elem_id_;
@@ -780,11 +763,6 @@ void test_op_set (T*, Allocator*,
                        "unexpectedly%{;} caught %s",
                        __LINE__, 0 != expected, expected, caught);
         }
-
-        // FIXME: verify the number of blocks the function call
-        // is expected to allocate and detect any memory leaks
-        rw_check_leaks (lst.get_allocator (), tcase.line,
-                        std::size_t (-1), std::size_t (-1));
 
         if (caught) {
             if (0 == tcase.bthrow) {

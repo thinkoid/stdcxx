@@ -39,11 +39,10 @@
 #  endif
 #endif   // Linux
 
-#include <fcntl.h>
 #include <sys/stat.h>
 
 #include <langinfo.h>   // for CODESET
-#include <unistd.h>     // for close(), open()
+#include <unistd.h>     // for close()
 
 #include <assert.h>   // for assert
 #include <errno.h>    // for errno
@@ -360,30 +359,4 @@ size_t rw_fwrite (const char *fname,
     fclose (fp);
 
     return nbytes;
-}
-
-
-/************************************************************************/
-
-// get the file descriptor that will be returned by the next call
-// to creat() or open() (used to detect file descriptor leaks)
-int
-rw_nextfd (int *count)
-{
-    if (count) {
-
-        *count = 0;
-
-        for (int i = 0; i != 256; ++i) {
-            if (-1 != fcntl (i, F_GETFD))
-                ++*count;
-        }
-
-    }
-
-    const int fd = open (DEV_NULL, O_RDONLY);
-
-    close (fd);
-
-    return fd;
 }

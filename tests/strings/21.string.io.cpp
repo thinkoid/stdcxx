@@ -1033,9 +1033,6 @@ void test_io (charT*, Traits*, Allocator*,
             strm.clear (state);
         }
 
-        // start checking for memory leaks
-        rw_check_leaks (str.get_allocator ());
-
         bool streambuf_threw = false;
 
         try {
@@ -1205,11 +1202,6 @@ void test_io (charT*, Traits*, Allocator*,
                        "unexpectedly%{;} caught %s",
                        __LINE__, 0 != expected, expected, caught);
         }
-
-        // FIXME: verify the number of blocks the function call
-        // is expected to allocate and detect any memory leaks
-        rw_check_leaks (str.get_allocator (), tcase.line,
-                        std::size_t (-1), std::size_t (-1));
 
         if (streambuf_threw && 0 == tcase.bthrow) {
             // call the function again until streambuf methods

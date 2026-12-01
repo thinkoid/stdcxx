@@ -714,9 +714,6 @@ void test_insert (charT*, Traits*, Allocator*, const RangeBase<
         // pointer to the returned reference
         const String* ret_ptr = 0;
 
-        // start checking for memory leaks
-        rw_check_leaks (str.get_allocator ());
-
         try {
             switch (func.which_) {
 
@@ -847,11 +844,6 @@ void test_insert (charT*, Traits*, Allocator*, const RangeBase<
                        "unexpectedly%{;} caught %s",
                        __LINE__, 0 != expected, expected, caught);
         }
-
-        // FIXME: verify the number of blocks the function call
-        // is expected to allocate and detect any memory leaks
-        rw_check_leaks (str.get_allocator (), tcase.line,
-                        std::size_t (-1), std::size_t (-1));
 
         if (caught) {
             // verify that an exception thrown during allocation

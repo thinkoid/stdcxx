@@ -480,9 +480,6 @@ void test_insert (T*, Allocator*,
         // pointer to the returned reference
         const List* ret_ptr = 0;
 
-        // start checking for memory leaks
-        rw_check_leaks (lst.get_allocator ());
-
         const bool is_class = ListIds::UserClass == func.elem_id_;
 
         const std::size_t x_count_save = UserClass::count_;
@@ -625,11 +622,6 @@ void test_insert (T*, Allocator*,
                        "unexpectedly%{;} caught %s",
                        __LINE__, 0 != expected, expected, caught);
         }
-
-        // FIXME: verify the number of blocks the function call
-        // is expected to allocate and detect any memory leaks
-        rw_check_leaks (lst.get_allocator (), tcase.line,
-                        std::size_t (-1), std::size_t (-1));
 
         if (caught) {
             // verify that an exception thrown during allocation

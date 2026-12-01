@@ -153,43 +153,28 @@ do_test (int         line,     // line number of the test case
 
 /***********************************************************************/
 
-// returns an invalid or misaligned address (when 1 < size)
-const void* bad_address (size_t size)
+static const void* misaligned_address (size_t size)
 {
-    const char *addr;
-
-    if (1 < size) {
-        static const char buf [] = "0123456789abcdef";
-
-        addr = buf;
-        while (0 == ((size_t)addr & (size - 1)))
-            ++addr;
-    }
-    else {
-
-        // the first page is usually unmapped
-        addr = (char*)32;
-
-    }
-
+    static const char buf [] = "0123456789abcdef";
+    const char *addr = buf;
+    if (0 == ((size_t)addr & (size - 1)))
+        ++addr;
     return addr;
 }
 
-// returns the expected string corresponding to an invalid
-// or misaligned address
-const char* format_bad_address (const void *ptr, bool valid)
+static const char* format_misaligned_address (const void *ptr)
 {
     static char buf [80];
 
 #if 4 == _RWSTD_PTR_SIZE
-    sprintf (buf, "(%s address %#010" _RWSTD_PRIz "x)",
-             valid ? "misaligned" : "invalid", (size_t)ptr);
+    sprintf (buf, "(misaligned address %#010" _RWSTD_PRIz "x)",
+             (size_t)ptr);
 #elif 8 == _RWSTD_PTR_SIZE
-    sprintf (buf, "(%s address %#018" _RWSTD_PRIz "x)",
-             valid ? "misaligned" : "invalid", (size_t)ptr);
+    sprintf (buf, "(misaligned address %#018" _RWSTD_PRIz "x)",
+             (size_t)ptr);
 #else
-    sprintf (buf, "(%s address %#0" _RWSTD_PRIz "x)",
-             valid ? "misaligned" : "invalid", (size_t)ptr);
+    sprintf (buf, "(misaligned address %#0" _RWSTD_PRIz "x)",
+             (size_t)ptr);
 #endif
 
     return buf;
@@ -411,19 +396,13 @@ test_string ()
 
     TEST ("%s", 0, 0, 0, "(null)");
 
-    const void* addr = bad_address (0);
-    TEST ("%s", addr, 0, 0, format_bad_address (addr, false));
-
     //////////////////////////////////////////////////////////////////
     printf ("%s\n", "\"%ls\": wide character string");
 
     TEST ("%ls", 0, 0, 0, "(null)");
 
-    addr = bad_address (0);
-    TEST ("%ls", addr, 0, 0, format_bad_address (addr, false));
-
-    addr = bad_address (sizeof (wchar_t));
-    TEST ("%ls", addr, 0, 0, format_bad_address (addr, true));
+    const void* addr = misaligned_address (sizeof (wchar_t));
+    TEST ("%ls", addr, 0, 0, format_misaligned_address (addr));
 
     volatile char narrow [] = "abc";
     volatile signed char schar [] = { 's', 0 };
@@ -506,11 +485,8 @@ test_string ()
     TEST ("%{#*ls}", 4, L"\0\0\0z", 0, "\"\\0\\0\\0z\"");
     TEST ("%{#*ls}", 5, L"\0\0\0z", 0, "\"\\0\\0\\0z\\0\"");
 
-    addr = bad_address (0);
-    TEST ("%{#ls}", addr, 0, 0, format_bad_address (addr, false));
-
-    addr = bad_address (sizeof (wchar_t));
-    TEST ("%{#ls}", addr,  0, 0, format_bad_address (addr, true));
+    addr = misaligned_address (sizeof (wchar_t));
+    TEST ("%{#ls}", addr,  0, 0, format_misaligned_address (addr));
 
 }
 
@@ -2548,11 +2524,8 @@ test_tm ()
 
     TEST ("%{t}",        0, 0, 0, "(null)");
 
-    const void* addr = bad_address (0);
-    TEST ("%{t}", addr, 0, 0, format_bad_address (addr, false));
-
-    addr = bad_address (sizeof (int));
-    TEST ("%{t}", addr, 0, 0, format_bad_address (addr, true));
+    const void* addr = misaligned_address (sizeof (int));
+    TEST ("%{t}", addr, 0, 0, format_misaligned_address (addr));
 
     // exercise human readable format
     TEST ("%{t}", TM (),                      0, 0, "Sun Jan  1 00:00:00 1900");

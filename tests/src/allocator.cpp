@@ -30,7 +30,6 @@
 
 #include <rw_allocator.h>
 #include <rw_new.h>         // for operator_new()
-#include <rw_driver.h>         // for rw_assert()
 #include <rw_exception.h>   // for rw_throw()
 
 #include <new>              // for bad_alloc, placement new
@@ -251,76 +250,4 @@ reset_call_counters ()
 func_name (MemFun mf)
 {
     return _rw_func_names [mf];
-}
-
-/**************************************************************************/
-
-static void
-_rw_check_leaks (int line, size_t expect_blocks, size_t expect_bytes)
-{
-    if (0 < line) {
-        // determine and report memory leaks since last checkpoint
-
-        /* const */ size_t nbytes;
-        const       size_t nblocks = rwt_check_leaks (&nbytes, 0);
-
-        if (_RWSTD_SIZE_MAX == expect_blocks)
-            expect_blocks = nblocks;
-
-        if (_RWSTD_SIZE_MAX == expect_bytes)
-            expect_bytes = nbytes;
-
-        rw_assert (nblocks == expect_blocks && nbytes == expect_bytes,
-                   0, line,
-                   "line %d. %{$FUNCALL} operator new allocated "
-                   "%zu bytes in %zu blocks, expected %zu bytes "
-                   "in %zu blocks",
-                   __LINE__, nbytes, nblocks,
-                   expect_bytes, expect_blocks);
-    }
-    else {
-        // establish a checkpoint for memory leaks
-        rwt_check_leaks (0, 0);
-    }
-}
-
-
-void
-rw_check_leaks (const SharedAlloc *palloc        /* =  0 */,
-                int                line          /* =  0 */, 
-                size_t             expect_blocks /* =  0 */,
-                size_t             expect_bytes  /* = -1 */)
-{
-    _rw_check_leaks (line, expect_blocks, expect_bytes);
-
-    if (0 == palloc)
-        return;
-
-    static size_t nbytes;
-    static size_t nblocks;
-
-    if (0 < line) {
-        // determine and report memory leaks since last checkpoint
-        const size_t leaked_bytes  = palloc->n_bytes_ - nbytes;
-        const size_t leaked_blocks = palloc->n_blocks_ - nblocks;
-
-        if (_RWSTD_SIZE_MAX == expect_blocks)   // don't care
-            expect_blocks = leaked_blocks;
-
-        if (_RWSTD_SIZE_MAX == expect_bytes)   // don't care
-            expect_bytes = nbytes;
-
-        rw_assert (   leaked_blocks == expect_blocks
-                   && leaked_bytes == expect_bytes, 0, line,
-                   "line %d. %{$FUNCALL} UserAlloc allocated "
-                   "%zu bytes in %zu blocks, expected %zu bytes "
-                   "in %zu blocks",
-                   __LINE__, leaked_bytes, leaked_blocks,
-                   expect_bytes, expect_blocks);
-    }
-    else {
-        // establish a checkpoint for memory leaks
-        nbytes  = palloc->n_bytes_;
-        nblocks = palloc->n_blocks_;
-    }
 }

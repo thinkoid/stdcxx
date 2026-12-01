@@ -311,9 +311,6 @@ void test_assign (T*, Allocator*,
             // exceptions disabled for this test case
         }
 
-        // start checking for memory leaks
-        rw_check_leaks (lst.get_allocator ());
-
         try {
             switch (func.which_) {
 
@@ -390,11 +387,6 @@ void test_assign (T*, Allocator*,
                        "unexpectedly%{;} caught %s",
                        __LINE__, 0 != expected, expected, caught);
         }
-
-        // FIXME: verify the number of blocks the function call
-        // is expected to allocate and detect any memory leaks
-        rw_check_leaks (lst.get_allocator (), tcase.line,
-                        std::size_t (-1), std::size_t (-1));
 
         if (caught) {
             if (0 == tcase.bthrow && caught == exceptions [1]) {

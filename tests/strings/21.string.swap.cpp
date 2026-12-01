@@ -181,10 +181,6 @@ void test_swap (charT*, Traits*,
 
         try {
 
-            // start checking for memory leaks
-            rw_check_leaks (s_str.get_allocator ());
-            rw_check_leaks (arg_str.get_allocator ());
-
             if (0 == tcase.str)
                 String ().swap (arg_str);
             else
@@ -266,14 +262,6 @@ void test_swap (charT*, Traits*,
                        "unexpectedly%{;} caught %s",
                        __LINE__, 0 != expected, expected, caught);
         }
-
-        // FIXME: verify the number of blocks the function call
-        // is expected to allocate and detect any memory leaks
-        rw_check_leaks (s_str.get_allocator (), tcase.line,
-                        std::size_t (-1), std::size_t (-1));
-
-        rw_check_leaks (arg_str.get_allocator (), tcase.line,
-                        std::size_t (-1), std::size_t (-1));
 
         if (caught) {
             // verify that an exception thrown during allocation

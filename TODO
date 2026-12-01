@@ -27,17 +27,31 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO Review test tools and retire those of limited use
+** TODO =SharedAlloc= does not account for live allocations in its pool limits
 
-The formatter uses =__rw_memattr= to recognize some invalid addresses
-in diagnostics. Its self-test exercises that behaviour.
+=SharedAlloc::allocate= and =deallocate= leave =n_blocks_= and
+=n_bytes_= at zero. Its allocation limit tests therefore miss blocks
+already held in the pool and count elements toward the block limit.
 
-Fix: survey the suite and its driver, starting with =__rw_memattr=.
-Trace each candidate to the library defects it helps catch or diagnose.
-Retire tools whose use does not justify their upkeep.
+Fix: account for each successful allocation and deallocation. Apply
+the block limit per allocation.
 
-Check: run the affected tests and account for any change in coverage
-or diagnostics.
+Check: allocate two blocks, release one, and check the pool counts.
+Verify that a refused allocation leaves both counts intact.
+
+** TODO =rw_putenv= retains strings after environment changes
+
+=0.printf= leaves 253 bytes in 25 allocations from =rw_putenv= under
+LeakSanitizer. The existing =moneypunct= analysis records the same
+allocation site under Valgrind. On systems where =putenv= keeps its
+argument, the string has to live while the environment refers to it.
+
+Fix: give the environment a copy where the platform supports it, or
+track which strings the driver owns and release them after replacement
+or removal.
+
+Check: the environment-expression cases of =0.printf= still pass,
+and LeakSanitizer no longer reports these allocations.
 
 ** TODO The suite against other libraries
 
@@ -68,12 +82,12 @@ to the variable =__pointer_chk_guard=; the slot now reads zero, and
 the runtimes still demangle with it. The same series gave aarch64 a
 rotate its runtime does not undo (78f1f0e39c). Reported upstream as
 LLVM issue 228263 (2026-10); GCC's libsanitizer takes the fix at its
-next merge from compiler-rt. The six programs of the spot-check note
+next merge from compiler-rt. The four programs of the spot-check note
 are the ones this stops.
 
 Fix: the sanitizer runtimes'. The tests need no change.
 
-Check: =0.alloc=, =0.new=, =0.inputiter=, =0.outputiter=,
+Check: =0.inputiter=, =0.outputiter=,
 =18.setjmp= and =18.csetjmp= exit 0 under a sanitizer runtime that
 reads the new guard.
 
@@ -645,8 +659,8 @@ failing, =src/typeinfo.cpp= defines no member of =type_info=,
 
 Without a feature macro glibc shows strict C++03 the ISO names only,
 and the POSIX and XSI characterizations fail on an undefined
-identifier: =DAYLIGHT=, =TIMEZONE=, =TM_GMTOFF=, =MADVISE=
-(=caddr_t=), =THREAD_SAFE_EXCEPTIONS= (=pthread_setconcurrency=),
+identifier: =DAYLIGHT=, =TIMEZONE=, =TM_GMTOFF=,
+=THREAD_SAFE_EXCEPTIONS= (=pthread_setconcurrency=),
 =VSNPRINTF_RETURN= (=vsnprintf=), =VA_COPY=, =LCONV_INT_FMAT=. The
 first build of 2026-10-06 did not see them because its command line
 pinned =_XOPEN_SOURCE=. The library does not ask for these names: it
@@ -1631,8 +1645,7 @@ build is a complete 15D with ~CXXOPTS=-fsanitize=thread~ and
 included, and =make runall= in its own =tests=. The harness's
 address-space limit does not stop the sanitizer: it re-executes the
 program without the limit and prints two warning lines, so every
-=NOUT= row reads =FORMAT=. Six programs cannot run: =0.alloc=,
-=0.new=, =0.inputiter=, =0.outputiter=, =18.setjmp= and =18.csetjmp=
+=NOUT= row reads =FORMAT=. Four programs cannot run: =0.inputiter=, =0.outputiter=, =18.setjmp= and =18.csetjmp=
 jump out of signal handlers or test =setjmp=; the sanitizer's
 =longjmp= interceptor finds no buffer for the jump, its check fails,
 and the program exits 66, the sanitizer's own =exitcode= default.
@@ -1641,7 +1654,7 @@ tests' (the =WAITING= entry on =longjmp= under the sanitizer).
 The address-space limit plays no part: the exit is the same without
 it. =0.inputiter= and =0.outputiter= die with an empty tail because
 they close =stderr= first, to silence the assertions they provoke,
-and every write of the report returns =EBADF=; the other four print
+and every write of the report returns =EBADF=; the other two print
 the check. Measured with =strace= on aarch64; x86-64 exits 66 too.
 Two cannot pass:
 =18.exception= and =20.temp.buffer= expect =bad_alloc= from a huge

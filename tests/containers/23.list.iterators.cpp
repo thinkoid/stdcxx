@@ -189,9 +189,6 @@ void test_iterators (T*, Allocator*,
     // the state of the object after an exception)
     const ListState lst_state (lst);
 
-    // start checking for memory leaks
-    rw_check_leaks (lst.get_allocator ());
-
     try {
 
         // methods result
@@ -381,11 +378,6 @@ void test_iterators (T*, Allocator*,
                    "line %d. %{$FUNCALL} unexpectedly caught %s",
                    __LINE__, exceptions [0]);
     }
-
-    // FIXME: verify the number of blocks the function call
-    // is expected to allocate and detect any memory leaks
-    rw_check_leaks (lst.get_allocator (), tcase.line,
-        std::size_t (-1), std::size_t (-1));
 
     // verify that state of the object didn't changed
     lst_state.assert_equal (ListState (lst),

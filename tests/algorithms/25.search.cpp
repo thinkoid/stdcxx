@@ -599,7 +599,7 @@ void test_search_n(const T* , Size* , PredTag pred_tag)
 {
     rw_info (0, 0, 0,
              "template <class %s, class %s, class %s%{?}, class %s%{;}> "
-             "std::search_n (%1$s, %1$s, %2$s, %s%{?}, %4$s%{;})",
+             "std::search_n (%1$s, %1$s, %2$s, %s%{?}, %5$s%{;})",
              "ForwardIterator", "Size", "T", 
              pred_tag.pred_inx, "BinaryPredicate", "const T&", 
              pred_tag.pred_inx);

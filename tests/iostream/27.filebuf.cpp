@@ -63,77 +63,50 @@ test_ctors (const char* tname)
 {
     typedef std::basic_filebuf<charT, std::char_traits<charT> > Filebuf;
 
-    int fdcount [2];
-    int next_fd [2];
-
-    //////////////////////////////////////////////////////////////////
     rw_info (0, __FILE__, __LINE__,
              "std::basic_filebuf<%s>::basic_filebuf()", tname);
 
-    next_fd [0] = rw_nextfd (fdcount + 0);
-
     {
         Filebuf fb;
-
-        // verify the postcondition in 27.8.1.2, p2
         rw_assert (!fb.is_open (), __FILE__, __LINE__,
-                   "basic_filebuf<%s>::basic_filebuf().is_open() == "
-                   "false, got true", tname);
-
-        // verify that no file descriptor has been allocated
-        next_fd [1] = rw_nextfd (fdcount + 1);
-
-        rw_assert (next_fd [0] == next_fd [1] && fdcount [0] == fdcount [1],
-                   __FILE__, __LINE__,
-                   "%d file descriptor leak(s) detected after construction",
-                   fdcount [1] - fdcount [0]);
+                   "basic_filebuf<%s>() is open", tname);
     }
 
-    // verify that no file descriptor has been closed
-    next_fd [1] = rw_nextfd (fdcount + 1);
-
-    //////////////////////////////////////////////////////////////////
-    rw_info (0, __FILE__, __LINE__,
-             "std::basic_filebuf<%s>::~basic_filebuf()", tname);
-
-    rw_assert (next_fd [0] == next_fd [1] && fdcount [0] == fdcount [1],
-               __FILE__, __LINE__,
-               "%d file descriptor leak(s) detected after destruction",
-               fdcount [1] - fdcount [0]);
-
-
+    // An empty FIFO reports EAGAIN while it has a writer and EOF
+    // as soon as the filebuf destructor closes the last writer.
     const char* const tmpfname = rw_tmpnam (0);
-    if (!tmpfname) {
+    if (!tmpfname)
         return;
+
+    if (!rw_assert (0 == unlink (tmpfname), __FILE__, __LINE__,
+                    "unlink (%#s) failed: %m", tmpfname))
+        return;
+
+    if (!rw_assert (0 == mkfifo (tmpfname, S_IRUSR | S_IWUSR),
+                    __FILE__, __LINE__, "mkfifo (%#s) failed: %m", tmpfname))
+        return;
+
+    const int reader = open (tmpfname, O_RDONLY | O_NONBLOCK);
+    if (rw_assert (0 <= reader, __FILE__, __LINE__,
+                   "open (%#s) failed: %m", tmpfname)) {
+        char byte;
+        {
+            Filebuf fb;
+            if (rw_assert (0 != fb.open (tmpfname, std::ios::out),
+                           __FILE__, __LINE__, "filebuf<%s>::open failed: %m",
+                           tname)) {
+                const ssize_t n = read (reader, &byte, 1);
+                rw_assert (-1 == n && EAGAIN == errno, __FILE__, __LINE__,
+                           "filebuf<%s> open: read returned %td (%m)", tname, n);
+            }
+        }
+
+        const ssize_t n = read (reader, &byte, 1);
+        rw_assert (0 == n, __FILE__, __LINE__,
+                   "after ~filebuf<%s>(): expected EOF, read returned %td (%m)",
+                   tname, n);
+        close (reader);
     }
-
-    {
-        Filebuf fb;
-
-        next_fd [0] = rw_nextfd (fdcount + 0);
-
-        Filebuf *tmp = fb.open (tmpfname, std::ios::out);
-
-        // verify that open() succeeds and allocates a file descriptor
-        rw_assert (0 != tmp, __FILE__, __LINE__,
-                   "basic_filebuf<%s>::open(\"%s\", std::ios_base::out) "
-                   "failed", tname, tmpfname);
-
-        next_fd [1] = rw_nextfd (fdcount + 1);
-
-        rw_assert (next_fd [0] != next_fd [1]
-                   && fdcount [0] + 1 == fdcount [1], __FILE__, __LINE__,
-                   "%d file descriptor mismatch detected after open()",
-                   fdcount [1] - fdcount [0]);
-    }
-
-    // verify that dtor closes the file descriptor
-    next_fd [1] = rw_nextfd (fdcount + 1);
-
-    rw_assert (next_fd [0] == next_fd [1] && fdcount [0] == fdcount [1],
-               __FILE__, __LINE__,
-               "%d file descriptor leak(s) detected after destruction",
-               fdcount [1] - fdcount [0]);
 
     REMOVE_FILE (tmpfname);
 }
@@ -613,7 +586,7 @@ test_open (const char* tname)
 
     //////////////////////////////////////////////////////////////////
     // exercise open ((const char*)0, ...): the null pointer names no
-    // file; open() fails, allocates no file descriptor and leaves
+    // file; open() fails and leaves
     // the object closed
 
     const std::ios::openmode nullmodes[] = {
@@ -628,11 +601,6 @@ test_open (const char* tname)
             BEGIN_MODE (nullmodes [ninx] | iomodes [minx],
                         ", file name = 0");
 
-            int fdcount [2];
-            int next_fd [2];
-
-            next_fd [0] = rw_nextfd (fdcount + 0);
-
             Filebuf fb;
             const Filebuf* const pfb = fb.open ((const char*)0, mode);
 
@@ -640,15 +608,6 @@ test_open (const char* tname)
                        "basic_filebuf<%s>::open ((const char*)0, %{Io}) "
                        "== 0 and is_open () == false, got %p and %b",
                        tname, mode, pfb, fb.is_open ());
-
-            next_fd [1] = rw_nextfd (fdcount + 1);
-
-            rw_assert (   next_fd [0] == next_fd [1]
-                       && fdcount [0] == fdcount [1],
-                       __FILE__, __LINE__,
-                       "%d file descriptor(s) allocated by "
-                       "basic_filebuf<%s>::open ((const char*)0, %{Io})",
-                       fdcount [1] - fdcount [0], tname, mode);
         }
     }
 

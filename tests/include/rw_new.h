@@ -106,27 +106,13 @@ struct rwt_free_store
 rwt_free_store*
 rwt_get_free_store (rwt_free_store*);
 
-// computes the difference between two states of the free store
-// returns 0 when no difference exists, otherwise a pointer to
-// a rwt_free_store structure describing the differences
-// when both arguments are 0, returns  the difference between
-// the last checkpoint and the current states of the free store,
-// and establishes a new checkpoint
-// when the first argument is 0, returns  the difference between
-// the last checkpoint and the current states of the free store
-// when the second argument is 0, returns the difference between
-// the state specified by the first argument and the current state
-// of the free store
-rwt_free_store*
-rwt_checkpoint (const rwt_free_store*, const rwt_free_store*);
+// Live storage allocated by the scalar and array forms of operator new.
+struct rwt_allocations {
+    _RWSTD_SIZE_T blocks;
+    _RWSTD_SIZE_T bytes;
+};
 
-// returns the number of blocks allocated and not freed since
-// the checkpoint specified by the second argument
-// when the second argument is 0, returns the number of blocks
-// allocated and not freed since the last established checkpoint
-// and establishes a new checkpoint
-_RWSTD_SIZE_T
-rwt_check_leaks (_RWSTD_SIZE_T*, const rwt_free_store*);
+rwt_allocations rwt_allocated ();
 
 
 // define replacement operator new and delete to keep track

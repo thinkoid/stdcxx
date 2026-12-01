@@ -34,7 +34,7 @@
 #include <cwchar>     // for mbstate_t
 
 #include <rw_locale.h>
-#include <rw_new.h>       // for rwt_check_leaks ()
+#include <rw_new.h>       // for rwt_allocated()
 #include <rw_thread.h>
 #include <rw_driver.h>
 
@@ -192,7 +192,7 @@ run_test (int, char**)
 
     for (int i = 0; 0 == result && i != opt_nrounds; ++i) {
 
-        rwt_check_leaks (0, 0);
+        const rwt_allocations before = rwt_allocated ();
 
         {
             // each round a new locale, whose constructor builds every
@@ -216,8 +216,9 @@ run_test (int, char**)
 
         // the facets die with the only locale that holds them:
         // nothing the round allocated outlives it
-        std::size_t nbytes;
-        const std::size_t nblocks = rwt_check_leaks (&nbytes, 0);
+        const rwt_allocations after = rwt_allocated ();
+        const std::size_t nbytes = after.bytes - before.bytes;
+        const std::size_t nblocks = after.blocks - before.blocks;
 
         if (!rw_assert (0 == nblocks, 0, __LINE__,
                         "std::use_facet<%s>(std::locale (%#s)) from "

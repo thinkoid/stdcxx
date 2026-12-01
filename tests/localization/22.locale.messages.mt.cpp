@@ -33,7 +33,7 @@
 #include <cstring>    // for strlen()
 
 #include <rw_locale.h>   // for rw_create_catalog(), rw_locales()
-#include <rw_new.h>      // for rwt_check_leaks()
+#include <rw_new.h>      // for rwt_allocated()
 #include <rw_process.h>  // for rw_system()
 #include <rw_file.h>     // for SHELL_RM_F
 #include <rw_thread.h>   // for rw_thread_gate(), rw_thread_pool()
@@ -225,7 +225,7 @@ run_test (int, char**)
 
         race_wide = 0 != i % 2;
 
-        rwt_check_leaks (0, 0);
+        const rwt_allocations before = rwt_allocated ();
 
         {
             // each round a new locale; the slots are filled from this
@@ -295,8 +295,9 @@ run_test (int, char**)
 
         // every catalog opened was closed, and the facets die with
         // the only locale that holds them
-        std::size_t nbytes;
-        const std::size_t nblocks = rwt_check_leaks (&nbytes, 0);
+        const rwt_allocations after = rwt_allocated ();
+        const std::size_t nbytes = after.bytes - before.bytes;
+        const std::size_t nblocks = after.blocks - before.blocks;
 
         if (!rw_assert (0 == nblocks, 0, __LINE__,
                         "std::messages<%s> in std::locale (%#s) from "

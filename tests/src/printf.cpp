@@ -42,7 +42,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>     // for struct tm
-#include <unistd.h>   // for sysconf()
 
 #ifndef _RWSTD_NO_WCHAR_H
 #  include <wchar.h>
@@ -63,13 +62,6 @@
 #  define WEOF -1
 #endif   // WEOF
 
-
-namespace __rw {
-
-_RWSTD_EXPORT _RWSTD_SSIZE_T
- __rw_memattr (const void*, size_t, int);
-
-}
 
 /********************************************************************/
 
@@ -119,9 +111,9 @@ _rw_fmtfloating (const FmtSpec&, Buffer&, const void*);
 _RWSTD_INTERNAL int
 _rw_fmtptr (const FmtSpec&, Buffer&, const void*);
 
-// format an invalid address
+// format a null or misaligned address
 _RWSTD_INTERNAL int
-_rw_fmtbadaddr (const FmtSpec&, Buffer&, const void*, size_t = 0);
+_rw_fmtbadaddr (const FmtSpec&, Buffer&, const void*);
 
 static int
 _rw_fmtfunptr (const FmtSpec&, Buffer&, funptr_t);
@@ -440,11 +432,6 @@ _rw_bufcat (Buffer &buf, const char *str, size_t len)
 
     if (bufree < len || !*buf.pbuf) {
 
-        // for guard block
-        static const char guard[] = "\xde\xad\xbe\xef";
-
-        const size_t guardsize = sizeof guard - 1;
-
         size_t newbufsize = *buf.pbufsize * 2;
         if (newbufsize < 16)
             newbufsize = 16;
@@ -464,23 +451,14 @@ _rw_bufcat (Buffer &buf, const char *str, size_t len)
             return 0;
         }
 
-        char* const newbuf = (char*)malloc (newbufsize + guardsize);
+        char* const newbuf = (char*)malloc (newbufsize);
 
         // return 0 on failure to allocate, let caller deal with it
         if (0 == newbuf)
             return 0;
 
-        memcpy (newbuf, *buf.pbuf, buflen);
-
-        // append a guard block to the end of the buffer
-        memcpy (newbuf + newbufsize, guard, guardsize);
-
         if (*buf.pbuf) {
-            // verify that we didn't write past the end of the buffer and
-            // that the user didn't pass a local or static buffer without
-            // a maxsize format specifier.
-            RW_ASSERT (0 == memcmp (*buf.pbuf + *buf.pbufsize,
-                                    guard, guardsize));
+            memcpy (newbuf, *buf.pbuf, buflen);
             free (*buf.pbuf);
         }
 
@@ -703,8 +681,8 @@ _rw_pvasnprintf (Buffer &buf, const char *fmt, VarArgs *pva)
     size_t spec_bufsize = sizeof specbuf / sizeof *specbuf;
     size_t paramno = 0;
 
-    if (0 == fmt || 0 > __rw::__rw_memattr (fmt, _RWSTD_SIZE_MAX, -1))
-        return _rw_fmtbadaddr (pspec [0], buf, fmt);
+    if (0 == fmt)
+        return _rw_bufcat (buf, "(null)", 6) ? 6 : -1;
 
     for (const char *fc = fmt; *fc; ) {
 
@@ -1551,20 +1529,14 @@ _rw_fmtptr (const FmtSpec &spec, Buffer &buf, const void *val)
 
 _RWSTD_INTERNAL int
 _rw_fmtbadaddr (const FmtSpec &spec, Buffer &buf,
-                const void *addr, size_t objsize /* = 0 */)
+                const void *addr)
 {
     if (0 == addr)
         return _rw_bufcat (buf, "(null)", 6) ? 6 : -1;
 
     const size_t off = buf.endoff;
 
-    const size_t num_addr = (size_t)addr;
-
-    if (objsize && (num_addr & (objsize - 1))) {
-        if (0 == _rw_bufcat (buf, "(misaligned address ", 20))
-            return -1;
-    }
-    else if (0 == _rw_bufcat (buf,    "(invalid address ", 17))
+    if (0 == _rw_bufcat (buf, "(misaligned address ", 20))
         return -1;
 
     FmtSpec newspec (spec);
@@ -1608,9 +1580,8 @@ _rw_fmtmemptr (const FmtSpec &spec, Buffer &buf, memptr_t val)
 static int
 _rw_fmttm (const FmtSpec &spec, Buffer &buf, const tm *tmb)
 {
-    if (   0 == tmb || 0 > __rw::__rw_memattr (tmb, sizeof *tmb, -1)
-        || (size_t)tmb & (sizeof (int) - 1)) {
-        return _rw_fmtbadaddr (spec, buf, tmb, sizeof (int));
+    if (0 == tmb || (size_t)tmb & (sizeof (int) - 1)) {
+        return _rw_fmtbadaddr (spec, buf, tmb);
     }
 
     static const char* const months[] = {
@@ -1821,15 +1792,12 @@ enum {
 };
 
 // A string passed through the ellipsis may point into a volatile array.
-// Probe the mapping with a byte count so __rw_memattr doesn't read the
-// characters itself. Look for the terminator through a qualified pointer.
+// Look for its terminator through a qualified pointer.
 template <class T>
 static bool
 _rw_checkarray (const T *array, size_t &len, int prec = -1)
 {
-    const size_t nbytes = _RWSTD_SIZE_MAX == len ? sizeof (T) : len * sizeof (T);
-    if (0 == array || (size_t (array) & (sizeof (T) - 1))
-        || 0 > __rw::__rw_memattr (array, nbytes, -1))
+    if (0 == array || (size_t (array) & (sizeof (T) - 1)))
         return false;
 
     const size_t limit = prec < 0 ? _RWSTD_SIZE_MAX : size_t (prec);
@@ -1839,18 +1807,11 @@ _rw_checkarray (const T *array, size_t &len, int prec = -1)
         return true;
     }
 
-    static const size_t pagemask = size_t (sysconf (_SC_PAGESIZE)) - 1;
     const volatile T *src = array;
+    len = 0;
+    while (len != limit && src [len])
+        ++len;
 
-    for (len = 0; len != limit; ++len) {
-        const T *p = array + len;
-        if (len && 0 == (size_t (p) & pagemask)
-            && 0 > __rw::__rw_memattr (p, sizeof (T), -1))
-            return false;
-
-        if (0 == src [len])
-            break;
-    }
     return true;
 }
 
@@ -1864,7 +1825,7 @@ int _rw_fmtarray (const FmtSpec &spec,
     RW_ASSERT (0 != buf.pbuf);
 
     if (!_rw_checkarray (array, nelems))
-        return _rw_fmtbadaddr (spec, buf, array, sizeof *array);
+        return _rw_fmtbadaddr (spec, buf, array);
 
     // separator string to insert between numerical elements
     const char* const sep = flags & (A_CHAR | A_WCHAR) ?
@@ -2182,7 +2143,7 @@ _rw_fmtstrarray (FmtSpec *pspec, size_t paramno, Buffer &buf,
 
     int len = 0;
 
-    if (0 == argv || 0 > __rw::__rw_memattr (argv, sizeof *argv, -1))
+    if (0 == argv)
         return _rw_fmtbadaddr (spec, buf, argv);
 
     size_t argc = spec.prec;
@@ -2356,7 +2317,7 @@ _rw_fmtwstr (const FmtSpec &spec, Buffer &buf,
     }
 
     if (!_rw_checkarray (wstr, len, spec.prec))
-        return _rw_fmtbadaddr (spec, buf, wstr, sizeof *wstr);
+        return _rw_fmtbadaddr (spec, buf, wstr);
 
     // the number of generated characters depends on three variables:
     // --  the optional field width,
@@ -2536,17 +2497,15 @@ _rw_vasnprintf_ext (FmtSpec    *pspec,
     case 'B':   // %{B}
         // std::bitset
         spec.param.ptr_ = PARAM (ptr_, pva);
-        if (   0 == spec.param.ptr_
-            || 0 > __rw::__rw_memattr (spec.param.ptr_, spec.prec, -1))
-            len = _rw_fmtbadaddr (spec, buf, spec.param.ptr_, sizeof (long));
+        if (0 == spec.param.ptr_)
+            len = _rw_fmtbadaddr (spec, buf, spec.param.ptr_);
         else
             len = _rw_fmtbits (spec, buf, spec.param.ptr_, sizeof (long));
         break;
 
     case 'b':   // %{b}
         spec.param.ptr_ = PARAM (ptr_, pva);
-        if (   0 == spec.param.ptr_
-            || 0 > __rw::__rw_memattr (spec.param.ptr_, spec.prec, -1))
+        if (0 == spec.param.ptr_)
             len = _rw_fmtbadaddr (spec, buf, spec.param.ptr_);
         else
             len = _rw_fmtbits (spec, buf, spec.param.ptr_, 1);
@@ -2793,9 +2752,8 @@ _rw_vasnprintf_ext (FmtSpec    *pspec,
 
             const std::wstring* const pstr = (std::wstring*)spec.param.ptr_;
 
-            if (   0 == pstr || 0 > __rw::__rw_memattr (pstr, sizeof *pstr, -1)
-                || (size_t)pstr & (sizeof (pstr) - 1)) {
-                len = _rw_fmtbadaddr (spec, buf, pstr, sizeof pstr);
+            if (0 == pstr || (size_t)pstr & (sizeof (pstr) - 1)) {
+                len = _rw_fmtbadaddr (spec, buf, pstr);
             }
             else {
 
@@ -2810,9 +2768,8 @@ _rw_vasnprintf_ext (FmtSpec    *pspec,
 
             const std::string* const pstr = (std::string*)spec.param.ptr_;
 
-            if (   0 == pstr || 0 > __rw::__rw_memattr (pstr, sizeof *pstr, -1)
-                || (size_t)pstr & (sizeof (pstr) - 1)) {
-                len = _rw_fmtbadaddr (spec, buf, pstr, sizeof pstr);
+            if (0 == pstr || (size_t)pstr & (sizeof (pstr) - 1)) {
+                len = _rw_fmtbadaddr (spec, buf, pstr);
             }
             else {
                 const char* const str = pstr->data ();

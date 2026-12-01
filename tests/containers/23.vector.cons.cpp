@@ -672,8 +672,7 @@ void test_ctor_exceptions (CtorKind kind, const char *fcall,
                 const std::size_t copies      = UserClass::n_total_copy_ctor_;
                 const std::size_t allocations = pst->new_calls_ [0];
 
-                // establish a checkpoint for memory leaks
-                rwt_check_leaks (0, 0);
+                const rwt_allocations before = rwt_allocated ();
 
                 if (NewThrows == source)
                     *pst->throw_at_calls_ [0] = allocations + ordinal;
@@ -703,8 +702,9 @@ void test_ctor_exceptions (CtorKind kind, const char *fcall,
                            "after %zu calls",
                            fcall, n, source, ordinal, caught, calls);
 
-                std::size_t nbytes = 0;
-                const std::size_t nblocks = rwt_check_leaks (&nbytes, 0);
+                const rwt_allocations after = rwt_allocated ();
+                const std::size_t nbytes = after.bytes - before.bytes;
+                const std::size_t nblocks = after.blocks - before.blocks;
 
                 rw_assert (UserClass::count_ == live, 0, __LINE__,
                            "vector<UserClass>::%s: %zu elements, failure "
@@ -756,14 +756,13 @@ run_test (int /* argc */, char** /* argv */)
 
 #define TEST(what, T)                                                     \
     do {                                                                  \
-        /* establish a checkpoint for memory leaks */                     \
-        rwt_check_leaks (0, 0);                                           \
+        const rwt_allocations before = rwt_allocated ();                  \
         test_ ##what ((VECTOR (T)*)0, (T*)0, std::allocator<T>());        \
-        /* verify that no memory leaked */                                \
-        std::size_t nbytes;                                               \
-        const std::size_t nblocks = rwt_check_leaks (&nbytes, 0);         \
+        const rwt_allocations after = rwt_allocated ();                   \
+        const std::size_t nbytes = after.bytes - before.bytes;            \
+        const std::size_t nblocks = after.blocks - before.blocks;         \
         rw_assert (!nblocks && !nbytes, 0, __LINE__,                      \
-                   #what " test leaked %lu bytes in %lu blocks",          \
+                   #what " test leaked %zu bytes in %zu blocks",          \
                    nbytes, nblocks);                                      \
     } while (0)
 

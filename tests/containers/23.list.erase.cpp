@@ -295,9 +295,6 @@ void test_erase (T*, Allocator*,
     const char* expected = 0;
     const char* caught = 0;
 
-    // start checking for memory leaks
-    rwt_check_leaks (0, 0);
-
     ListIter res_iter;
 
     const bool is_class = ListIds::UserClass == func.elem_id_;
@@ -441,10 +438,6 @@ void test_erase (T*, Allocator*,
                    __LINE__, 0 != expected, expected, caught);
     }
 
-    // FIXME: verify the number of blocks the function call
-    // is expected to allocate and detect any memory leaks
-    rw_check_leaks (lst.get_allocator (), tcase.line,
-        std::size_t (-1), std::size_t (-1));
 }
 
 /**************************************************************************/

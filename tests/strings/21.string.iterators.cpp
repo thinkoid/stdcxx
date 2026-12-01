@@ -263,9 +263,6 @@ void test_iterators (charT*, Traits*, Allocator*,
         pal->throw_at_calls_ [pal->m_allocate] =
             pal->throw_at_calls_ [pal->m_allocate] + throw_count + 1;
 
-        // start checking for memory leaks
-        rw_check_leaks (str.get_allocator ());
-
         // for data () and c_str ()
         const charT* ret_ptr = 0;
 
@@ -488,11 +485,6 @@ void test_iterators (charT*, Traits*, Allocator*,
                 "unexpectedly%{;} caught %s",
                 __LINE__, 0 != expected, expected, caught);
         }
-
-        // FIXME: verify the number of blocks the function call
-        // is expected to allocate and detect any memory leaks
-        rw_check_leaks (str.get_allocator (), tcase.line,
-            std::size_t (-1), std::size_t (-1));
 
         if (caught) {
             // verify that an exception thrown during allocation

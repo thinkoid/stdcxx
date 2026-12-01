@@ -93,8 +93,4 @@ rw_fwrite (const char*,
            _RWSTD_SIZE_T = ~0  /* size in bytes */,
            const char*   = "w" /* stdio open mode */ );
 
-
-int
-rw_nextfd (int*);
-
 #endif   // RW_FILE_H_INCLUDED

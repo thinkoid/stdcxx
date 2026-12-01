@@ -52,7 +52,7 @@
 #include <rw_cmdopt.h>      // for rw_enabled
 #include <rw_driver.h>      // for rw_test
 #include <rw_locale.h>      // for rw_locales
-#include <rw_new.h>         // for rwt_check_leaks
+#include <rw_new.h>         // for rwt_allocated()
 #include <rw_valcmp.h>      // for rw_equal
 
 /**************************************************************************/
@@ -2350,7 +2350,7 @@ void leak_test (charT, const char *cname)
 
     const char *caught = "nothing";
 
-    rwt_check_leaks (0, 0);
+    const rwt_allocations before = rwt_allocated ();
 
     try {
         np.put (ThrowIter<charT> (10), ios, charT (' '), 1.0);
@@ -2362,8 +2362,9 @@ void leak_test (charT, const char *cname)
         caught = "another exception";
     }
 
-    _RWSTD_SIZE_T nbytes = 0;
-    const _RWSTD_SIZE_T nblocks = rwt_check_leaks (&nbytes, 0);
+    const rwt_allocations after = rwt_allocated ();
+    const std::size_t nbytes = after.bytes - before.bytes;
+    const std::size_t nblocks = after.blocks - before.blocks;
 
     rw_assert (0 == std::strcmp (caught, "runtime_error"), 0, __LINE__,
                "num_put<%s, ThrowIter<%s> >::put (..., double) "

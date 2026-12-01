@@ -40,7 +40,7 @@
 
 #include <rw_char.h>     // for rw_expand()
 #include <rw_driver.h>   // for rw_test()
-#include <rw_file.h>     // for rw_nextfd()
+#include <rw_file.h>     // for pcs_write()
 #include <rw_locale.h>   // for rw_locale_query()
 #include <rw_printf.h>   // for rw_snprintf()
 
@@ -2556,10 +2556,6 @@ run_test (int, char**)
     // SunOS 5.7 bug in putenv() (PR ##30017)
     locale_root = rw_set_locale_root ();
 
-    // store the next available file descriptor
-    // in order to detect file descriptor leaks
-    const int fd0 = rw_nextfd (0);
-
     test_posix (char (), "char");
 
     const char *locname;
@@ -2631,11 +2627,6 @@ run_test (int, char**)
     // reset the gloab locale to free up resources (such as file
     // descriptors used by time_get_byname to map locale databases)
     std::locale::global (std::locale ("C"));
-
-    const int fd1 = rw_nextfd (0);
-
-    rw_assert (0 == fd1 - fd0, 0, __LINE__,
-               "%d file descriptor leaks detected", fd1 - fd0);
 
     rw_assert (0 != nnamed, 0, __LINE__,
                "time_get not exercised in named locales");

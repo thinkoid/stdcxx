@@ -32,7 +32,7 @@
 #include <cstring>    // for strcmp(), strlen()
 
 #include <rw_locale.h>   // for rw_locales()
-#include <rw_new.h>      // for rwt_check_leaks()
+#include <rw_new.h>      // for rwt_allocated()
 #include <rw_thread.h>   // for rw_thread_gate(), rw_thread_pool()
 #include <rw_driver.h>   // for rw_test()
 
@@ -196,7 +196,7 @@ run_test (int, char**)
             record.wfalsename     = wp.falsename ();
         }
 
-        rwt_check_leaks (0, 0);
+        const rwt_allocations before = rwt_allocated ();
 
         {
             // each round a new locale, whose facets have no data yet;
@@ -252,8 +252,9 @@ run_test (int, char**)
 
         // the facets and their data die with the only locale that
         // holds them: no thread built data that was then overwritten
-        std::size_t nbytes;
-        const std::size_t nblocks = rwt_check_leaks (&nbytes, 0);
+        const rwt_allocations after = rwt_allocated ();
+        const std::size_t nbytes = after.bytes - before.bytes;
+        const std::size_t nblocks = after.blocks - before.blocks;
 
         if (!rw_assert (0 == nblocks, 0, __LINE__,
                         "std::numpunct<%s> in std::locale (%#s) from "

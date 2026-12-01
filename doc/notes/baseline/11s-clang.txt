@@ -1,5 +1,4 @@
 NAME                                     STATUS WARN ASSERTS FAILED PERCNT
-0.alloc                                       0    0      58      0   100%
 0.braceexp                                 NOUT    0                      
 0.char                                        0    8     487      0   100%
 0.cmdopts                                FORMAT    0                      
@@ -47,15 +46,15 @@ NAME                                     STATUS WARN ASSERTS FAILED PERCNT
 21.cwchar                                     0    0     122      0   100%
 21.cwctype                                    0    0     294      0   100%
 21.string.access                              0    0     980      0   100%
-21.string.append                              0    0   78471      0   100%
+21.string.append                              0    0   51366      0   100%
 21.string.append.stdcxx-1060               NOUT    0                      
 21.string.append.stdcxx-438                NOUT    0                      
-21.string.assign                              0    0   69736      0   100%
+21.string.assign                              0    0   46036      0   100%
 21.string.assign.stdcxx-629                NOUT    0                      
-21.string.capacity                            0    0   55550      0   100%
+21.string.capacity                            0    0   51680      0   100%
 21.string.compare                             0    0    4448      0   100%
 21.string.cons.mt                             0    0      16      0   100%
-21.string.cons                                0    0   37603      0   100%
+21.string.cons                                0    0   29488      0   100%
 21.string.copy                                0    0    1820      0   100%
 21.string.erase                               0    0    5550      0   100%
 21.string.exceptions                          0    0      39      0   100%
@@ -65,17 +64,17 @@ NAME                                     STATUS WARN ASSERTS FAILED PERCNT
 21.string.find.last.of                        0    0    7060      0   100%
 21.string.find                                0    0    7220      0   100%
 21.string.find.stdcxx-1035                 NOUT    0                      
-21.string.insert                              0    0   92579      0   100%
+21.string.insert                              0    0   60824      0   100%
 21.string.insert.stdcxx-632                NOUT    0                      
-21.string.io                                  0    0  146395      0   100%
+21.string.io                                  0    0  110500      0   100%
 21.string.io.stdcxx-206                    NOUT    0                      
 21.string.io.stdcxx-250                    NOUT    0                      
-21.string.iterators                           0    0    5725      0   100%
-21.string.op.plus.equal                       0    0    6687      0   100%
-21.string.op.plus                             0    0   13190      0   100%
+21.string.iterators                           0    0    3880      0   100%
+21.string.op.plus.equal                       0    0    4722      0   100%
+21.string.op.plus                             0    0    8270      0   100%
 21.string.operators                           0    0   15852      0   100%
 21.string.push_back.mt                        0    0       2      0   100%
-21.string.replace                             0    0  187410      0   100%
+21.string.replace                             0    0  125070      0   100%
 21.string.replace.stdcxx-1063              NOUT    0                      
 21.string.replace.stdcxx-170               NOUT    0                      
 21.string.replace.stdcxx-175               NOUT    0                      
@@ -85,7 +84,7 @@ NAME                                     STATUS WARN ASSERTS FAILED PERCNT
 21.string.stdcxx-231                       NOUT    0                      
 21.string.stdcxx-466                       NOUT    0                      
 21.string.substr                              0    0    1660      0   100%
-21.string.swap                                0    0    4134      0   100%
+21.string.swap                                0    0    2334      0   100%
 22.locale.category                            0    0      28      0   100%
 22.locale.codecvt.do_out                      0    0    1494      0   100%
 22.locale.codecvt.iso2022                     0    0    1500      0   100%
@@ -109,7 +108,7 @@ NAME                                     STATUS WARN ASSERTS FAILED PERCNT
 22.locale.globals                             0    0   78327      0   100%
 22.locale.id.mt                               0    0     999      0   100%
 22.locale.messages.mt                         0    0     600      0   100%
-22.locale.messages                            0    0     366      0   100%
+22.locale.messages                            0    0     362      0   100%
 22.locale.messages.stdcxx-542                 0    0       0      0   100%
 22.locale.money.get                           0    0    4160      0   100%
 22.locale.money.get.stdcxx-62              NOUT    0                      
@@ -125,7 +124,7 @@ NAME                                     STATUS WARN ASSERTS FAILED PERCNT
 22.locale.statics.mt                          0    0     200      0   100%
 22.locale.stdcxx-554                       NOUT    0                      
 22.locale.synopsis                            0    0      39      0   100%
-22.locale.time.get                            0    6    3352      0   100%
+22.locale.time.get                            0    6    3351      0   100%
 22.locale.time.put.libc.mt                    0    0     200      0   100%
 22.locale.time.put                            0    0    2450      0   100%
 22.locale.use_facet.mt                        0    0     200      0   100%
@@ -140,16 +139,16 @@ NAME                                     STATUS WARN ASSERTS FAILED PERCNT
 23.deque.special                              0    0   61465      0   100%
 23.deque.special.stdcxx-127                NOUT    0                      
 23.deque.storage                              0    0 1311766      0   100%
-23.list.assign                                0    0   50000      0   100%
-23.list.capacity                              0    0    7742      0   100%
-23.list.cons                                  0    0   12434      0   100%
+23.list.assign                                0    0   20768      0   100%
+23.list.capacity                              0    0    4406      0   100%
+23.list.cons                                  0    0    8290      0   100%
 23.list.cons.stdcxx-268                    NOUT    0                      
-23.list.erase                                 0    0    2152      0   100%
-23.list.insert                                0    0   61308      0   100%
+23.list.erase                                 0    0    1570      0   100%
+23.list.insert                                0    0   36084      0   100%
 23.list.insert.stdcxx-331                  NOUT    0                      
-23.list.iterators                             0    0    2042      0   100%
+23.list.iterators                             0    0    1352      0   100%
 23.list.ops                                   0    0    5252      0   100%
-23.list.special                               0    0    1327      0   100%
+23.list.special                               0    0     607      0   100%
 23.list.special.stdcxx-334                 NOUT    0                      
 23.list.splice                                0    0      43      0   100%
 23.map                                        0    0    4546      0   100%
@@ -244,7 +243,7 @@ NAME                                     STATUS WARN ASSERTS FAILED PERCNT
 27.filebuf.close.stdcxx-969                NOUT    0                      
 27.filebuf.codecvt                            0    0  205590      0   100%
 27.filebuf.members.stdcxx-308              NOUT    0                      
-27.filebuf                                    0    0     182      0   100%
+27.filebuf                                    0    0     178      0   100%
 27.filebuf.sgetn.stdcxx-161                NOUT    0                      
 27.filebuf.virtuals.stdcxx-522             NOUT    0                      
 27.forward                                    0    0      42      0   100%
@@ -278,11 +277,11 @@ atomic_add                                    0    0       0      0   100%
 atomic_xchg                                   0    0       0      0   100%
 once                                          0    0     600      0   100%
 PROGRAM SUMMARY:
-  Programs:                   278
+  Programs:                   277
   Non-zero exit status:         0
   Signalled:                    0
   Compiler warnings:            0
   Linker warnings:              0
   Runtime warnings:            31
-  Assertions:            12609627
+  Assertions:            12342322
   Failed assertions:            0

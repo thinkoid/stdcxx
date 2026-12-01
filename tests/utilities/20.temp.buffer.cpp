@@ -78,8 +78,7 @@ void test_success (T*, const char *tname)
 
     std::pair<T*, std::ptrdiff_t> pa [pa_size];
 
-    // establish a checkpoint for memory leaks
-    rwt_check_leaks (0, 0);
+    const rwt_allocations before = rwt_allocated ();
 
     pa [0] = std::get_temporary_buffer<T>(0);
 
@@ -198,12 +197,13 @@ void test_success (T*, const char *tname)
         }
     }
 
-    std::size_t nbytes;
-    const std::size_t nblocks = rwt_check_leaks (&nbytes, 0);
+    const rwt_allocations after = rwt_allocated ();
+    const std::size_t nbytes = after.bytes - before.bytes;
+    const std::size_t nblocks = after.blocks - before.blocks;
 
     // verify the absence of memory leaks
     rw_assert (!nblocks && !nbytes, 0, __LINE__,
-               "temporary buffer leaked %d bytes in %d blocks",
+               "temporary buffer leaked %zu bytes in %zu blocks",
                nbytes, nblocks);
 
 }

@@ -10,7 +10,7 @@ stays C++98 and the branches are its portability record. Sizes,
 layouts, calling interfaces and runtime behavior are platform
 questions.
 
-The source census contains 153 named C++ probes, five supporting C++
+The source census contains 152 named C++ probes, five supporting C++
 translation units, one shell driver and 11 other support files. The
 makefile discovers all `.cpp` and `.sh` files; the support translation
 units are part of that machinery, not nine independent capabilities.
@@ -52,7 +52,7 @@ configuration's compiler and flags come from `makefile.in`.
 ## 2. Reachability and retirement
 
 **A scheduled probe, a referenced answer and an active fallback are
-three different things.** All 153 named probes are discoverable by
+three different things.** All 152 named probes are discoverable by
 the current configuration rule. The catalogue's references answer
 the second question conservatively: where the exact macro token is
 read outside its producer. Determining whether a conditional branch
@@ -235,7 +235,6 @@ Token-pasted and script-generated names need family-level inspection.
 | [LOCALE_NAME_FMAT](../../etc/config/src/LOCALE_NAME_FMAT.cpp) / `NO_LOCALE_NAME_FMAT` + output | combined locale name format | L; `src/locale_body.cpp` |
 | [LONG_ATOMIC_OPS](../../etc/config/src/LONG_ATOMIC_OPS.cpp) / `NO_LONG_ATOMIC_OPS` | the five __atomic built-ins on an unsigned long, run without libatomic | L; `include/rw/_atomic-builtins.h`; facet counts since dcb5dc92 |
 | [LONG_LONG](../../etc/config/src/LONG_LONG.cpp) / `NO_LONG_LONG` | long long | L/P/T; `include/rw/_config.h` |
-| [MADVISE](../../etc/config/src/MADVISE.cpp) / `NO_MADVISE` | madvise() in &lt;sys/mman.h&gt; | L; `src/memattr.cpp` |
 | [MATH_EXCEPTION](../../etc/config/src/MATH_EXCEPTION.cpp) / `NO_MATH_EXCEPTION` | struct exception in &lt;math.h&gt; | L; `include/ansi/cmath` |
 | [MATH_OVERLOADS](../../etc/config/src/MATH_OVERLOADS.cpp) / `NO_MATH_OVERLOADS` + output | function overloads in &lt;math.h&gt; | none |
 | [MBSTATE_T](../../etc/config/src/MBSTATE_T.cpp) / `NO_MBSTATE_T` + output | mbstate_t in &lt;wchar.h&gt; and &lt;wctype.h&gt; | L; `include/ansi/wchar.h` |

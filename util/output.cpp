@@ -67,9 +67,6 @@ check_test (FILE* data, struct target_status* status)
     unsigned fsm = 0;        /* state */
     char tok;                /* current character */
 
-    const char* const target_name = get_target ();
-
-    assert (0 != target_name);
     assert (0 != data);
     assert (0 != status);
 
@@ -110,10 +107,6 @@ check_test (FILE* data, struct target_status* status)
         while (3 == fscanf (data, "# | (S%u) %*s | %u | %u | %*u%% |\n", 
                             &r_lvl, &r_active, &r_total)) {
             if (6 < r_lvl) {
-                /* The 0.new tests produces errors, and are all 
-                   expected to be active, so invert the total */
-                if (8 == r_lvl && 0 == strcmp (target_name, "0.new"))
-                    r_active = r_total-r_active;
                 status->failed += r_active;
                 status->assert += r_total;
                 if (   status->failed < r_active 
