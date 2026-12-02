@@ -56,6 +56,8 @@
 
 #include <locale>
 #include <map>           // for map
+#include <set>           // for set
+#include <sstream>       // for ostringstream
 #include <vector>        // for vector
 #include <iostream>      // for cerr, cout
 #include <iomanip>
@@ -415,7 +417,7 @@ init_sections ()
 static const cmap_t*
 get_charmap (int lc_cat)
 {
-    if (!decode)
+    if (!decode || !posix_output)
         return 0;
 
     static const cmap_t* cmaps [6];
@@ -653,6 +655,207 @@ sym_name (const cmap_entry_t &entry)
 }
 
 
+// UCS names remain valid source tokens outside the charmap's repertoire.
+static std::string
+ucs_name (unsigned ch)
+{
+    char buf [16];
+    std::sprintf (buf, ch < 0x10000 ? "<U%04X>" : "<U%08X>", ch);
+    return buf;
+}
+
+
+// Decode one complete external character through the mapped codecvt file.
+static bool
+decode_character (const std::string &bytes, std::size_t &pos, unsigned &ucs)
+{
+    if (!codecvt_st)
+        return false;
+
+    const unsigned* const root = codecvt_st->n_to_w_tab ();
+    const unsigned* tab = root;
+
+    for (std::size_t i = pos; i != bytes.size (); ++i) {
+        const unsigned off = tab [UChar (bytes [i])];
+        if (off == UINT_MAX)
+            return false;
+        if (off & 0x80000000)
+            tab = root + 256 * (off & 0x7fffffff);
+        else {
+            ucs = codecvt_st->get_ucs4_at_offset (off);
+            pos = i + 1;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
+static void
+source_error (const char *message)
+{
+    diag.error (504, nowhere, "%s", message);
+    std::exit (diag.exit_status ());
+}
+
+
+// The reverse trie retains the charmap's preferred encoding of aliases.
+static bool
+encode_character (unsigned ucs, std::string &bytes)
+{
+    if (!codecvt_st)
+        return false;
+
+    char utf8 [6];
+    const std::size_t size = __rw::__rw_itoutf8 (ucs, utf8);
+    const unsigned* const root = codecvt_st->w_to_n_tab ();
+    const unsigned* tab = root;
+
+    for (std::size_t i = 0; i != size; ++i) {
+        const unsigned off = tab [UChar (utf8 [i])];
+        if (off == UINT_MAX)
+            return false;
+        if (off & 0x80000000)
+            tab = root + 256 * (off & 0x7fffffff);
+        else {
+            if (i + 1 != size)
+                return false;
+            bytes = reinterpret_cast<const char*> (codecvt_st + 1) + off;
+            if (bytes.empty ())
+                bytes.assign (1, '\0');
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
+struct source_string_t {
+    std::wstring wide;
+    std::string  narrow;
+};
+
+static std::vector<source_string_t> source_strings;
+static std::map<unsigned, std::string> source_translit;
+
+
+static bool
+valid_external (const std::string &bytes)
+{
+    std::size_t pos = 0;
+    unsigned ucs = 0;
+    std::string canonical;
+    while (pos != bytes.size ()) {
+        std::string encoded;
+        if (!decode_character (bytes, pos, ucs)
+            || !encode_character (ucs, encoded))
+            return false;
+        canonical += encoded;
+    }
+    return canonical == bytes;
+}
+
+
+// Empty stored strings may mean that one character had no replacement.
+// Check those after solving the nonempty strings, without inventing one.
+static bool
+check_source_strings ()
+{
+    for (std::size_t i = 0; i != source_strings.size (); ++i) {
+        const source_string_t &str = source_strings [i];
+        std::string value;
+        for (std::size_t j = 0; j != str.wide.size (); ++j) {
+            std::string bytes;
+            if (!encode_character (unsigned (str.wide [j]), bytes)) {
+                const std::map<unsigned, std::string>::const_iterator it =
+                    source_translit.find (unsigned (str.wide [j]));
+                if (it == source_translit.end ()) {
+                    value.clear ();
+                    break;
+                }
+                bytes = it->second;
+            }
+            value += bytes;
+        }
+        if (value != str.narrow)
+            return false;
+    }
+
+    return true;
+}
+
+
+// Solve the observed string pairs, retaining a replacement only when all
+// pairs agree. Database images do not retain the original translit table.
+static bool
+solve_source_strings (std::size_t index, std::size_t wc, std::size_t byte)
+{
+    if (index == source_strings.size ())
+        return check_source_strings ();
+
+    const source_string_t &str = source_strings [index];
+    if (str.narrow.empty ())
+        return solve_source_strings (index + 1, 0, 0);
+    unsigned ch = 0;
+    while (wc != str.wide.size ()) {
+        ch = unsigned (str.wide [wc]);
+        std::string bytes;
+        bool known = encode_character (ch, bytes);
+        const std::map<unsigned, std::string>::const_iterator it =
+            source_translit.find (ch);
+        if (!known && it != source_translit.end ()) {
+            bytes = it->second;
+            known = true;
+        }
+        if (!known)
+            break;
+        if (str.narrow.compare (byte, bytes.size (), bytes) != 0)
+            return false;
+        ++wc;
+        byte += bytes.size ();
+    }
+    if (wc == str.wide.size ())
+        return byte == str.narrow.size ()
+            && solve_source_strings (index + 1, 0, 0);
+
+    for (std::size_t end = byte; end <= str.narrow.size (); ++end) {
+        const std::string candidate = str.narrow.substr (byte, end - byte);
+        if (!valid_external (candidate))
+            continue;
+        source_translit [ch] = candidate;
+        if (solve_source_strings (index, wc + 1, end))
+            return true;
+    }
+    source_translit.erase (ch);
+    return false;
+}
+
+
+static void
+print_source_translit ()
+{
+    if (source_translit.empty ())
+        return;
+
+    std::cout << "translit_start\n";
+    for (std::map<unsigned, std::string>::const_iterator it =
+             source_translit.begin (); it != source_translit.end (); ++it) {
+        std::cout << ucs_name (it->first) << " \"";
+        std::size_t pos = 0;
+        unsigned ucs = 0;
+        while (pos != it->second.size ()) {
+            if (!decode_character (it->second, pos, ucs))
+                source_error ("cannot decode a reconstructed transliteration");
+            std::cout << ucs_name (ucs);
+        }
+        std::cout << "\"\n";
+    }
+    std::cout << "translit_end\n";
+}
+
+
 static std::string
 escape_value (unsigned val, bool always = false)
 {
@@ -727,12 +930,32 @@ escape_value (unsigned val, bool always = false)
 
 
 static std::string
-create_str (const char* str, const wchar_t* wstr, const cmap_t *charmap)
+create_str (const char* str, const wchar_t* wstr, const cmap_t *charmap,
+            bool separator = false)
 {
     if (0 == str)
         str = "";
 
     std::string ret;
+
+    if (!posix_output && wstr) {
+        // A directly encoded multibyte separator uses the compiler's
+        // one-byte fallback. An unencodable one may still need translit.
+        std::string encoded;
+        const bool fallback = separator && *wstr
+            && encode_character (unsigned (*wstr), encoded)
+            && encoded.size () > 1;
+        if (!fallback) {
+            const source_string_t value = { wstr, str };
+            source_strings.push_back (value);
+        }
+        for (; *wstr; ++wstr)
+            ret += use_pcs && unsigned (*wstr) < 128
+                && portable_charset [unsigned (*wstr)]
+                ? portable_charset [unsigned (*wstr)]
+                : ucs_name (unsigned (*wstr));
+        return ret;
+    }
 
     if (0 == charmap) {
 
@@ -782,6 +1005,10 @@ create_str (const char* str, const wchar_t* wstr, const cmap_t *charmap)
 static std::string
 create_str (unsigned ch, const cmap_t *charmap)
 {
+    if (!posix_output)
+        return use_pcs && ch < 128 && portable_charset [ch]
+            ? portable_charset [ch] : ucs_name (ch);
+
     std::string ret;
 
     if (charmap) {
@@ -907,28 +1134,72 @@ print_collate_order (const unsigned int* weight, collate_order_t &order)
 }
 
 
+static std::map<unsigned, unsigned> weight_ranks;
+
+
 static void
-print_weight (const unsigned int* weightp, 
+print_weight (const unsigned int* weightp,
               unsigned int        num_weights,
               unsigned int        longest_weight)
 {
-    // The direction word is printed by print_collate_order.
+    // A weight is one operand per level; multiple values form one string.
     ++weightp;
 
-    for (unsigned k = 0; k != num_weights; ++k) {
+    for (unsigned k = 0; k != num_weights; ++k, weightp += longest_weight) {
+        if (k)
+            std::cout << ';';
 
-        for (unsigned x = 0; x != longest_weight; ++x, ++weightp) {
+        unsigned count = 0;
+        while (count != longest_weight && weightp [count] != UINT_MAX)
+            ++count;
 
-            if (*weightp != UINT_MAX) {
-                if (0 == *weightp) 
-                    std::cout << "IGNORE;";
-                else
-                    std::cout << escape_value (*weightp, true) << ';';
-            }
+        if (!count || !weightp [0])
+            std::cout << "IGNORE";
+        else if (!posix_output) {
+            if (count > 1)
+                std::cout << '"';
+            for (unsigned i = 0; i != count; ++i)
+                std::cout << "<RW_WEIGHT_" << weight_ranks [weightp [i]] << ">";
+            if (count > 1)
+                std::cout << '"';
+        }
+        else {
+            for (unsigned i = 0; i != count; ++i)
+                std::cout << escape_value (weightp [i], true);
         }
     }
 
     std::cout << '\n';
+}
+
+
+// Synthetic symbols give numeric weights their original relative order.
+static void
+print_weight_symbols (collate_order_t &order)
+{
+    std::set<unsigned> weights;
+    const unsigned count = collate_st->num_weights * collate_st->longest_weight;
+
+    for (unsigned row = 0; row != collate_st->num_elms; ++row) {
+        const unsigned* const values = collate_st->get_weight (row) + 1;
+        for (unsigned i = 0; i != count; ++i)
+            if (values [i] && values [i] != UINT_MAX)
+                weights.insert (values [i]);
+    }
+
+    weight_ranks.clear ();
+    unsigned rank = 0;
+    for (std::set<unsigned>::const_iterator i = weights.begin ();
+         i != weights.end (); ++i) {
+        weight_ranks [*i] = ++rank;
+        std::cout << "collating-symbol <RW_WEIGHT_" << rank << ">\n";
+    }
+
+    print_collate_order (0, order);
+
+    for (std::set<unsigned>::const_iterator i = weights.begin ();
+         i != weights.end (); ++i)
+        std::cout << "<RW_WEIGHT_" << weight_ranks [*i] << ">\n";
 }
 
 
@@ -957,7 +1228,15 @@ write_coll_info (const std::string &ch, unsigned int tab_num,
 
                     print_collate_order (weight, order);
 
-                    if (cmap) {
+                    if (!posix_output) {
+                        std::size_t pos = 0;
+                        unsigned ucs = 0;
+                        if (!decode_character (new_ch, pos, ucs)
+                            || pos != new_ch.size ())
+                            source_error ("cannot decode a collating character");
+                        std::cout << ucs_name (ucs);
+                    }
+                    else if (cmap) {
                         // first we need to print the symbolic name
                         cmap_entry_t entry;
                         if (   cmap->find_bytes (new_ch, entry)
@@ -1007,21 +1286,27 @@ print_ce (const std::string                   &mb_str,
     ce_map.insert (std::make_pair (sym, elem));
     std::cout << "collating-element " << sym << " from \"";
 
-    if (0 == cmap)
+    if (!posix_output) {
+        std::size_t pos = 0;
+        unsigned ucs = 0;
+        while (pos != mb_str.size ()) {
+            if (!decode_character (mb_str, pos, ucs))
+                source_error ("cannot decode a collating element");
+            std::cout << ucs_name (ucs);
+        }
+        std::cout << "\"\n";
+    }
+    else if (0 == cmap)
         std::cout << mb_str << "\"\n";
     else {
-        unsigned ch = 0;
-
-        for (unsigned j = 1; j <= mb_str.size (); ++j) {
+        std::size_t first = 0;
+        for (std::size_t end = 1; end <= mb_str.size (); ++end) {
             cmap_entry_t entry;
-
-            if (   cmap->find_bytes (mb_str.substr (ch, j), entry)
-                && cmap->find_ucs (entry.ucs, entry)) {
+            if (cmap->find_bytes (mb_str.substr (first, end - first), entry)) {
                 std::cout << sym_name (entry);
-                ch = j;
+                first = end;
             }
         }
-
         std::cout << "\"\n";
     }
 }
@@ -1071,6 +1356,10 @@ print_ce_info (unsigned                             tab_num,
 static int
 print_lc_collate (const char *section, int)
 {
+    // An absent category has no source definition; an empty one is invalid.
+    if (!posix_output && !collate_st)
+        return 0;
+
     print_section (section);
 
     if (collate_st) {
@@ -1117,6 +1406,8 @@ print_lc_collate (const char *section, int)
         }
 
         collate_order_t order = { 0, 0 };
+        if (!posix_output)
+            print_weight_symbols (order);
 
         // first print out the collating elements
         for (ce_map_iter it = ce_map.begin (); it != ce_map.end (); ++it) {
@@ -1436,6 +1727,9 @@ print_lc_ctype (const char *section, int)
                   << "\n";
     }
 
+    if (!posix_output)
+        print_source_translit ();
+
     print_section (section, true);
 
     return 0;
@@ -1462,7 +1756,7 @@ print_decimal_point (const char *keyword, int print_cat)
 
         const cmap_t* const cmap = get_charmap (LC_NUMERIC);
 
-        std::cout <<  '"' << create_str (dp, wdp, cmap) << "\"\n";
+        std::cout <<  '"' << create_str (dp, wdp, cmap, true) << "\"\n";
     }
 
     return 0;
@@ -1488,10 +1782,34 @@ print_thousands_sep (const char *keyword, int print_cat)
 
         const cmap_t* const cmap = get_charmap (LC_NUMERIC);
 
-        std::cout <<  '"' << create_str (ts, wts, cmap) << "\"\n";
+        std::cout <<  '"' << create_str (ts, wts, cmap, true) << "\"\n";
     }
 
     return 0;
+}
+
+
+// Grouping is a terminated byte string. The space before the next
+// header may include alignment padding and is not its length.
+static void
+print_grouping_value (const char *grouping)
+{
+    if (!grouping || !*grouping) {
+        std::cout << "-1\n";
+        return;
+    }
+
+    for (const char *p = grouping; *p; ++p) {
+        if (p != grouping)
+            std::cout << ';';
+
+        const int value = *p == CHAR_MAX ? -1 : int ((signed char)*p);
+        std::cout << value;
+        if (-1 == value)
+            break;
+    }
+
+    std::cout << '\n';
 }
 
 
@@ -1503,18 +1821,8 @@ print_grouping (const char *keyword, int print_cat)
 
     print_keyword (keyword);
 
-    if (0 == num_st)
-        std::cout << "-1\n";
-    else {
-        size_t i;
-        for (i = 0;
-             i < num_punct_st->punct_ext_off - num_punct_st->grouping_off - 2;
-             i++)
-            std::cout << (int)((const char*)num_punct_st->grouping())[i]
-                      << ";";
-        std::cout << (int)((const char*)num_punct_st->grouping())[i]
-                  << '\n';
-    }
+    print_grouping_value (num_st ?
+        static_cast<const char*> (num_punct_st->grouping ()) : 0);
 
     return 0;
 }
@@ -1623,7 +1931,7 @@ print_mon_decimal_point (const char *keyword, int print_cat)
 
         const cmap_t* const cmap = get_charmap (LC_MONETARY);
 
-        std::cout << '"' << create_str (dp, wdp, cmap) << "\"\n";
+        std::cout << '"' << create_str (dp, wdp, cmap, true) << "\"\n";
     }
 
     return 0;
@@ -1649,7 +1957,7 @@ print_mon_thousands_sep (const char *keyword, int print_cat)
 
         const cmap_t* const cmap = get_charmap (LC_MONETARY);
 
-        std::cout << '"' << create_str (ts, wts, cmap) << "\"\n";
+        std::cout << '"' << create_str (ts, wts, cmap, true) << "\"\n";
     }
 
     return 0;
@@ -1664,17 +1972,8 @@ print_mon_grouping (const char *keyword, int print_cat)
 
     print_keyword (keyword);
 
-    if (0 == mon_st)
-        std::cout << "-1\n";
-    else {
-        size_t i;
-        for (i = 0;
-             i < mon_punct_st->punct_ext_off - mon_punct_st->grouping_off - 2;
-             i++)
-            std::cout << (int)((const char*)mon_punct_st->grouping())[i] << ";";
-        std::cout << (int)((const char*)mon_punct_st->grouping())[i]
-                  << '\n';
-    }
+    print_grouping_value (mon_st ?
+        static_cast<const char*> (mon_punct_st->grouping ()) : 0);
 
     return 0;
 }
@@ -2082,9 +2381,33 @@ print_am_pm (const char *keyword, int print_cat)
 }
 
 
+// The image uses astronomical years, whereas source dates have no year 0.
+static void
+print_era_bound (const __rw::__rw_time_t::era_t *era, unsigned bound)
+{
+    const int year = era->year [bound];
+    if (year == INT_MIN)
+        std::cout << "-*:";
+    else if (year == INT_MAX)
+        std::cout << "+*:";
+    else {
+        const int source_year = year <= 0 ? year - 1 : year;
+        if (source_year < 0)
+            std::cout << '-';
+        std::cout << std::setw (4) << std::setfill ('0')
+                  << (source_year < 0 ? -source_year : source_year)
+                  << '/' << std::setw (2) << int (era->month [bound]) + 1
+                  << '/' << std::setw (2) << int (era->day [bound]) << ':';
+    }
+}
+
+
 static int
 print_era (const char *keyword, int print_cat)
 {
+    if (!posix_output && (!time_st || !time_st->era_count ()))
+        return 0;
+
     if (print_cat)
         print_section (sect_lc_monetary);
 
@@ -2094,8 +2417,8 @@ print_era (const char *keyword, int print_cat)
         std::cout << '"' << create_str ("", 0, 0)
                   << "\"\n";
     else if (0 == time_st->era_count ()) {
-        // if there are no eras, print out the empty string
-        std::cout << "\"\"\n";
+        // An empty string is an invalid era definition in source form.
+        std::cout << (posix_output ? "\"\"\n" : "\n");
     }
     else {
         const cmap_t* const cmap = get_charmap (LC_TIME);
@@ -2110,37 +2433,8 @@ print_era (const char *keyword, int print_cat)
             else {
                 std::cout << "\"-:" << era_p->offset * -1 << ":";
             }
-            // now print the start year, if it's negative, make sure the
-            // negative sign gets in front
-            if (era_p->year[0] < 0)
-                std::cout << '-' << std::setw(4) << std::setfill ('0')
-                          << era_p->year[0] * -1;
-            else
-                std::cout << std::setw(4) << std::setfill ('0')
-                          << era_p->year[0];
-
-            // now print the rest of the start date
-            std::cout << _RWSTD_PATH_SEP << std::setw(2)
-                      << int(era_p->month[0]) + 1 << _RWSTD_PATH_SEP 
-                      << std::setw(2) << int(era_p->day[0]) << ":";
-
-            // now print the end year, INT_MIN is the beginning of time
-            // and INT_MAX is the end of time
-            if (era_p->year[1] == INT_MIN)
-                std::cout << "-*:";
-            else if (era_p->year[1] == INT_MAX)
-                std::cout << "+*:";
-            else {
-                if (era_p->year[1] < 0)
-                    std::cout << '-' << std::setw(4) << era_p->year[1] * -1;
-                else
-                    std::cout << std::setw(4) << era_p->year[1];
-
-                // now print out the rest of the end date
-                std::cout << _RWSTD_PATH_SEP << std::setw(2) 
-                          << int(era_p->month[1]) + 1 << _RWSTD_PATH_SEP 
-                          << std::setw(2) << int(era_p->day[1]) << ":";
-            }
+            print_era_bound (era_p, 0);
+            print_era_bound (era_p, 1);
 
             const char* const era =
                 static_cast< const char* >(time_st->era_name (i, 0));
@@ -2270,6 +2564,9 @@ print_t_fmt_ampm (const char *keyword, int print_cat)
 static int
 print_alt_digits (const char *keyword, int print_cat)
 {
+    if (!posix_output && (!time_st || !time_st->alt_digits_count ()))
+        return 0;
+
     if (time_st) {
         const unsigned ndigits = time_st->alt_digits_count ();
 
@@ -2422,25 +2719,44 @@ print_lc_messages (const char *section, int)
 
 /**************************************************************************/
 
+static void
+print_scalar_categories ()
+{
+    print_lc_monetary (sect_lc_monetary, 0);
+    std::cout << '\n';
+    print_lc_numeric (sect_lc_numeric, 0);
+    std::cout << '\n';
+    print_lc_time (sect_lc_time, 0);
+    std::cout << '\n';
+    print_lc_messages (sect_lc_messages, 0);
+}
+
+
 static int
 print_lc_all (const char*, int)
 {
+    // Source output needs the observed narrow/wide pairs before LC_CTYPE.
+    // Render scalars once and replay them after the replacement statements.
+    std::ostringstream scalar;
+    if (!posix_output) {
+        source_strings.clear ();
+        source_translit.clear ();
+        std::streambuf* const saved = std::cout.rdbuf (scalar.rdbuf ());
+        print_scalar_categories ();
+        std::cout.rdbuf (saved);
+        if (!solve_source_strings (0, 0, 0))
+            source_error ("cannot reconstruct narrow locale strings");
+    }
+
     print_lc_collate (sect_lc_collate, 0);
     std::cout << '\n';
-
     print_lc_ctype (sect_lc_ctype, 0);
     std::cout << '\n';
 
-    print_lc_monetary (sect_lc_monetary, 0);
-    std::cout << '\n';
-
-    print_lc_numeric (sect_lc_numeric, 0);
-    std::cout << '\n';
-
-    print_lc_time (sect_lc_time, 0);
-    std::cout << '\n';
-
-    print_lc_messages (sect_lc_messages, 0);
+    if (posix_output)
+        print_scalar_categories ();
+    else
+        std::cout << scalar.str ();
 
     return 0;
 }
@@ -2623,7 +2939,8 @@ print_charmap (const __rw::__rw_codecvt_t *cvt,
                const unsigned *tab,
                unsigned       *ntables,
                unsigned       *nchars,
-               unsigned       *nunused)
+               unsigned       *nunused,
+               bool            preferred)
 {
     const unsigned* const table = cvt->n_to_w_tab ();
 
@@ -2637,6 +2954,13 @@ print_charmap (const __rw::__rw_codecvt_t *cvt,
     // index into the array of counters corresponding to the
     // table being processed at this level of recursion
     const std::size_t count_inx = mbchar_len / 4 + 1;
+
+    std::string external;
+    for (std::size_t i = 0; i != mbchar_len; i += 4) {
+        unsigned byte = 0;
+        std::sscanf (mbchar + i, "\\x%2x", &byte);
+        external += char (byte);
+    }
 
     if (ntables) {
         // increment the grand total of all tables
@@ -2668,12 +2992,22 @@ print_charmap (const __rw::__rw_codecvt_t *cvt,
         const unsigned ucs4  = cvt->get_ucs4_at_offset (tab [i]);
         const unsigned wchar = cvt->get_internal_at_offset (tab [i]);
 
+        std::string canonical;
+        if (!encode_character (wchar, canonical))
+            source_error ("character map has no reverse conversion");
+        const bool first = canonical == external + char (i);
+        if (first != preferred) {
+            if (last_byte [0] <= UCHAR_MAX)
+                print_ellipsis (mbchar, last_byte, last_ucs4, last_wchar);
+            continue;
+        }
+
         if (UCHAR_MAX < last_byte [0]) {
             last_byte [0]  = i;
             last_ucs4 [0]  = ucs4;
             last_wchar [0] = wchar;
         }
-        else if (1 < ucs4 - last_ucs4 [1] || 1 < wchar - last_wchar [1]) {
+        else if (ucs4 != last_ucs4 [1] + 1 || wchar != last_wchar [1] + 1) {
             // print the last character or ellipsis
             print_ellipsis (mbchar, last_byte, last_ucs4, last_wchar);
 
@@ -2724,7 +3058,7 @@ print_charmap (const __rw::__rw_codecvt_t *cvt,
         std::sprintf (mbchar + mbchar_len, "\\x%02x", i);
 
         print_charmap (cvt, mbchar, table + 256 * (tab [i] & 0x7fffffff),
-                       ntables, nchars, nunused);
+                       ntables, nchars, nunused, preferred);
 
         mbchar [mbchar_len] = '\0';
     }
@@ -2743,9 +3077,10 @@ print_charmap (const __rw::__rw_codecvt_t *cvt = 0)
     if (0 == cvt)
         return;
 
-    std::cout <<   "<escape_char>   \\"
+    std::cout <<   "<escape_char>   \\ # escape character"
               << "\n<comment_char>  #"
               << "\n<code_set_name> " << cvt->codeset_name ()
+              << "\n<mb_cur_min>    1"
               << "\n<mb_cur_max>    " << int (cvt->mb_cur_max)
               << "\nCHARMAP\n";
 
@@ -2788,7 +3123,23 @@ print_charmap (const __rw::__rw_codecvt_t *cvt = 0)
     // of them
     unsigned nchars [64] = { 0 };
 
-    print_charmap (cvt, buf, 0, ntables, nchars, nunused);
+    print_charmap (cvt, buf, 0, ntables, nchars, nunused, true);
+    print_charmap (cvt, buf, 0, 0, nchars, 0, false);
+
+    // The same map must accept UCS output (-l) and portable names (-p).
+    // These aliases follow the preferred encodings already emitted above.
+    for (unsigned ch = 0; ch != 128; ++ch) {
+        std::string bytes;
+        if (!portable_charset [ch] || !encode_character (ch, bytes))
+            continue;
+        std::cout << portable_charset [ch] << ' ';
+        for (std::size_t i = 0; i != bytes.size (); ++i) {
+            char escaped [5];
+            std::sprintf (escaped, "\\x%02x", UChar (bytes [i]));
+            std::cout << escaped;
+        }
+        std::cout << '\n';
+    }
 
     std::cout << "END CHARMAP\n"
               << "\n# charmap stats:";

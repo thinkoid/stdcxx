@@ -68,8 +68,8 @@ class cmap_iter_t;
 
 
 // A charmap: one table of runs in the order the file defines them,
-// and the indexes over it.  glibc's UTF-8 charmap, 297334 characters
-// in 4185 ranges, costs one record a line.
+// and the indexes over it. A range costs one record regardless of
+// the number of characters it covers.
 class cmap_t
 {
 public:

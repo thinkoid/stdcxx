@@ -131,7 +131,7 @@ locale --help | -? | --charmap
 </tr>
 <tr><td valign=top><P CLASS="TABLE"><SAMP>-h</SAMP></P>
 </td>
-<td valign=top><P CLASS="TABLE">Use the character set description file associated with the locale database to write out symbolic character names rather than the character values.</P>
+<td valign=top><P CLASS="TABLE">Use the character set description file associated with the locale database to write out symbolic character names rather than the character values. With <SAMP>-l</SAMP>, source output uses UCS names instead and does not read that file.</P>
 </td>
 </tr>
 <tr><td valign=top><P CLASS="TABLE"><SAMP>-l</SAMP></P>
@@ -226,6 +226,10 @@ locale --help | -? | --charmap
 <A NAME="sec9"><H3>Output</H3></A>
 <P>On success, and unless extended options are specified, the format of output produced by <SAMP>locale</SAMP> to <SAMP>stdout</SAMP> follows the requirements of IEEE Std 1003.1-2001 on the <SAMP>locale</SAMP> utility.</P>
 <P>When invoked without any operands, <SAMP>locale</SAMP> writes to <SAMP>stdout</SAMP> the settings of all locale environment variables, starting with <SAMP>LANG</SAMP> first. Values of variables overridden by <SAMP>LANG</SAMP> are quoted in double-quotes.</P>
+<P>To export one compiled locale for rebuilding, set <SAMP>LC_ALL</SAMP> to its name or path. Save <SAMP>locale --charmap</SAMP> as its character map and <SAMP>locale -ck -l LC_ALL</SAMP> as its locale definition. Pass those two files to <SAMP>localedef -f</SAMP> and <SAMP>-i</SAMP>. The export preserves alternate byte encodings and the preferred encoding of each character, wide character properties, scalar values, and relative collation weights. The map also defines portable character names for source output with <SAMP>-p</SAMP>. It produces canonical source, not the original text, and does not require the original character-map source file. The image retains the maximum encoded length but not the original minimum; the exported map declares a minimum of one byte.</P>
+
+<P>The compiled image does not retain the original transliteration definitions. A complete export reconstructs the replacements needed to preserve its stored narrow and wide scalar strings. Unused replacements cannot be recovered. Selected categories are source fragments; a fragment may require the corresponding <SAMP>LC_CTYPE</SAMP> transliterations. Export categories from one compiled locale, since categories with different character maps cannot share the exported map. An inconsistent image whose scalar strings cannot be reconstructed reports an error.</P>
+
 <P>When invoked with the <SAMP>-a</SAMP> option, <SAMP>locale</SAMP> writes to <SAMP>stdout</SAMP> <SAMP>C</SAMP> and the names of the entries of the directory specified by the <SAMP>${RWSTD_LOCALE_ROOT}</SAMP> variable. When the variable is unset, it writes <SAMP>C</SAMP> and the output of the system's <SAMP>/usr/bin/locale -a</SAMP>.</P>
 <P>When invoked with the <SAMP>-c</SAMP> option, <SAMP>locale</SAMP> writes to <SAMP>stdout</SAMP> the name of each specified locale category; otherwise the names of categories are omitted. Refer to  the Environment Variables section of this entry for a list of recognized locale categories.</P>
 <P>When invoked with the <SAMP>-k</SAMP> option, <SAMP>locale</SAMP> writes to <SAMP>stdout</SAMP> the names and values of the specified keywords; otherwise only the values of the specified keywords are written.</P>

@@ -107,98 +107,6 @@ Fix: derive their pins from full runs and update the baseline reference.
 Check: the normalized tables match their pins with no failed assertion,
 non-zero exit or signal. Attribute every changed row to its change.
 
-* Locales
-
-The locale sources and charmaps under =etc/nls=, the =localedef= that
-compiles them and the databases the facets read.
-
-** TODO Decide whether to store character conversions as ranges on disk
-
-The charmap reader can keep a contiguous range as one record. The
-codecvt writer expands every member and builds two lookup trees:
-one from external bytes to wide characters, the other for the
-reverse conversion. Section 2.1(d) of =plan-localedef-backend.md=
-proposed keeping the ranges on disk too. One table would hold each
-range's endpoints and starting bytes. A second index would order
-the same records by bytes for decoding.
-
-Fix: write the proposed format and migration plan, or record the
-decision to keep the two trees in the existing plan's Result. A
-replacement must preserve the charmap's range boundaries, byte
-aliases and preferred encoding when a character has more than one.
-Account for the readers in codecvt, ISO-2022, ctype and collate.
-
-Check: the plan either closes the proposal or describes how to
-compare both conversion directions, database size and lookup speed
-against the existing format before switching readers.
-
-** TODO =localedef= cannot rebuild a locale from the output of =locale -l=
-
-The functionality test compiles a locale, dumps its charmap and
-categories as text, then tries to compile those two files. With
-=de_DE.ISO-8859-1= the first build succeeds and the second exits 4.
-The first diagnostic is on the charmap's first line: the dump ends
-the escape-character declaration with a backslash, which the reader
-takes as a line continuation. The category dump also writes collation
-weights as escaped numbers where the compiler expects source syntax.
-Fixing the charmap header alone cannot make the round trip work.
-
-Fix: decide whether to keep the documented promise that =-l= emits
-input for =localedef=. If kept, make the charmap and category dumps
-valid input that preserves the database's meaning. If changed, revise
-the help, reference page and functionality test together to state
-what the dump is for and test that contract.
-
-Check: run the generated locale scripts in a 15D build. With the
-current contract, the second build must accept both dumps and the
-third stage must reproduce the second stage's text. Include
-=de_DE.ISO-8859-1=, =en_US.UTF-8=, =ja_JP.EUC-JP= and =ru_RU.KOI8-R=.
-
-** TODO =locale= crashes when printing the empty digit grouping in =C.UTF-8=
-
-A grouping tells the formatter how many digits belong between
-thousands separators. =C.UTF-8= specifies no grouping. Its numeric
-database stores one terminating zero at offset 15. The next field
-starts at offset 16. In =util/locale.cpp=, =print_grouping= subtracts
-two from that one-byte distance. The unsigned result wraps, and the
-loop reads past the mapped file. The full category dump has been
-observed to end with =SIGBUS= before the round-trip test can rebuild
-anything.
-
-Fix: print the grouping entries without counting alignment padding
-as data. Handle an empty grouping explicitly. The monetary grouping
-printer uses the same subtraction and needs the same treatment.
-
-Check: the =C.UTF-8= dump prints =grouping -1= and =mon_grouping -1=
-and exits successfully. The =de_DE.ISO-8859-1= source specifies
-=grouping 3=. Its dump must print that single group size. Today it
-prints =grouping 3;0;0=.
-
-** TODO Database-backed codecvt rejects characters that UTF-8 and GB18030 can encode
-
-Under =de_DE.UTF-8=, converting U+0378 to bytes returns
-=codecvt_base::error=. glibc writes =CD B8=. Under =zh_CN.GB18030=
-the library rejects 😀 (U+1F600), while glibc writes =94 39 FC 36=.
-The first example is an unassigned Unicode value, the second an
-assigned character. Both are absent from the respective charmaps.
-
-=util/localedef/wcodecvt.cpp= builds its conversion tables from
-listed characters alone. glibc computes UTF-8 and the four-byte
-GB18030 ranges by rule. Even within the library the choice matters:
-a codecvt facet constructed with the name =UTF-8= uses an algorithm,
-while the facet from the named German locale uses its database.
-C++03 permits a conversion to report an unrepresentable character
-(22.2.1.5.2 p2). The open question is which repertoire to support.
-
-Fix: use the encoding rules for these two codesets, or document the
-charmap restriction and its consequences in =ref-locale.md= section 9.3.
-
-Check: use =bin/oracle/codecvt.cpp= with both databases. Under the
-algorithmic choice, the examples must encode to the bytes above and
-decode back, and the output comparison must agree with glibc across
-Unicode scalar values. Under the charmap choice, verify the documented
-errors and that every listed mapping still works.
-
 * EDG porting
 
 The tree builds with EDG's =eccp= in strict mode (=-A=) as a
@@ -1139,26 +1047,6 @@ the slowest without a figure.
 
 Check: the figure equals the REAL column of the row in the latest
 11s run log.
-
-** TODO Two plans quote the entry on the functionality scripts by its old heading
-
-=doc/notes/plan-localedef.md= chapter 9 lists "The functionality
-scripts exit 4 on an =rm= of a directory" among the decisions not
-done, and the Result of =doc/notes/plan-localedef-removal.md= says the
-queue carries the entry under that heading. The entry was replaced
-when its cause proved wrong: the script ignores the status of the
-=rm=, and the exit 4 is that of =localedef= rejecting the dumps of
-=locale=. Two entries hold the facts now: "The functionality scripts
-exit 4: =localedef= rejects the dumps of stage 1" (Locales) and "The
-functionality scripts' =rm= of a stage database meets a directory"
-(Tests). Seen while the plans' lists were brought in line with the
-codecvt oracle, 2026-11-21.
-
-Fix: both plans name the entry that holds the cause. Chapter 1.3 of
-the removal plan keeps its text, the record of what was believed, and
-its Result says what was found.
-
-Check: every queue entry the two plans quote is a heading of =TODO=.
 
 ** TODO README section 5 and the configuration
 

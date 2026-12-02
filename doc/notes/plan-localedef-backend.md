@@ -247,47 +247,14 @@ database?
   and it is tied to the charmap's age. Whether the library wants
   table validation for UTF-8 is a question about the readers and the
   test suite, after acceptance.
-- (d) A vector of hybrid records in place of the tries. The charmap
-  is already a list of singles and runs, and a run is contiguous on
-  both sides by definition: in code points, and in bytes under the
-  rule that produced it, the first member's encoding incremented
-  with carry at 256. So one sorted vector of records, first and last
-  code point and the bytes of the first, holds the whole mapping.
-  Both directions come from the one vector: `w_to_n` is a binary
-  search on the code point, and `n_to_w` is a second ordering, a
-  permutation of record indexes sorted by the first byte string. The
-  ordinal indirection and the pair table go, since the record is the
-  pair, and the three tries become one vector and one index for
-  every codeset, not only UTF-8. For UTF-8 the bytes are a function
-  of the code point, so a record is two words and the table is a
-  membership set, the on-disk form of the charmap-as-ranges item.
-  Space: about 16 bytes per charmap line, under 1 MB for glibc's
-  UTF-8 charmap against 4.8 MB per trie. Time: a binary search over
-  56K records is sixteen probes whose top is hot across the calls of
-  a conversion loop, and a 256-entry first-level index by the high
-  bits of the code point makes it a search over a few hundred; a
-  trie lookup is one cold 1 KB page per byte of the key. The one
-  rule the vector must keep: the charmap's own partition into runs
-  and singles, never neighbours merged into a longer range, because
-  on the bytes side the increment rule holds only inside a run as
-  the charmap wrote it, and a legacy codeset's byte regions are not
-  contiguous across runs. The collate character tries take the same
-  shape, first, last and first row, with singles where the order
-  interleaves, and the wide collate trie's UTF-8 spelling goes with
-  them. Four runtime files read the codecvt database and change
-  with it: `wcodecvt.cpp`, the converter; `iso2022.cpp`, the
-  ISO-2022 converter, which walks `utf8_to_ext` and `n_to_w`;
-  `wctype.cpp`, whose `widen` and `narrow` go through the tables;
-  and `collate.cpp`, which narrows through them for the narrow
-  transform. A redesign of those readers after acceptance, with its
-  own plan.
-
-**Recommendation.** (a) for the writer and the acceptance run, so that
-the step is pure. Then (b) as the first commit after acceptance: it is
-a two-line change in the writer, no reader moves, and it carries the
-fix of 3.6. (d) is the design to take when the readers are opened,
-after acceptance, and it answers (c) for UTF-8 as well, since a
-membership set is what the algorithmic path lacks.
+- (d) Store source ranges and single mappings, with indexes for
+  decoding and preferred encoding. This can remove the per-character
+  pair and string tables as well as the tries. The gain depends on
+  the codeset's ranges; the cost includes resolving aliases and
+  preserving incomplete-input behavior. The candidate format and
+  migration gates below replace the initial one-vector sketch.
+  This is a codecvt proposal; changing the separate collate tries is
+  outside its scope.
 
 **Decided.** (b) from the start, since `wchar_t` is UCS-4 on every
 target: the writer produces `n_to_w` and `w_to_n` and sets
@@ -295,9 +262,152 @@ target: the writer produces `n_to_w` and `w_to_n` and sets
 third. No reader changes. The acceptance check for the codecvt file
 is structural rather than `cmp`: the header equal to the reference
 except that one offset, the two tries equal, the pairs, names and
-strings equal, and no third trie on the new side. (d), the vector,
-comes once the two tries have been worked through, in increments,
-with its own plan and its readers.
+strings equal, and no third trie on the new side.
+
+**Current decision.** Keep the two tries as the production format.
+The range-format proposal below completes the design investigation;
+it does not select a replacement reader or change which mappings the
+charmap supplies. Implementation proceeds only through its comparison
+and migration gates. No speed improvement has been measured.
+
+#### 2.1.1 Candidate range format
+
+The current imported corpus gives a size baseline. These are complete
+codecvt images after removal of the unused transliteration page;
+each trie page is 1024 bytes.
+
+| Codeset | Image bytes | Decode pages | Encode pages | Distinct byte mappings |
+|---|---:|---:|---:|---:|
+| UTF-8 | 13662269 | 4815 | 4815 | 297334 |
+| GB18030 | 30168869 | 22475 | 3923 | 245041 |
+| ISO-8859-1 | 6710 | 1 | 3 | 256 |
+| ARMSCII-8 | 10784 | 1 | 7 | 254 |
+| EUC-TW | 2521794 | 612 | 1157 | 55570 |
+
+GB18030 expands to 245063 charmap entries; its 22 duplicate byte
+strings leave 245041 stored mappings.
+
+UTF-8 and GB18030 have 55550 and 88664 source mapping rows,
+respectively. Those counts are not the proposed record counts:
+normalization can split a row, and aliases can survive in only one
+direction. A size comparison must count the complete image, indexes
+and byte pool included, rather than multiplying source rows by an
+assumed record size.
+
+The candidate has a new eight-byte magic, `RWCVTR2` followed by NUL,
+and little-endian 32-bit words. Its header records the version,
+header and file sizes, offsets of the codeset and charmap names,
+`mb_cur_max`, and offsets and counts for the records, two indexes
+and byte pool. Offsets count from the file's start. The reader checks
+all section bounds, arithmetic and record kinds before lookup. This
+header is not an extension of the unversioned `__rw_codecvt_t`.
+
+One record contains seven words: first code point, last code point,
+source ordinal, kind, first-byte-string offset, byte count and flags.
+The two kinds are:
+
+- **Byte run:** add the code-point distance to the initial bytes as
+  a fixed-width base-256 integer, exactly as `advance_bytes` does.
+  A singleton has equal endpoints. The byte count is explicit,
+  including when the encoding contains NUL.
+- **UTF-8 run:** compute the same shortest one-to-six-byte form as
+  the charmap reader's `utf8_of`, then require membership in the
+  record. This retains historical charmaps and does not grant all
+  Unicode scalar values merely because the codeset is UTF-8.
+
+A UTF-8 singleton whose supplied bytes differ from that form remains
+an explicit byte record. A source run may be split at an encoding
+length, overlap or precedence boundary, retaining its source ordinal;
+records from distinct source runs are never merged. Splitting adjusts
+the initial bytes by the same distance as the original run. No run
+extends across a charmap gap, and GB18030 receives no implicit ranges.
+
+Normalization preserves the current writer's two distinct choices.
+The earliest definition of a byte string supplies decoding. For
+encoding, first mark the byte string selected by `find_ucs` for each
+code point, then keep that mark only if its mapping survives byte
+selection. Another surviving alias must not become preferred merely
+because the preferred mapping was discarded. The flag records this
+choice. Unknown wide values remain absent, as in `collect` today.
+
+The decode index lists surviving records by the unsigned byte-string
+order used by `bytes_before`, with source ordinal breaking ties. Its
+records are split where overlapping byte intervals would make the
+selected mapping change. The encode index lists only preferred
+fragments in code-point order with disjoint intervals. Both indexes
+hold 32-bit record numbers; the pool holds initial byte strings and
+the two names. There is no character ordinal table or duplicated
+internal/UCS pair: both values are the record's code point.
+
+A complete input key ends decoding at the first complete character,
+as the current terminal trie does. Otherwise lookup distinguishes
+an invalid prefix from a proper prefix of at least one represented
+character. It must prove that such a member exists; overlapping
+numeric byte bounds alone are insufficient for a UTF-8 run. The
+lookup result includes bytes consumed, code point and incomplete or
+invalid status. `length` uses the same decoding operation. Output
+lookup retains short-buffer results, pointer movement and the current
+strict and UCS modifiers; encoding-byte length changes cannot be
+hidden in a representation change.
+
+#### 2.1.2 Readers and migration gates
+
+First introduce operations over the current format, without changing
+its bytes: decode one character, find a preferred encoding, test a
+prefix, and enumerate mappings in byte order. Keep metadata accessors
+for the codeset, charmap and maximum byte count. The consumers are:
+
+- `src/wcodecvt.cpp`: `in`, `out` and `length`, including UCS and
+  strict modes and every incomplete-input or short-output result;
+- `src/iso2022.cpp`: its underlying codeset lookups in both
+  directions; escape and shift-state processing remains its own;
+- `src/wctype.cpp`: single-byte `widen` and `narrow`, including
+  failure and default-character behavior;
+- `src/collate.cpp`: codecvt validation of undefined narrow and
+  wide input, including invalid or incomplete sequences;
+- `util/locale.cpp`: charmap enumeration and format diagnostics.
+
+`include/loc/_localedef.h`, the mapping selection in `src/facet.cpp`
+and structural probes also use the legacy record contract. All must
+move together when the reader switches. No pointer into a new image
+may be treated as an old trie or character table.
+
+The prototype writes a distinct experimental filename beside the
+legacy image in an isolated locale root. Production lookup continues
+to open the legacy filename. Test builds select the experimental
+reader explicitly, so an old reader cannot mistake its header for
+legacy offsets. Only after the following gates pass is a single
+versioned format selected for a release; its library, compiler and
+utilities ship together, with freshly generated databases in a new
+root. Never convert or replace mapped images in place.
+
+1. Compare the legacy and proposed writers over every supported
+   codeset. Compare the complete decoded mapping relation and the
+   chosen encoding separately. Include ARMSCII-8's byte aliases,
+   EUC-TW U+5344, repeated GB18030 lines and synthetic overlapping
+   ranges, duplicate bytes, encoding-preference collisions and
+   prefix keys. Check every range boundary and each gap.
+2. Compare runtime `in`, `out` and `length` for all listed mappings,
+   every proper byte prefix, invalid bytes, empty input, embedded
+   NULs and every output capacity from zero through a full mapping.
+   Compare status, consumed and produced counts, values and state;
+   also test case-independent `widen`/`narrow`, ISO-2022 transitions
+   and collation's undefined-input path. Use the existing codecvt
+   oracle against glibc as an additional comparison, retaining
+   documented repertoire differences rather than expanding them.
+3. Measure complete file size and compiler peak memory/time for
+   every codeset. Measure conversion throughput and latency on the
+   same build and machine for ASCII, multibyte text, random mapped
+   characters, aliases and invalid prefixes. Include warm lookups
+   and fresh-process mappings, reporting page faults and resident
+   memory. Compare both directions and `length`; a smaller file is
+   not evidence of faster lookup. Report small single-byte files
+   separately so aggregate savings cannot conceal their regressions.
+4. Run the regular GCC 15D suite and compare its normalized table
+   with the pin. Publish the equivalence results and measured size
+   and speed tradeoffs before selecting the new format. A failed
+   equivalence gate leaves the production tries in place; a speed
+   or memory regression needs an explicit tradeoff decision.
 
 ### 2.2 The transliteration table
 
@@ -1040,13 +1150,14 @@ two trees, and `cmp` on the file the step writes.
 - The codecvt database has one mapping each way, external bytes to
   the code point and back. `utf8_to_ext` is `w_to_n` under another
   name and the first writer aliases it, 2.1 (b): two tries, and a
-  structural comparison in place of `cmp` for the codecvt file. In
-  the vector of 2.1 (d) the `wchar_t` is the key and no UTF-8 step
-  remains.
+  structural comparison in place of `cmp` for the codecvt file.
+  Section 2.1.1 proposes a range format; 2.1.2 defines its reader,
+  equivalence and measurement gates. It is not the production format.
 - Acceptance preserved the header, using an alias it already
   allowed. The subsequent format change of 2.2 (d) removes the
   runtime transliteration offset and page, together with their
-  reader. 2.1 (d), the vector of hybrid records, remains deferred.
+  reader. The range proposal of 2.1 leaves the two production tries
+  in place until its migration gates pass.
 - The compiler reads and uses transliteration for narrow locale
   strings. The codecvt database has no transliteration table.
 - The undefined characters sort last, POSIX's order and the
@@ -1120,7 +1231,9 @@ compiler could go: those fixtures rewritten, and a home for the
 `localedef --locale-mode`. 1d00e9d5 and d535a43b did both;
 `plan-localedef-removal.md` chapter 6 has the result.
 
-The vector of hybrid records (2.1 (d)) remains a `TODO` entry.
+The range-format investigation (2.1 (d)) is complete as the candidate
+layout and gated migration plan of 2.1.1 and 2.1.2. The production
+format retains two tries; no range reader has been adopted.
 The wide `LC_CTYPE` repertoire now follows the source (3.3), and
 the transliteration page and its dead reader have been removed
 (2.2 (d)). The codecvt oracle of 3.5 (a) was carried out in

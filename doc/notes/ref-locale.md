@@ -1120,6 +1120,38 @@ beside a "C" database, the `@UCS` `in` rows, the unknown names) and
 converters by `22.locale.codecvt.iso2022`. Conformance record:
 "Encodings known to the library".
 
+#### Database conversion repertoire
+
+A database-backed `codecvt` converts the mappings supplied by its
+charmap. This policy is retained for UTF-8 and GB18030 too: a codeset
+name does not add mappings absent from that file. The writer preserves
+input byte aliases and selects the first definition for encoding a
+code point (`util/localedef/wcodecvt.cpp`, `collect`). Replacing these
+mappings by an algorithm based only on the codeset name would bypass
+the supplied charmap.
+
+With the shipped charmaps and their databases, `de_DE.UTF-8` rejects
+U+0378 and its UTF-8 bytes `CD B8`; `zh_CN.GB18030` rejects U+1F600
+and the bytes `94 39 FC 36`. Each `in` and `out` returns `error`
+without consuming or producing a character. glibc accepts both pairs
+through its encoding rules. A complete byte sequence absent from the
+database need not be malformed for the underlying encoding.
+
+The explicit `UTF-8` byname facet uses the algorithm described above;
+it encodes U+0378 as `CD B8`. A named-locale facet without a database
+uses the C library and can also accept characters the supplied charmap
+omits. Database presence and the requested facet name therefore matter
+to the supported repertoire. Wide classification and case conversion
+follow the locale source independently; a wide property does not imply
+that the locale's codecvt can encode the character.
+
+Verification of the shipped databases covers all 297334 UTF-8 entries
+and 245063 GB18030 entries, both decoding and the preferred encoding:
+1084794 mapping checks, all pass. `bin/oracle/codecvt.cpp` also compares
+both databases with the C library. Its repertoire and incomplete-input
+disagreements remain visible; agreement with the C library outside the
+supplied mappings is not the database contract.
+
 #### Cached narrow, widen and always_noconv
 
 22.2.1.3.2 p10-p11 and 22.2.1.1.1 p6-p7 make `widen` and `narrow`
@@ -1199,17 +1231,13 @@ beyond Latin-1, a range's boundaries and a blank-only member. It
 also checks Latin-1 encoding rejection and narrow case mapping
 when only one side of a wide pair is encodable.
 
-Known gaps and their `TODO` entries:
+Outside the suite, `bin/oracle/codecvt.cpp` compares `in`, `length`
+and `out` with the C library, and the encoding metadata with the
+C library and charmap. `codecvt-all.sh` runs it over `SUPPORTED`.
+The database repertoire policy in 9.3 explains why UTF-8 and
+GB18030 retain differences outside the supplied mappings.
 
-- "A codecvt database converts only the characters of its charmap":
-  outside the suite, `bin/oracle/codecvt.cpp` compares `in`,
-  `length` and `out` of the wide byname `codecvt` of a locale with a
-  database against `mbrtowc` and `wcrtomb` under `setlocale` for the
-  same name, and `max_length`, `encoding` and `always_noconv` against
-  `MB_CUR_MAX`, `mbtowc` and the charmap; `codecvt-all.sh` runs it
-  over `SUPPORTED`. Under UTF-8 and GB18030 the database holds the
-  charmap's characters alone, where glibc converts by algorithm.
-- The classic wide `out` above 0xff is not covered by a row.
+The classic wide `out` above 0xff is not covered by a row.
 
 ### 9.5 Open
 
@@ -1477,6 +1505,15 @@ international one its domestic value (cbf75267), builds the patterns
 in `format_of`, the old compiler's `create_format`, and makes a sign
 `"()"` for both formats and widths when either format's `sign_posn`
 is 0 (plan-localedef-backend.md 3.7).
+
+The `locale` utility reads grouping as a NUL-terminated byte string;
+alignment bytes before the following header are not group sizes.
+Empty grouping and the unavailable sentinel print as `-1`. A final
+positive size repeats implicitly. Thus the German Latin-1 grouping
+prints as `3`, and both empty groupings of `C.UTF-8` print as `-1`.
+The utility sanity check builds six numeric/monetary fixtures for
+empty separators, repeated and alternating sizes, a stop marker,
+zero and an unset value. These add twenty assertions.
 
 The scalar reader validates all twelve monetary placement fields
 before setting them in the model. A sign position is 0 through 4,
@@ -1913,8 +1950,35 @@ positions. The header's `weight_type` supplies directions only when
 there is no row to print. Later runs get generated script names,
 since an order section may only be defined once. Raw character keys
 print every byte of the trie path as a decimal escape, separated by
-semicolons; `-h` uses the charmap's symbolic names. Numeric weights
-still prevent a general dump from being recompiled by `localedef`.
+semicolons; `-h` uses the charmap's symbolic names. Source output
+(`-l`) decodes keys into UCS names and declares synthetic collating
+symbols in numeric-weight order. Dense ranks make these names stable
+across rebuilds. Each level receives one operand, with expansions
+written as quoted symbol sequences.
+
+A complete export uses `LC_ALL` to select one compiled locale,
+`locale --charmap` for its map and `locale -ck -l LC_ALL` for its
+definition. The map lists preferred encodings before aliases and
+keeps adjacent aliases separate. The definition preserves wide
+properties outside the map and reconstructs the transliterations
+needed by stored narrow and wide scalar strings. It cannot recover
+unused source transliterations. Category fragments may depend on
+the complete export's `LC_CTYPE`. Source output does not require the
+original charmap file, even with `-h`.
+
+The functionality test compares the first image with its rebuild:
+four scalar categories in narrow and wide form, wide `LC_CTYPE`
+and canonical `LC_COLLATE`. It also checks the charmap across all
+three stages and the complete source after the second and third.
+These checks distinguish preservation from merely reaching a fixed
+point after losing data.
+
+An independent binary comparison of the first two stages for
+`de_DE.ISO-8859-1`, `en_US.UTF-8`, `ja_JP.EUC-JP` and `ru_RU.KOI8-R`
+also checks every narrow and wide collation key, row direction,
+relative weight sequence and `UNDEFINED` row. All agree, including
+the UTF-8 image's 50711 character keys and 868 collating elements
+in each representation, with expansions up to 15 weights.
 
 #### `messages<char>` and `messages<wchar_t>`
 

@@ -272,6 +272,118 @@ check_localedef_help()
     debug_output "...ok"
 }
 
+# Remove the private grouping fixtures unless -n requested their retention.
+cleanup_grouping ()
+{
+    if [ -z "$no_clean" ]; then
+        rm -rf "$grouping_dir"
+    fi
+}
+
+
+# Build one numeric/monetary fixture and check both grouping outputs.
+check_grouping_case ()
+{
+    grouping_name=$1
+    grouping_value=$2
+    grouping_separator=$3
+    grouping_want=$4
+    grouping_source=$grouping_dir/$grouping_name.src
+
+    assertions=$((assertions + 1))
+    if ! {
+        printf 'LC_NUMERIC\ndecimal_point "."\nthousands_sep "%s"\n' \
+               "$grouping_separator"
+        if [ -n "$grouping_value" ]; then
+            printf 'grouping %s\n' "$grouping_value"
+        fi
+        printf 'END LC_NUMERIC\nLC_MONETARY\nmon_decimal_point "."\n'
+        printf 'mon_thousands_sep "%s"\n' "$grouping_separator"
+        if [ -n "$grouping_value" ]; then
+            printf 'mon_grouping %s\n' "$grouping_value"
+        fi
+        printf 'END LC_MONETARY\n'
+    } > "$grouping_source"; then
+        debug_output "ERROR: cannot write grouping fixture $grouping_name."
+        failedassertions=$((failedassertions + 1))
+        return
+    fi
+
+    assertions=$((assertions + 1))
+    if ! "$localedef" -w -c -f "$grouping_dir/charmap" \
+         -i "$grouping_source" "$grouping_dir/$grouping_name" \
+         > "$grouping_dir/$grouping_name.build.log" 2>&1; then
+        debug_output "ERROR: cannot build grouping fixture $grouping_name."
+        failedassertions=$((failedassertions + 1))
+        return
+    fi
+
+    grouping_actual=$(RWSTD_LOCALE_ROOT="$grouping_dir" \
+                      LC_ALL="$grouping_name" \
+                      "$locale" -k grouping mon_grouping \
+                      2> "$grouping_dir/$grouping_name.dump.log")
+    grouping_status=$?
+    grouping_expected=$(printf 'grouping=%s\nmon_grouping=%s' \
+                               "$grouping_want" "$grouping_want")
+
+    assertions=$((assertions + 1))
+    if [ "$grouping_status" -ne 0 ] \
+       || [ "$grouping_actual" != "$grouping_expected" ]; then
+        debug_output "ERROR: grouping fixture $grouping_name exited $grouping_status."
+        debug_output "Expected: $grouping_expected"
+        debug_output "Got: $grouping_actual"
+        failedassertions=$((failedassertions + 1))
+    fi
+}
+
+
+# Exercise terminators, padding and empty separators without installed locales.
+check_grouping ()
+{
+    debug_output "Checking numeric and monetary grouping output..."
+
+    assertions=$((assertions + 1))
+    grouping_dir=$(mktemp -d "$TMPDIR/locale-grouping.XXXXXX")
+    if [ $? -ne 0 ]; then
+        debug_output "ERROR: cannot create grouping fixture directory."
+        failedassertions=$((failedassertions + 1))
+        return
+    fi
+
+    trap cleanup_grouping EXIT
+    trap 'exit 1' HUP INT QUIT TERM
+    debug_output "Grouping fixtures: $grouping_dir"
+
+    assertions=$((assertions + 1))
+    if cat > "$grouping_dir/charmap" <<'EOF'
+<code_set_name> ISO-8859-1
+<mb_cur_max> 1
+<mb_cur_min> 1
+CHARMAP
+<U0000>..<U00FF> \x00
+END CHARMAP
+EOF
+    then
+        check_grouping_case empty-separator 3 '' -1
+        check_grouping_case repeated 3 , 3
+        check_grouping_case two-sizes '3;2' , '3;2'
+        check_grouping_case stopped '3;2;-1' , '3;2;-1'
+        check_grouping_case zero 0 , -1
+        check_grouping_case unset '' , -1
+    else
+        debug_output "ERROR: cannot write grouping charmap."
+        failedassertions=$((failedassertions + 1))
+    fi
+
+    cleanup_grouping
+    trap - HUP INT QUIT TERM EXIT
+
+    if [ -n "$no_clean" ]; then
+        output "# Grouping fixtures retained in $grouping_dir"
+    fi
+}
+
+
 ##############################################################################
 #	Function definitions - checking functionality
 ##############################################################################
@@ -368,18 +480,34 @@ dump_locale ()
     fi
 }
 
-# Dump a stage's databases to the two source files used by later
-# stages and comparisons. Keep the binaries too when -n is given.
+# Dump a stage's databases to the two source files used by later stages.
+# Keep the images until the first rebuild's scalar properties are compared.
 dump_stage ()
 {
     stage=${1:?dump_stage requires a stage directory}
 
     dump_charmap "$stage/db/$fname" "$stage/charmaps/$charmap"
     dump_locale "$stage/db/$fname" "$stage/$source.src"
+}
 
-    if [ -z "$no_clean" ]; then
-        debug_output "rm -r $stage/db"
-        rm -r "$stage/db"
+# Compare one category's observable values before and after rebuilding.
+# Narrow and wide strings are checked separately; comments and offsets
+# are excluded by leaving -h off. Remaining arguments select output form.
+check_roundtrip_category ()
+{
+    category=$1
+    view=$2
+    shift 2
+
+    before=$tmpdir/$category.$view.before
+    after=$tmpdir/$category.$view.after
+    assertions=$((assertions + 1))
+
+    if ! LC_ALL="$stage_1/db/$fname" "$locale" "$@" "$category" >"$before" \
+         || ! LC_ALL="$stage_2/db/$fname" "$locale" "$@" "$category" >"$after" \
+         || ! cmp "$before" "$after" >/dev/null; then
+        failedassertions=$((failedassertions + 1))
+        output "## AssertionFailed: $category $view values changed on rebuild."
     fi
 }
 
@@ -513,6 +641,16 @@ test_locale()
 
     assertions=`expr $assertions + 1`
 
+    # Preserve properties across the first rebuild, not just a fixed point
+    # between the second and third dumps. The narrow form includes the
+    # compiler's transliterations and separator fallbacks.
+    for category in LC_MONETARY LC_NUMERIC LC_TIME LC_MESSAGES; do
+        check_roundtrip_category "$category" narrow -k
+        check_roundtrip_category "$category" wide -k -l
+    done
+    check_roundtrip_category LC_CTYPE wide -k -l
+    check_roundtrip_category LC_COLLATE wide -k -l
+
     # verify that stage 1 and stage 2 charmaps are the same
     debug_output "diff $stage_1/charmaps/$charmap " \
                       "$stage_2/charmaps/$charmap >/dev/null"
@@ -625,6 +763,7 @@ if [ "$chk_sanity" = "yes" ]; then
     check_locale_m
     check_locale_k
     check_localedef_help
+    check_grouping
 
 elif [ "$chk_func" = "yes" ]; then
 

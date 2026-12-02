@@ -269,8 +269,25 @@ Steps 1 to 4 are in, 2026-10-28.
   in every table since 592e858e re-pinned `22.locale.time.put`
   without it; the totals are corrected with this result.
 
-The functionality scripts of 1.3 were not repaired and are not part
-of this result: the `rm` calls are still at
-`etc/config/run_locale_utils.sh:373`, `:410` and `:447`, and `TODO`
-carries the entry "The functionality scripts exit 4 on an `rm` of a
-directory".
+The functionality failure described in 1.3 came from `localedef`
+rejecting the utility's dumps; the script ignored the failed `rm`
+status. Directory cleanup was repaired separately. The dump now
+uses a valid charmap header, preserves aliases and preferred
+encodings, and expresses collation weights as ordered symbols.
+Canonical category source retains wide properties and the narrow
+scalar strings produced by transliteration. Empty era definitions
+are omitted, and source dates recover their historical year numbers.
+
+The harness keeps the stage images long enough to compare the first
+image's scalar, ctype and collation properties with its rebuild. Its
+existing comparisons still require stable charmaps and a source
+fixed point after the second build. The utility reference describes
+the complete-export contract and the limits of category fragments.
+
+The three-stage checks pass 26 assertions each for
+`de_DE.ISO-8859-1`, `en_US.UTF-8`, `ja_JP.EUC-JP`, `ru_RU.KOI8-R`,
+`C.UTF-8`, `fa_IR.UTF-8`, `ml_IN.UTF-8` and `th_TH.TIS-620`.
+The regular utility sanity test passes 1541 assertions, including
+six numeric and monetary grouping fixtures. The GCC 15D suite stays
+on its pin: 277 programs, 12345417 assertions, no failed assertion,
+nonzero exit or signal.

@@ -319,9 +319,13 @@ the rest. `plan-localedef-backend.md` chapter 7 and
 - The wide `LC_CTYPE` repertoire: source classes and case pairs are
   preserved independently of the charmap, under the backend plan's
   3.3. Narrow tables and codecvt remain limited to the charmap.
+- The range-format investigation: the backend plan's 2.1.1 and
+  2.1.2 define a candidate layout, alias rules, reader migration and
+  equivalence, size and speed gates. Production keeps the two tries;
+  adopting a range reader remains conditional on those measurements.
 
-Decided and not done, each a `TODO` entry:
-
-- "The vector of hybrid records": its 2.1 (d).
-- "The functionality scripts exit 4 on an `rm` of a directory": the
-  removal plan's acceptance.
+- The functionality round trip: the utility emits recompilable
+  charmaps and canonical category source. The harness compares
+  first-stage properties with the rebuild as well as checking the
+  later text fixed point. The removal plan's Result records the
+  original failure and its resolution.
