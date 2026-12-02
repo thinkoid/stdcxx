@@ -288,6 +288,21 @@ another definition than its seed's, the `am_ET` and `tr_TR` groups,
 still writes its ctype file beside a sibling built at once; `TODO`
 has the entry, "`localedef` writes the shared files in place".
 
+The utility's `locale -a` prints `C` and the entries under
+`RWSTD_LOCALE_ROOT`, including the shared files. The sanity check in
+`etc/config/run_locale_utils.sh` takes the directories as locale names
+and ignores only regular files present in that root. It requires each
+directory name, including `C.UTF-8`, as a whole output line. A shared
+file such as `tr_TR.ctype.UTF-8` cannot satisfy that requirement.
+Without the root variable, the expected names come from the system's
+`/usr/bin/locale -a`, matching the utility's fallback.
+
+The `locale -m` check takes its expected names from the files under
+`RWSTD_SRC_ROOT/charmaps`; it imposes no suffix such as `.cm`.
+With the variable unset, the utility prints nothing. Both checks
+reject missing and unexpected names and a failed listing command.
+A specified root that cannot be read fails before enumeration.
+
 `countries`, `languages` and `encodings` are the tree's own: the
 test driver reads them to map the host's locale names to canonical
 ones. `posix` is an older set of definitions that nothing reads;

@@ -111,27 +111,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO The locale listing test rejects valid names and overlooks stray files
-
-With a database for =C.UTF-8=, =locale -a= lists =C=, =C.UTF-8=,
-the converter file =UTF-8= and a shared character classification
-file. Only the first two are locale names. The sanity test in
-=etc/config/run_locale_utils.sh= accepts =C= specially, then looks
-for a name like =en_US= anywhere in each remaining line. It rejects
-=C.UTF-8=, yet a shared file named =tr_TR.ctype.UTF-8= passes.
-Its =locale -m= check expects the old =.cm= naming convention and
-rejects all 233 current charmaps.
-
-Fix: use the locale directories and the files in =etc/nls/charmaps=
-as the expected names. Decide whether =locale -a= should filter the
-shared files itself or whether the test should skip them when
-checking the utility's directory listing.
-
-Check: run =run_utils -s= with =RWSTD_LOCALE_ROOT= at the built
-locales and =RWSTD_SRC_ROOT= at =etc/nls=. A missing locale or
-charmap must fail its check. =C.UTF-8= and =UTF-8= must each pass
-in the appropriate list.
-
 ** TODO =locale --help= omits =-p= and suggests options can be combined
 
 The synopsis shows =locale [-ckhlw] name ...=. Following it can
@@ -148,6 +127,34 @@ supported =-ck= spelling and the meaning of =-p=.
 Check: compare =locale --help= with the parser and the reference
 page. Run an example from the synopsis and the existing help checks
 in =run_utils -s=.
+
+** TODO =run_utils= ignores its binary-directory option
+
+=run_locale_utils.sh= parses =-b= into =bindir=, but leaves =locale=
+and =localedef= as =./locale= and =./localedef=. The generated sanity
+script supplies =-b=, yet the tools still come from its working
+directory.
+
+Fix: use the supplied directory for both utility paths, preserving
+the current-directory default when =-b= is absent.
+
+Check: run the sanity checks outside the binary directory with =-b=.
+The intended tools must run; same-named tools in the working directory
+must not be used. Include a directory name containing spaces.
+
+** TODO =locale= passes listing roots unquoted to the shell
+
+=print_locale_names= and =print_charmap_names= concatenate their
+environment-variable roots into =ls -1= commands. A root containing
+spaces is split into multiple operands. Both functions ignore the
+command's status, and =main= returns success even when listing fails.
+
+Fix: enumerate the entries directly or quote the paths, preserving
+the documented listing behavior. Propagate a failed listing.
+
+Check: roots containing spaces and shell punctuation list their own
+entries literally. A nonexistent or unreadable root must diagnose
+the failure and return nonzero.
 
 ** TODO The collation dump loses sort directions and the last byte of each raw key
 

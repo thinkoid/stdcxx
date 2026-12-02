@@ -93,49 +93,127 @@ check_locale_help ()
 }
 
 
-check_locale_all()
+# Require a whole name in a newline-separated list, counting one assertion.
+check_listed_name ()
 {
-    debug_output "Checking \"locale -a\" output..."
+    listed_name=$1
+    listed_names=$2
+    listing_error=$3
 
-    loc_a_out=`${locale} -a 2>/dev/null`
-    loc_a_regexp="[a-z]\{2\}_[A-Z]\{2\}"
-    for it in $loc_a_out; do					
-        assertions=`expr $assertions + 1`
-	test "$it" = "C" && continue;
-	if test -z "`echo $it | grep -e \"$loc_a_regexp\"`"; then
-            debug_output "incorrect."
-            debug_output "Warning: Locale name \"$it\" not matching pattern."
-            failedassertions=`expr $failedassertions + 1`
-	fi;							
-    done
-
-    debug_output "...ok"
+    assertions=$((assertions + 1))
+    case "
+$listed_names
+" in
+        *"
+$listed_name
+"*) ;;
+        *) debug_output "ERROR: $listing_error: \"$listed_name\"."
+           failedassertions=$((failedassertions + 1));;
+    esac
 }
 
 
-check_locale_m()
+# Check both membership and completeness. Only known shared files in
+# locale -a are ignored; they are directory entries, not locale names.
+check_listing ()
 {
-    debug_output "Checking \"locale -m\" output..."
+    listing_option=$1
+    listing_expected=$2
+    listing_ignored=$3
 
-    any_failed=0
+    debug_output "Checking \"locale $listing_option\" output..."
+    listing_actual=$("$locale" "$listing_option" 2>/dev/null)
+    listing_status=$?
 
-    loc_m_out=`${locale} -m 2>/dev/null`
-    any_failed=$?
-
-    for it in $loc_m_out; do
-        assertions=`expr $assertions + 1`
-	if test -z "`echo $it | grep .cm`" ; then
-            any_failed=1
-            debug_output " incorrect."
-            debug_output "ERROR: \"locale -m\" failed."
-            debug_output
-            failedassertions=`expr $failedassertions + 1`
-        fi;
-    done;						
-
-    if [ $any_failed -eq 0 ]; then
-        debug_output "...ok"
+    assertions=$((assertions + 1))
+    if [ "$listing_status" -ne 0 ]; then
+        debug_output "ERROR: locale $listing_option exited $listing_status."
+        failedassertions=$((failedassertions + 1))
     fi
+
+    if [ -n "$listing_actual" ]; then
+        while IFS= read -r listing_name; do
+            if [ -n "$listing_ignored" ]; then
+                case "
+$listing_ignored
+" in
+                    *"
+$listing_name
+"*) continue;;
+                esac
+            fi
+            check_listed_name "$listing_name" "$listing_expected" \
+                "locale $listing_option unexpected name"
+        done <<EOF
+$listing_actual
+EOF
+    fi
+
+    if [ -n "$listing_expected" ]; then
+        while IFS= read -r listing_name; do
+            check_listed_name "$listing_name" "$listing_actual" \
+                "locale $listing_option missing name"
+        done <<EOF
+$listing_expected
+EOF
+    fi
+}
+
+
+# A missing root cannot make an empty listing pass vacuously.
+check_listing_directory ()
+{
+    listing_directory=$1
+
+    assertions=$((assertions + 1))
+    if [ ! -d "$listing_directory" ] || [ ! -r "$listing_directory" ] \
+       || [ ! -x "$listing_directory" ]; then
+        debug_output "ERROR: cannot read listing directory \"$listing_directory\"."
+        failedassertions=$((failedassertions + 1))
+        return 1
+    fi
+}
+
+
+check_locale_all ()
+{
+    loc_a_ignored=
+    if [ "${RWSTD_LOCALE_ROOT+x}" = x ]; then
+        loc_a_root=${RWSTD_LOCALE_ROOT:-.}
+        check_listing_directory "$loc_a_root" || return
+        loc_a_expected=$(
+            printf '%s\n' C
+            for path in "$loc_a_root"/*; do
+                [ -d "$path" ] && printf '%s\n' "${path##*/}"
+            done
+        )
+        loc_a_ignored=$(
+            for path in "$loc_a_root"/*; do
+                [ -f "$path" ] && printf '%s\n' "${path##*/}"
+            done
+        )
+    else
+        loc_a_expected=$(printf '%s\n' C; /usr/bin/locale -a)
+    fi
+
+    check_listing -a "$loc_a_expected" "$loc_a_ignored"
+}
+
+
+check_locale_m ()
+{
+    loc_m_expected=
+    if [ "${RWSTD_SRC_ROOT+x}" = x ]; then
+        loc_m_root=$RWSTD_SRC_ROOT/charmaps
+        check_listing_directory "$loc_m_root" || return
+        loc_m_expected=$(
+            for path in "$loc_m_root"/*; do
+                [ -f "$path" ] && printf '%s\n' "${path##*/}"
+            done
+        )
+    fi
+
+    check_listing -m "$loc_m_expected" ""
 }
 
 
