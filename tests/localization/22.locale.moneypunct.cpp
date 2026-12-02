@@ -39,6 +39,7 @@
 
 #include <rw_driver.h>   // for rw_test()
 #include <rw_environ.h>  // for rw_setenv()
+#include <rw_file.h>     // for rw_fwrite()
 #include <rw_locale.h>   // for rw_locales()
 #include <rw_printf.h>   // for rw_fprintf()
 
@@ -985,6 +986,89 @@ test_empty_sep ()
 
 /****************************************************************************/
 
+static void
+test_monetary_limits ()
+{
+    static const struct {
+        const char* name;
+        int         limit;
+    } fields [] = {
+        { "p_cs_precedes",      1 }, { "n_cs_precedes",      1 },
+        { "int_p_cs_precedes",  1 }, { "int_n_cs_precedes",  1 },
+        { "p_sep_by_space",     2 }, { "n_sep_by_space",     2 },
+        { "int_p_sep_by_space", 2 }, { "int_n_sep_by_space", 2 },
+        { "p_sign_posn",        4 }, { "n_sign_posn",        4 },
+        { "int_p_sign_posn",    4 }, { "int_n_sign_posn",    4 }
+    };
+
+    const char* const root = rw_set_locale_root ();
+    if (!rw_error (0 != root, 0, __LINE__, "creating monetary test root"))
+        return;
+
+    const std::string cmfile  = std::string (root) + SLASH "monetary.cm";
+    const std::string srcfile = std::string (root) + SLASH "monetary.src";
+    const std::string logfile = std::string (root) + SLASH "monetary.log";
+
+    static const char charmap [] = {
+        "<code_set_name> monetary\n<mb_cur_max> 1\n<mb_cur_min> 1\n"
+        "CHARMAP\n<U0030> \\x30\nEND CHARMAP\n"
+    };
+
+    if (!rw_error (std::size_t (-1) != rw_fwrite (cmfile.c_str (), charmap),
+                   0, __LINE__, "writing monetary charmap"))
+        return;
+
+    const std::string args = "-w 2>\"" + logfile + "\"";
+
+    for (std::size_t i = 0; i != sizeof fields / sizeof *fields; ++i) {
+        const int values [] = { -2, -1, 0, fields [i].limit,
+                                fields [i].limit + 1, 256 };
+
+        for (std::size_t j = 0; j != sizeof values / sizeof *values; ++j) {
+            char source [256];
+            rw_snprintf (source, sizeof source,
+                         "LC_MONETARY\n%s %d\nEND LC_MONETARY\n",
+                         fields [i].name, values [j]);
+            if (!rw_error (std::size_t (-1) != rw_fwrite (srcfile.c_str (), source),
+                           0, __LINE__, "writing monetary source"))
+                return;
+
+            // A fresh name prevents rw_localedef's existing-file shortcut.
+            char name [80];
+            rw_snprintf (name, sizeof name, "monetary-%s-%u",
+                         fields [i].name, unsigned (j));
+            const bool enabled = rw_enable (rw_error, false);
+            const char* const result =
+                rw_localedef (args.c_str (), srcfile.c_str (),
+                               cmfile.c_str (), name);
+            rw_enable (rw_error, enabled);
+
+            const bool valid = -1 <= values [j] && values [j] <= fields [i].limit;
+            rw_assert ((0 != result) == valid, 0, __LINE__,
+                       "localedef %s %d: expected %s, got %s",
+                       fields [i].name, values [j],
+                       valid ? "acceptance" : "rejection",
+                       result ? "acceptance" : "rejection");
+
+            char diagnostic [1024] = { 0 };
+            std::FILE* const log = std::fopen (logfile.c_str (), "r");
+            if (log) {
+                std::fread (diagnostic, 1, sizeof diagnostic - 1, log);
+                std::fclose (log);
+            }
+            const char* const code = values [j] < -1 ? "Error 312:" : "Error 399:";
+            rw_assert (log && (valid ? '\0' == *diagnostic
+                       : std::strstr (diagnostic, code)
+                         && std::strstr (diagnostic, fields [i].name)
+                         && std::strstr (diagnostic, "monetary.src:2:")),
+                       0, __LINE__, "localedef %s %d: diagnostic %#s",
+                       fields [i].name, values [j], diagnostic);
+        }
+    }
+}
+
+/****************************************************************************/
+
 static int
 run_test (int, char**)
 {
@@ -1009,6 +1093,7 @@ run_test (int, char**)
     }
 
     test_empty_sep ();
+    test_monetary_limits ();
 
     return 0;
 }

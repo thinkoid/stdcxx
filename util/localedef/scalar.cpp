@@ -351,9 +351,10 @@ char_value (tok_iter &it, tok_iter last, const charset_t &cs,
 }
 
 
-// keyword n, where n is a number or -1.  glibc keeps the first of two.
+// keyword n, from -1 through limit. glibc keeps the first of two.
 static bool
-number_value (tok_iter &it, tok_iter last, field_t<int> &attr, diag_t &diag)
+number_value (tok_iter &it, tok_iter last, field_t<int> &attr, diag_t &diag,
+              int limit = INT_MAX)
 {
     const token_t &lead = *it++;
 
@@ -361,9 +362,10 @@ number_value (tok_iter &it, tok_iter last, field_t<int> &attr, diag_t &diag)
         return diag.error (e_syntax, where_of (it, last),
                            "%s: expected a number", lead.text.c_str ());
 
-    if (INT_MAX < it->value)
-        return diag.error (e_inval, it->where, "%s: value out of range",
-                           lead.text.c_str ());
+    if (limit < it->value)
+        return diag.error (e_inval, it->where,
+                           "%s: value must be -1 or between 0 and %d",
+                           lead.text.c_str (), limit);
 
     const int value = int (it++->value);
 
@@ -660,51 +662,51 @@ statement (tok_iter it, tok_iter last, const charset_t &cs,
         break;
 
     case kw_p_cs_precedes:
-        number_value (it, last, def.p_cs_precedes, diag);
+        number_value (it, last, def.p_cs_precedes, diag, 1);
         break;
 
     case kw_p_sep_by_space:
-        number_value (it, last, def.p_sep_by_space, diag);
+        number_value (it, last, def.p_sep_by_space, diag, 2);
         break;
 
     case kw_n_cs_precedes:
-        number_value (it, last, def.n_cs_precedes, diag);
+        number_value (it, last, def.n_cs_precedes, diag, 1);
         break;
 
     case kw_n_sep_by_space:
-        number_value (it, last, def.n_sep_by_space, diag);
+        number_value (it, last, def.n_sep_by_space, diag, 2);
         break;
 
     case kw_p_sign_posn:
-        number_value (it, last, def.p_sign_posn, diag);
+        number_value (it, last, def.p_sign_posn, diag, 4);
         break;
 
     case kw_n_sign_posn:
-        number_value (it, last, def.n_sign_posn, diag);
+        number_value (it, last, def.n_sign_posn, diag, 4);
         break;
 
     case kw_int_p_cs_precedes:
-        number_value (it, last, def.int_p_cs_precedes, diag);
+        number_value (it, last, def.int_p_cs_precedes, diag, 1);
         break;
 
     case kw_int_p_sep_by_space:
-        number_value (it, last, def.int_p_sep_by_space, diag);
+        number_value (it, last, def.int_p_sep_by_space, diag, 2);
         break;
 
     case kw_int_n_cs_precedes:
-        number_value (it, last, def.int_n_cs_precedes, diag);
+        number_value (it, last, def.int_n_cs_precedes, diag, 1);
         break;
 
     case kw_int_n_sep_by_space:
-        number_value (it, last, def.int_n_sep_by_space, diag);
+        number_value (it, last, def.int_n_sep_by_space, diag, 2);
         break;
 
     case kw_int_p_sign_posn:
-        number_value (it, last, def.int_p_sign_posn, diag);
+        number_value (it, last, def.int_p_sign_posn, diag, 4);
         break;
 
     case kw_int_n_sign_posn:
-        number_value (it, last, def.int_n_sign_posn, diag);
+        number_value (it, last, def.int_n_sign_posn, diag, 4);
         break;
 
     case kw_duo_int_curr_symbol: case kw_duo_currency_symbol:

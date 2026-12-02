@@ -1418,6 +1418,14 @@ in `format_of`, the old compiler's `create_format`, and makes a sign
 `"()"` for both formats and widths when either format's `sign_posn`
 is 0 (plan-localedef-backend.md 3.7).
 
+The scalar reader validates all twelve monetary placement fields
+before setting them in the model. A sign position is 0 through 4,
+symbol placement is 0 or 1, and spacing is 0 through 2. Each also
+accepts -1 for unavailable data. An out-of-range value names its
+field and source line in an error, and no database is written.
+Domestic and international, positive and negative fields take the
+same limits. Fractional precision keeps its existing numeric parser.
+
 The monetary accessor in `src/punct.cpp` translates an unspecified
 sign position to the classic pattern, `{ symbol, sign, none, value }`,
 and an unspecified fractional precision to zero. It applies the same
@@ -1667,7 +1675,7 @@ built with `_RWSTD_NO_BYNAME_FACET`, hold one static facet each.
 | `22.locale.numpunct.mt` | first use of a fresh facet from many threads (7c93badb) | 1200 |
 | `22.locale.money.get` | patterns, signs, symbols, white-space credit, long input and separators, `frac_digits` 305 and 4000, the digits as they appear | 4160 |
 | `22.locale.money.put` | `long double` and string, patterns, the two spaces, grouping; unspecified C.UTF-8 monetary data on both paths | 1442 |
-| `22.locale.moneypunct` | every host locale against `localeconv`, all four facets, composite names, an empty separator | 135028 |
+| `22.locale.moneypunct` | every host locale against `localeconv`, all four facets, composite names, an empty separator; localedef's twelve placement fields at their boundaries, with field-specific diagnostics | 135172 |
 | `22.locale.moneypunct.mt` | first use of a fresh facet (79709615) | 1200 |
 | `22.locale.num.put.stdcxx-2` | `showpoint` with a zero value | NOUT |
 | `22.locale.money.get.stdcxx-62` | empty input sets `eofbit | failbit` | NOUT |
@@ -1683,8 +1691,8 @@ programs were retired on 2026-10-19: the facets hold no state
 (5c1368e6, a701ec25, 72d94f0b, 70070c4b). No row of the family fails
 in any pin.
 
-`TODO` entries: the unbounded monetary small integers of `number_value`;
-`src/punct.cpp` under EDG's export model (WAITING); glibc's `signbit` (WAITING), under
+`TODO` entries: `src/punct.cpp` under EDG's export model (WAITING);
+glibc's `signbit` (WAITING), under
 which `num_put`'s classification of floating values is stubbed.
 
 ### 10.5 Open

@@ -114,7 +114,7 @@ NAME                                     STATUS WARN ASSERTS FAILED PERCNT
 22.locale.money.get.stdcxx-62              NOUT    0                      
 22.locale.money.put                           0    0    1442      0   100%
 22.locale.moneypunct.mt                       0    0    1200      0   100%
-22.locale.moneypunct                          0    0  135028      0   100%
+22.locale.moneypunct                          0    0  135172      0   100%
 22.locale.name                                0    0       1      0   100%
 22.locale.num.get                             0    0   58410      0   100%
 22.locale.num.put                             0    0    1559      0   100%
@@ -283,5 +283,5 @@ PROGRAM SUMMARY:
   Compiler warnings:            0
   Linker warnings:              0
   Runtime warnings:            31
-  Assertions:            12345234
+  Assertions:            12345378
   Failed assertions:            0

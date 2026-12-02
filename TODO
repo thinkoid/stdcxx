@@ -93,12 +93,13 @@ The scripts under =bin= and the nightly run: building the
 configurations, running their suites and comparing the tables with
 their pins.
 
-** TODO Re-pin the collation regression checks in the other seven configurations
+** TODO Re-pin the locale regression checks in the other seven configurations
 
-The ignored-character repair adds 150 assertions to =22.locale.collate=.
-GCC 15D measures 146033 assertions in that row and 12345234 overall,
+The ignored-character repair adds 150 assertions to =22.locale.collate=,
+and the monetary placement validation adds 144 to =22.locale.moneypunct=.
+GCC 15D measures 146033 and 135172 in those rows and 12345378 overall,
 with all 277 programs passing. Its pin is updated. The other seven
-configurations retain 145883 in that row until measured.
+configurations retain 145883 and 135028 in those rows until measured.
 
 Fix: derive their pins from full runs and update the baseline reference.
 
@@ -109,25 +110,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
-
-** TODO =localedef= accepts impossible positions for the monetary sign and symbol
-
-Change =p_sign_posn= from 1 to 5 in =en_US=. The library's
-=localedef= succeeds, but formatting a positive amount with the
-resulting database throws =runtime_error=. The compiler knows how
-to build a pattern for sign positions 0 through 4. Value 5 leaves
-the domestic pattern with four empty fields. glibc's compiler
-diagnoses the invalid value at the source line.
-
-Fix: validate each monetary field in =util/localedef/scalar.cpp=.
-The sign position permits 0 through 4, symbol placement
-(=cs_precedes=) permits 0 or 1, and spacing (=sep_by_space=)
-permits 0 through 2. Allow -1 for unavailable data. Apply the same
-limits to positive, negative, domestic and international fields.
-
-Check: compile inputs at each limit and one above it. The diagnostic
-must name the offending field. All 502 entries in =SUPPORTED= should
-remain free of these diagnostics.
 
 ** TODO The collation oracle treats unlisted Persian and Malayalam characters as ordinary libc comparisons
 
