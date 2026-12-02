@@ -111,27 +111,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO A UTF-8 charmap can find a character by name and reject its own bytes
-
-In a test charmap, looking up =<U00200000>= by name or number returns
-a five-byte encoding. Looking up those same bytes fails.
-=util/localedef/cmap.cpp= can generate the older UTF-8 forms up to
-six bytes. Its reverse lookup calls =scan_utf8=, which rejects lead
-bytes above F4. The mismatch begins within the four-byte forms:
-the three lookups agree at 0x110000 but disagree at 0x140000.
-Both values are outside Unicode. The shipped UTF-8 charmap stays
-within the Unicode range.
-
-Fix: decide which values a UTF-8 charmap may define. If it is
-Unicode scalar values, diagnose out-of-range values and surrogates
-when reading the map. If the historical range is required, make the
-reverse lookup accept the encodings the writer produces.
-
-Check: use a scratch charmap at the Unicode limit and on both sides
-of the four-, five- and six-byte boundaries. Each accepted entry must
-round-trip by name, number and bytes. Rejected entries must produce a
-diagnostic when the map is read.
-
 ** TODO A failed =localedef= write can leave a partial database that a retry accepts
 
 A clean build of =de_DE.ISO-8859-1= writes a 4534-byte shared

@@ -399,6 +399,49 @@ utf8_of (long ucs)
 }
 
 
+// Charmap encodings cover the same 31-bit range as utf8_of(), including
+// five- and six-byte forms. The source-text scanner has a narrower domain.
+static bool
+utf8_value (const std::string &bytes, long &ucs)
+{
+    if (bytes.empty ())
+        return false;
+
+    const unsigned char lead = bytes [0];
+
+    if (0x80 <= lead && (lead < 0xc2 || 0xfd < lead))
+        return false;
+
+    const unsigned len = lead < 0x80 ? 1
+                       : lead < 0xe0 ? 2
+                       : lead < 0xf0 ? 3
+                       : lead < 0xf8 ? 4
+                       : lead < 0xfc ? 5 : 6;
+
+    if (bytes.size () != len)
+        return false;
+
+    long value = lead & (1 == len ? 0x7f : 0x7f >> len);
+
+    for (unsigned i = 1; i != len; ++i) {
+        const unsigned char next = bytes [i];
+        if (0x80 != (next & 0xc0))
+            return false;
+        value = (value << 6) | (next & 0x3f);
+    }
+
+    static const long minimum [] = {
+        0, 0x80, 0x800, 0x10000, 0x200000, 0x4000000
+    };
+
+    if (value < minimum [len - 1])
+        return false;
+
+    ucs = value;
+    return true;
+}
+
+
 // Orders runs by their bytes as integers under glibc's rule: by
 // length, then by value.  A run is named by its position; a lookup
 // compares a string against one.
@@ -532,18 +575,8 @@ bool cmap_t::
 find_bytes (const std::string &bytes, cmap_entry_t &entry) const
 {
     if (m_utf8) {
-
-        if (bytes.empty ())
-            return false;
-
-        // a byte below 0x80 is its code point; scan_utf8() reads only
-        // the lead bytes of the longer forms
-        const unsigned char lead = bytes [0];
-
-        long ucs = lead;
-
-        if (lead < 0x80 ? 1 != bytes.size ()
-                        : scan_utf8 (bytes, 0, ucs) != bytes.size ())
+        long ucs;
+        if (!utf8_value (bytes, ucs))
             return false;
 
         // a single written in another form keeps those bytes, and its
@@ -658,7 +691,7 @@ add (const std::string &name, const std::string &bytes)
         long ucs;
 
         if (   run.first < 0 && m_utf8
-            && scan_utf8 (bytes, 0, ucs) == bytes.size ())
+            && utf8_value (bytes, ucs))
             run.first = run.last = ucs;
     }
 

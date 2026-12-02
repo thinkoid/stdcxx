@@ -288,6 +288,17 @@ another definition than its seed's, the `am_ET` and `tr_TR` groups,
 still writes its ctype file beside a sibling built at once; `TODO`
 has the entry, "`localedef` writes the shared files in place".
 
+UTF-8 charmaps retain the historical range `0..0x7fffffff`, including
+surrogates and values above the Unicode ceiling. Their name, numeric
+and byte lookups agree on the one- through six-byte encodings generated
+by `utf8_of` in `util/localedef/cmap.cpp`. Byte lookup requires one
+complete, shortest encoding: overlong forms, bad continuation bytes,
+trailing bytes and lead bytes above `FD` fail. Custom symbolic names
+use the same decoder to obtain their values from their bytes. This
+charmap decoder is separate from `scan_utf8`, whose existing rules
+still govern raw UTF-8 in locale source text. The shipped UTF-8
+charmap contains only Unicode scalar values.
+
 The utility's `locale -a` prints `C` and the entries under
 `RWSTD_LOCALE_ROOT`, including the shared files. The sanity check in
 `etc/config/run_locale_utils.sh` takes the directories as locale names
