@@ -43,8 +43,9 @@ ones. The tests compile nine definitions by name: `de_DE`, `fr_FR`,
 `cs_CZ`, `da_DK` and `en_US`, with their charmaps. The
 definitions all exist in glibc's set; one charmap does not under its
 name: `22.locale.codecvt` names `Shift_JIS`, glibc's file is
-`SHIFT_JIS`, and the lookup is case sensitive. `etc/nls/posix` is a
-second, smaller set that nothing references since the 2005 import.
+`SHIFT_JIS`, and the lookup is case sensitive. The unused second
+collection formerly under `etc/nls/posix` is removed; Git history
+retains its 81 definitions, 594 charmaps and `gen_list`.
 
 The installed package is glibc 2.44+r50+g1848099f063e-1: `localedata`
 as of glibc commit 1848099f063e. `/usr/share/i18n/SUPPORTED` lists
@@ -129,8 +130,10 @@ one process and compares.
 
 ### 2.6 What stays
 
-`etc/nls/posix`, `countries`, `languages`, `encodings`: untouched.
-`posix` is a queue entry (nothing reads it).
+`countries`, `languages` and `encodings` remain in use by the test
+driver. The unused `etc/nls/posix` collection is removed. No build,
+utility or test selected it; the active locale inputs are `SUPPORTED`,
+`src` and `charmaps` directly under `etc/nls`.
 
 ## 3. Order of work
 

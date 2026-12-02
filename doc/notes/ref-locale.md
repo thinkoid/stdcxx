@@ -258,6 +258,10 @@ the library's lock coordinates its own participating calls.
 ## 6. The sources under `etc/nls`
 
 The databases are compiled from glibc's locale sources.
+The unused historical collection under `etc/nls/posix` is removed;
+its files remain available in Git history. The build and tests use
+the sources and charmaps directly under `etc/nls`.
+
 `etc/nls/src` and `etc/nls/charmaps` hold the `localedata` of the
 glibc package 2.44+r50+g1848099f063e-1, glibc commit 1848099f063e:
 371 definitions and 233 charmaps. The files are glibc's, byte for

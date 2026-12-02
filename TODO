@@ -111,21 +111,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO Decide whether to keep the unused locale sources in =etc/nls/posix=
-
-The build takes its locale list from =etc/nls/SUPPORTED= and reads
-=etc/nls/src= and =etc/nls/charmaps=. A second collection under
-=etc/nls/posix= has its own =gen_list=, 81 source files and 594
-charmaps. It came in with the 2005 import. The project notes mention
-it, but no build rule, script or test selects it.
-
-Fix: remove the second collection, or document the use that warrants
-keeping it.
-
-Check: if removed, build the locales from a clean checkout and
-compare the resulting databases and suite table with the originals.
-If kept, identify the consumer or archival purpose in the documentation.
-
 ** TODO Every codecvt database carries an unused transliteration table
 
 Each codeset file contains a 1024-byte table for replacing an
