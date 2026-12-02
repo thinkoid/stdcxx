@@ -1871,6 +1871,18 @@ decided in `plan-localedef-backend.md` 2.3.
 
 The facets cache nothing; the image is read-only mapped memory.
 
+The `locale` utility dumps each run of equal row directions under
+its own `order_start`. Characters, collating elements and the shared
+`UNDEFINED` row all use their row's direction word. Each level takes
+two bits, the first level in the highest pair: 0 is forward, 1 is
+backward, 2 is forward with positions and 3 is backward with
+positions. The header's `weight_type` supplies directions only when
+there is no row to print. Later runs get generated script names,
+since an order section may only be defined once. Raw character keys
+print every byte of the trie path as a decimal escape, separated by
+semicolons; `-h` uses the charmap's symbolic names. Numeric weights
+still prevent a general dump from being recompiled by `localedef`.
+
 #### `messages<char>` and `messages<wchar_t>`
 
 `include/loc/_messages.h` derives `messages` from `__rw_facet` and

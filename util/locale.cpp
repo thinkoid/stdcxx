@@ -851,12 +851,68 @@ get_wchar_from_offset(unsigned int offset,
 }
 
 
+struct collate_order_t {
+    const unsigned int* weight;
+    unsigned            count;
+};
+
+
+static void
+print_collate_order (const unsigned int* weight, collate_order_t &order)
+{
+    if (weight && order.weight && *weight == *order.weight)
+        return;
+
+    if (order.count)
+        std::cout << "\norder_end\n";
+
+    // Each run needs its own section, even if its directions occurred
+    // earlier: an order section may only be defined once.
+    if (order.count)
+        std::cout << "script <RW_ORDER_" << order.count << ">\n";
+
+    std::cout << "\norder_start ";
+    if (order.count)
+        std::cout << "<RW_ORDER_" << order.count << ">;";
+
+    unsigned char directions [256];
+    std::memcpy (directions, collate_st->weight_type, sizeof directions);
+
+    // The first level occupies the highest pair of bits in the row.
+    // Only an empty table uses the header's default directions.
+    if (weight) {
+        unsigned bits = *weight;
+        for (unsigned i = collate_st->num_weights; i != 0; bits >>= 2)
+            directions [--i] = bits & 3;
+    }
+
+    static const char* const names [] = {
+        "forward", "backward", "forward,position", "backward,position"
+    };
+
+    for (unsigned i = 0; i != collate_st->num_weights; ++i) {
+        if (directions [i] > 3) {
+            diag.error (502, nowhere, "invalid order type found "
+                        "in collate definition");
+            std::exit (diag.exit_status ());
+        }
+        if (i)
+            std::cout << ';';
+        std::cout << names [directions [i]];
+    }
+    std::cout << '\n';
+
+    order.weight = weight;
+    ++order.count;
+}
+
+
 static void
 print_weight (const unsigned int* weightp, 
               unsigned int        num_weights,
               unsigned int        longest_weight)
 {
-    // FIXME: ignore the order of the element
+    // The direction word is printed by print_collate_order.
     ++weightp;
 
     for (unsigned k = 0; k != num_weights; ++k) {
@@ -877,8 +933,8 @@ print_weight (const unsigned int* weightp,
 
 
 static void
-write_coll_info (const std::string &ch, unsigned int idx,
-                 unsigned int tab_num)
+write_coll_info (const std::string &ch, unsigned int tab_num,
+                 collate_order_t &order)
 {
     if (collate_st->num_elms > 1) {
         const cmap_t* const cmap = get_charmap (LC_COLLATE);
@@ -891,11 +947,16 @@ write_coll_info (const std::string &ch, unsigned int idx,
             if (tab[i - first] != UINT_MAX) {
                 if (tab[i - first] & 0x80000000) {
                     // it's an offset to another table
-                    write_coll_info (new_ch, idx + 1,
-                                     tab[i - first] &~ 0x80000000);
+                    write_coll_info (new_ch, tab[i - first] &~ 0x80000000,
+                                     order);
                 }
                 else {
                     // we found the offset to the weight
+                    const unsigned int* const weight =
+                        collate_st->get_weight (tab[i - first]);
+
+                    print_collate_order (weight, order);
+
                     if (cmap) {
                         // first we need to print the symbolic name
                         cmap_entry_t entry;
@@ -904,17 +965,17 @@ write_coll_info (const std::string &ch, unsigned int idx,
                             std::cout << sym_name (entry);
                     }
                     else {
-                        for (unsigned int j = 0; j < idx; j++) {
+                        for (std::size_t j = 0; j != new_ch.size (); ++j) {
                             const UChar uc = UChar (new_ch [j]);
 
                             std::cout << "\\d" << int (uc);
 
-                            if (j != idx - 1)
+                            if (j + 1 != new_ch.size ())
                                 std::cout << ';';
                         }
                     }
                     std::cout << "  ";
-                    print_weight (collate_st->get_weight (tab[i - first]),
+                    print_weight (weight,
                                   collate_st->num_weights,
                                   collate_st->longest_weight);
 
@@ -1055,59 +1116,37 @@ print_lc_collate (const char *section, int)
             print_ce_info (0, "", ce_map);
         }
 
-        std::cout << "\norder_start ";
-        // if there are more then one weight then each should be seperated
-        // by a semicolon.  Print out all the weights names in this format
-        // except for the last one.
-        for (int i = 0; i < collate_st->num_weights; i++) {
-            switch (collate_st->weight_type[i]) {
-            case 0:
-                std::cout << "forward";
-                break;
-            case 1:
-                std::cout << "backward";
-                break;
-            case 2:
-                std::cout << "forward,position";
-                break;
-            case 3:
-                std::cout << "backward,position";
-                break;
-            default:
-                diag.error (502, nowhere, "invalid order type found "
-                            "in collate definition");
-                std::exit (diag.exit_status ());
-            }
-            if (i == collate_st->num_weights - 1)
-                std::cout << '\n';
-            else
-                std::cout << ';';
-        }
-
-        // Print out the characters and their weights in
-        // decimal format
-
+        collate_order_t order = { 0, 0 };
 
         // first print out the collating elements
         for (ce_map_iter it = ce_map.begin (); it != ce_map.end (); ++it) {
+            const unsigned int* const weight =
+                collate_st->get_weight (it->second);
+
+            print_collate_order (weight, order);
             std::cout << it->first << "  ";
 
-            print_weight (collate_st->get_weight (it->second),
+            print_weight (weight,
                           collate_st->num_weights,
                           collate_st->longest_weight);
         }
 
-        write_coll_info ("", 0, 0);
+        write_coll_info ("", 0, order);
 
         if (collate_st->undefined_optimization) {
+            const unsigned idx = collate_st->undefined_weight_idx;
+            const unsigned int* const weight = collate_st->get_weight (idx);
+
+            print_collate_order (weight, order);
             std::cout << "UNDEFINED ";
 
-            const unsigned idx = collate_st->undefined_weight_idx;
-
-            print_weight (collate_st->get_weight (idx),
+            print_weight (weight,
                           collate_st->num_weights,
                           collate_st->longest_weight);
         }
+
+        if (0 == order.count)
+            print_collate_order (0, order);
 
         std::cout << "\norder_end\n";
     }

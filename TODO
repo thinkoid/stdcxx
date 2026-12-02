@@ -111,27 +111,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO The collation dump loses sort directions and the last byte of each raw key
-
-The locale built by =22.locale.collate= has two sets of sort rules.
-The first sorts its second level backward and counts positions at
-the third. The second sorts all three levels forward. A dump with
-=locale -ck LC_COLLATE= prints one all-forward =order_start= for
-the whole database. =print_weight= in =util/locale.cpp= skips the
-direction word on each row.
-
-In the same dump, è is encoded by bytes 195 and 168, but its key
-prints as ~\d195~. Single-byte keys print as blanks. =write_coll_info=
-assembles the full key and prints one byte too few. With =-h= and
-the original charmap, it already prints =<U00E8>= correctly.
-
-Fix: emit the directions that apply to each group of rows. In the
-raw form print every byte of the assembled key.
-
-Check: dump the test locale with and without =-h=. Both dumps must
-show the two sets of directions. The raw dump must show both bytes
-of è and the byte of =a=. The symbolic dump must name both characters.
-
 ** TODO Editing a header can leave =localedef= built from incompatible objects
 
 After a change to =util/localedef/cmap.h=, an incremental build can
