@@ -170,38 +170,6 @@ __rw_libc_mbrlen (_RWSTD_MBSTATE_T &state,
 }
 
 
-// does a simple transliteration of the UTF-8 encoded character string
-static unsigned int
-__rw_xlit (const __rw::__rw_codecvt_t* impl,
-           const char *utf8s, size_t sz)
-{
-    const unsigned int* const ptbls = impl->get_xliteration_tab ();
-
-    unsigned int index = 0;
-
-    for (const unsigned int* ptbl = ptbls; sz; --sz, ++utf8s) {
-
-        typedef unsigned char UChar;
-
-        index = ptbl [UChar (*utf8s)];
-
-        if (_RWSTD_UINT_MAX == index)
-            // transliteration not provided for this character
-            return 0;
-
-        if (index & 0x80000000) {
-            ptbl = ptbls + 256 * index;
-        }
-        else {
-            // utf-8 string representation should end here
-            _RWSTD_ASSERT (0 == sz);
-        }
-    }
-
-    return index & 0x80000000 ? 0 : index;
-}
-
-
 static std::codecvt_base::result
 __rw_libc_do_in (_RWSTD_MBSTATE_T &state,
                  const char       *from,
@@ -642,18 +610,6 @@ __rw_libstd_do_out (const wchar_t             *from,
             // into the external representation
             const char* utf = utfbuf;
             unsigned    off = __rw_mbtowco (tbl, utf, utf + utf8_len);
-
-            // FIXME: block below has been disabled but is being compiled
-            // to avoid syntax regressions; it might produce "unreachable
-            // code" warnings with some compilers
-            if (0 /* disbled */ && _RWSTD_UINT_MAX == off) {
-                // try transliteration
-                off = __rw_xlit (impl, utfbuf, utf8_len);
-                if (0 == off) {
-                    res = std::codecvt_base::error;
-                    break;
-                }
-            }
 
             if (_RWSTD_UINT_MAX == off) {
                 // the sequence does not form a valid character

@@ -313,11 +313,12 @@ the rest. `plan-localedef-backend.md` chapter 7 and
 - The import: cb1f2768, by `plan-locale-sources.md`.
 - The codecvt oracle, the backend plan's 3.5 (a): 7c4a9e31,
   `bin/oracle/codecvt.cpp`.
+- The unused runtime transliteration page, header offset and reader:
+  removed under the backend plan's 2.2 (d). Regenerate the codeset
+  databases for the new layout.
 
 Decided and not done, each a `TODO` entry:
 
-- "The transliteration page and its dead reader": the backend plan's
-  2.2 (d).
 - "The wide `LC_CTYPE` table covers the charmap, glibc's rule not
   revisited": its 3.3.
 - "The vector of hybrid records": its 2.1 (d).

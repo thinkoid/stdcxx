@@ -111,28 +111,26 @@ as `<name>.ctype.<charmap>` in the output directory and each
 locale's `LC_CTYPE` is a symbolic link to it.
 
 The codecvt database is one file per codeset, named after it, next
-to the locale directories. After a header of eight offsets come four
-tries:
+to the locale directories. Its 32-byte header holds seven offsets,
+`mb_cur_max` and padding. Two tries follow:
 
 - `n_to_w`, keyed by the external bytes, whose leaf is the ordinal
   of the character;
 - `w_to_n`, keyed by the UTF-8 form of the internal `wchar_t`, whose
-  leaf is the offset of the multibyte string;
-- `utf8_to_ext`, keyed by the UTF-8 form of the UCS value, read only
-  under the `@UCS` modifier;
-- the transliteration trie.
+  leaf is the offset of the multibyte string.
 
-The new writer writes two of them: `utf8_to_ext_tab_off` equals
-`w_to_n_tab_off` (2.1), and the transliteration trie is one empty
-page (2.2).
+`utf8_to_ext_tab_off`, read under the `@UCS` modifier, equals
+`w_to_n_tab_off` (2.1). No runtime transliteration table is written
+(2.2). The former header had eight offsets and occupied 36 bytes;
+its databases must be regenerated before use with the new readers.
 
 A trie is a
 sequence of pages of 256 words, one page per byte of a key prefix,
 numbered in depth-first order with page 0 the root. A word is
 `UINT_MAX` for no character, the high bit and a page number to
-continue, or a leaf. After the tries come the (internal, UCS) pairs
-in the order of the external strings, the two names, the multibyte
-strings NUL-terminated, and the transliteration data.
+continue, or a leaf. Immediately after the tries come the (internal,
+UCS) pairs in the order of the external strings, the two names,
+and the multibyte strings, NUL-terminated.
 
 `LC_COLLATE` is a header of 364 bytes: 26 words of offsets, counts
 and flags, three bytes for the longest weight, the number of levels
@@ -319,11 +317,11 @@ check settled that reading: 145 of the 20080 values of `locale -k`
 differ from the model only by transliteration, and all are explained
 by it. So the back end needs the table in memory whatever it writes.
 
-The second use the library has never had. The old compiler writes
+The second use the library has never had. The old compiler wrote
 the table into the per-codeset codecvt database as a fourth trie
-and a block of alternatives. The one reader, `__rw_xlit`, is called
+and a block of alternatives. The former reader, `__rw_xlit`, was called
 from a block of `__rw_libstd_do_out` guarded by a literal zero, and
-the guard was there in the 2005 import. The bytes it writes are also
+the guard was there in the 2005 import. The bytes it wrote were also
 wrong by glibc's reading:
 
 - the database is per codeset and the first locale built writes it,
@@ -370,10 +368,17 @@ an empty table?
   and the readers, after acceptance, in the commit that removes the
   old compiler.
 
-**Recommendation.** (b) now, (d) with the removal of the old
-compiler. The step 3 use is kept in full; the model's table is the
-one glibc's `localedef` builds, precedence included, and that is the
-one the narrow strings need.
+**Decision, implemented.** (b) preserved the header during acceptance.
+After the old compiler's removal, (d) removes the empty root page,
+its header offset and accessor, and the disabled runtime lookup.
+Each codeset image is 1028 bytes smaller: 1024 bytes for the page
+and four for the offset. The character pairs follow the conversion
+tries directly. Old codeset images must be regenerated; the format
+has no version discriminator.
+
+The step 3 use is kept in full; the model's table is the one glibc's
+`localedef` builds, precedence included, and that is the one the
+narrow strings need.
 
 ### 2.3 Characters outside the collation table
 
@@ -941,7 +946,7 @@ writes the vector. Three helpers are shared:
   then narrow, and the pool returns each string's offset from the
   end of the header. Every writer computes its offsets the same way,
   and the order of insertion is the order on disk.
-- A trie builder. The four codecvt tries and the four collate tries
+- A trie builder. The two codecvt tries and the four collate tries
   have one page encoding and one depth-first numbering. The builder
   takes a sorted sequence of (key bytes, leaf) and yields the pages
   in number order, with the first and last byte of each for the
@@ -1017,13 +1022,12 @@ two trees, and `cmp` on the file the step writes.
   structural comparison in place of `cmp` for the codecvt file. In
   the vector of 2.1 (d) the `wchar_t` is the key and no UTF-8 step
   remains.
-- The format does not change in this plan; the codecvt file uses
-  an aliasing the header already allows. 2.2 (d) is the first
-  format commit after acceptance, with its readers; 2.1 (d), the
-  vector of hybrid records, is the shape of the redesign that
-  follows, once the two tries have been worked through.
-- The transliteration table is read and used for the narrow strings,
-  and written empty.
+- Acceptance preserved the header, using an alias it already
+  allowed. The subsequent format change of 2.2 (d) removes the
+  runtime transliteration offset and page, together with their
+  reader. 2.1 (d), the vector of hybrid records, remains deferred.
+- The compiler reads and uses transliteration for narrow locale
+  strings. The codecvt database has no transliteration table.
 - The undefined characters sort last, POSIX's order and the
   library's rule, one shared row; the `wcsxfrm` check is done and
   recorded in 2.3; the warning counts and does not block output.
@@ -1094,9 +1098,8 @@ compiler could go: those fixtures rewritten, and a home for the
 `localedef --locale-mode`. 1d00e9d5 and d535a43b did both;
 `plan-localedef-removal.md` chapter 6 has the result.
 
-Three decisions of this plan were not carried out, and each is a
-`TODO` entry: "The transliteration page and its dead reader" (2.2
-(d)), "The wide `LC_CTYPE` table covers the charmap, glibc's rule not
-revisited" (3.3) and "The vector of hybrid records" (2.1 (d)). A
-fourth, the codecvt oracle of 3.5 (a), was carried out later:
-7c4a9e31, `bin/oracle/codecvt.cpp`.
+Two decisions remain `TODO` entries: the wide `LC_CTYPE` repertoire
+(3.3) and the vector of hybrid records (2.1 (d)). The transliteration
+page and its dead reader have been removed (2.2 (d)). The codecvt
+oracle of 3.5 (a) was carried out in 7c4a9e31,
+`bin/oracle/codecvt.cpp`.

@@ -1036,10 +1036,10 @@ name.
   (32-bit words); `mb_cur_max`. After it the `__rw_upper_elm`,
   `__rw_lower_elm` and `__rw_mask_elm` arrays, ascending by
   character, then the two names.
-- `__rw_codecvt_t` (one file per codeset at the locale root): eight
+- `__rw_codecvt_t` (one file per codeset at the locale root): seven
   offsets, `codeset_off`, `charmap_off`, `n_to_w_tab_off`,
   `w_to_n_tab_off`, `utf8_to_ext_tab_off`, `wchar_off`,
-  `xliteration_off`, `codecvt_ext_off`, and `mb_cur_max`. A trie is
+  `codecvt_ext_off`, and `mb_cur_max`, padded to 32 bytes. A trie is
   pages of 256 words: `UINT_MAX` for none, bit 31 and a page number
   to continue, or a leaf.
 
@@ -1055,12 +1055,17 @@ The writers are `write_ctype` (`util/localedef/wctype.cpp`) and
   table covers the charmap").
 - A narrow entry is written for a character the charmap encodes in
   one byte, by its first definition.
-- The codecvt writer (171a8670) writes `n_to_w` and `w_to_n`, sets
+- The codecvt writer writes `n_to_w` and `w_to_n`, sets
   `utf8_to_ext_tab_off` equal to `w_to_n_tab_off` (decided in
-  `plan-localedef-backend.md` 2.1), and writes one empty
-  transliteration page that the runtime never reads (`__rw_xlit`'s
-  only caller is compiled under `if (0)`; `TODO`, "The
-  transliteration page and its dead reader").
+  `plan-localedef-backend.md` 2.1), and places the character pairs
+  directly after the conversion tries. It writes no runtime
+  transliteration table; an unrepresentable character returns
+  `codecvt_base::error`. The compiler still transliterates narrow
+  locale strings through `pool.cpp`.
+- The old 36-byte codecvt header and empty transliteration page are
+  incompatible with this layout. Regenerate those codeset images
+  before using them with the new library and utilities (the backend
+  plan's 2.2).
 
 #### The state type
 

@@ -86,7 +86,6 @@ struct __rw_codecvt_t
     _RWSTD_UINT32_T w_to_n_tab_off;
     _RWSTD_UINT32_T utf8_to_ext_tab_off;
     _RWSTD_UINT32_T wchar_off;
-    _RWSTD_UINT32_T xliteration_off;
     _RWSTD_UINT32_T codecvt_ext_off;
 
     // the size of the longest multibyte character
@@ -133,9 +132,6 @@ struct __rw_codecvt_t
         return _RWSTD_CHAR_ARRAY (codecvt_ext_off);
     }
 
-    const _RWSTD_UINT32_T* get_xliteration_tab () const {
-        return _RWSTD_UINT_ARRAY (xliteration_off);
-    }
 };
 
 

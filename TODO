@@ -111,25 +111,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO Every codecvt database carries an unused transliteration table
-
-Each codeset file contains a 1024-byte table for replacing an
-unrepresentable character with an approximation. Every entry says
-there is no replacement. The only runtime lookup, =__rw_xlit= in
-=src/wcodecvt.cpp=, sits behind a condition that is always false.
-The compiler separately uses transliteration when a locale string
-must fit a narrow codeset. That use still matters.
-
-Fix: carry out the format change agreed in =plan-localedef-backend.md=
-section 2.2. Remove the empty page from =util/localedef/wcodecvt.cpp=,
-its offset and accessor from =__rw_codecvt_t=, and the disabled
-runtime lookup. Rebuild the databases for the new layout.
-
-Check: inspect the offsets in a regenerated codeset file. The
-character table must follow the conversion tables directly.
-=22.locale.codecvt= must match its baseline, and the format
-description in section 1.3 of the plan must match the new header.
-
 ** TODO Decide which wide characters an 8-bit locale should classify
 
 In =de_DE.ISO-8859-1=, glibc classifies Ā (U+0100) as a letter.

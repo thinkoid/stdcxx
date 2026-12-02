@@ -37,9 +37,8 @@
 // name: wchar_t is UCS-4 on every target the compiler is built for,
 // so the header's utf8_to_ext_tab_off is set to w_to_n_tab_off and
 // no third trie is written, and the pair holds the code point twice.
-// The transliteration trie is one root page with no entries and no
-// data after the strings: no reader uses it, and the old compiler's
-// depended on which locale of the codeset was built first.
+// Runtime transliteration has no table: an unrepresentable character
+// fails conversion. Locale-string transliteration belongs to pool.cpp.
 
 #include "cmap.h"
 #include "pool.h"
@@ -192,9 +191,8 @@ write_codecvt (const cmap_t &cmap, const image_names_t &names,
     hdr.n_to_w_tab_off      = 0;
     hdr.w_to_n_tab_off      = unsigned (n_to_w.size () * page_bytes);
     hdr.utf8_to_ext_tab_off = hdr.w_to_n_tab_off;
-    hdr.xliteration_off     =
+    hdr.wchar_off           =
         hdr.w_to_n_tab_off + unsigned (w_to_n.size () * page_bytes);
-    hdr.wchar_off           = hdr.xliteration_off + page_bytes;
     hdr.codeset_off         =
         hdr.wchar_off + unsigned (chars.size () * 2 * sizeof (wchar_t));
     hdr.charmap_off         =
@@ -208,17 +206,6 @@ write_codecvt (const cmap_t &cmap, const image_names_t &names,
 
     add_pages (n_to_w, 0, pool);
     add_pages (w_to_n, strings_off, pool);
-
-    // the transliteration root: no character leads anywhere
-    trie_page_t root;
-
-    for (unsigned i = 0; i != 256; ++i)
-        root.word [i] = UINT_MAX;
-
-    root.first = -1;
-    root.last  = -1;
-
-    add_pages (std::vector<trie_page_t> (1, root), 0, pool);
 
     for (std::size_t i = 0; i != chars.size (); ++i) {
 

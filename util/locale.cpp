@@ -2759,8 +2759,6 @@ print_charmap (const __rw::__rw_codecvt_t *cvt = 0)
                   << cvt->w_to_n_tab_off
                   << "\n#   utf8_to_ext_tab_off: "
                   << cvt->utf8_to_ext_tab_off
-                  << "\n#   xliteration_off: "
-                  << cvt->xliteration_off
                   << "\n#   wchar_off: "
                   << cvt->wchar_off
                   << "\n#   codeset_off: "
