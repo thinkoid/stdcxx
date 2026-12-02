@@ -111,23 +111,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO =locale --help= omits =-p= and suggests options can be combined
-
-The synopsis shows =locale [-ckhlw] name ...=. Following it can
-silently change the output: =locale -h -c decimal_point= prints
-the category name, while =locale -hc decimal_point= drops it. The
-parser reads the first option letter and recognizes =-ck= specially.
-It also accepts =-p=, which prints portable character-set names
-where available. The help omits that option.
-
-Fix: make =print_help= in =util/locale.cpp= follow the synopsis in
-=doc/stdlibref/localeutility.html=. Show separate arguments, the
-supported =-ck= spelling and the meaning of =-p=.
-
-Check: compare =locale --help= with the parser and the reference
-page. Run an example from the synopsis and the existing help checks
-in =run_utils -s=.
-
 ** TODO =run_utils= ignores its binary-directory option
 
 =run_locale_utils.sh= parses =-b= into =bindir=, but leaves =locale=
