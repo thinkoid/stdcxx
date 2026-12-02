@@ -579,7 +579,7 @@ test_string (const char*, const std::collate<charT>&,
 template <class charT>
 void
 test_weight_val (const char*, const std::collate<charT>&,
-                 charT, int, int, int, int, bool);
+                 charT, int, int, int, int);
 
 template <class charT>
 void
@@ -617,28 +617,28 @@ test_outside_charmap (const char* charTname, const std::collate<wchar_t>& co)
 
 // a two-byte character the collate table does not list collates by
 // UNDEFINED, IGNORE at every level in the test locale: its transform
-// is not empty, it compares as the test locale's position level has
-// it, and the narrow and wide facets agree (the narrow walk of the
-// collate trie moves into the sequence before it fails; the character
+// is empty and it does not change the weights of 'a'. The narrow
+// and wide facets agree (the narrow walk of the collate trie moves into the sequence before it fails; the character
 // must be decoded from its first byte)
-enum { UNDEF_ALONE = -1, UNDEF_AFTER_A = 1, UNDEF_BEFORE_A = -1 };
+enum { UNDEF_ALONE = -1, UNDEF_AFTER_A = 0, UNDEF_BEFORE_A = 0 };
 
 template <class charT>
 void
 test_undefined_multibyte (const char* charTname, const std::collate<charT>& co,
                           const charT* undef,    // the unlisted character
                           const charT* a_undef,  // 'a' then the character
-                          const charT* undef_a)  // the character then 'a'
+                          const charT* undef_a,  // the character then 'a'
+                          const charT* defined) // listed, with 'a's weights
 {
     typedef std::basic_string<charT> String;
 
     const charT a [] = { charT ('a'), charT () };
 
     const String xfrm = co.transform (undef, undef + c_strlen (undef));
-    rw_assert (!xfrm.empty (), __FILE__, __LINE__,
+    rw_assert (xfrm.empty (), __FILE__, __LINE__,
                "libstd std::collate<%s>::transform() of a two-byte "
-               "character the table does not list: expected a "
-               "non-empty string, got an empty one", charTname);
+               "character the table does not list: expected an "
+               "empty string, got a non-empty one", charTname);
 
     const String xfrm2 = co.transform (a_undef, a_undef + c_strlen (a_undef));
     rw_assert (!xfrm2.empty (), __FILE__, __LINE__,
@@ -665,20 +665,33 @@ test_undefined_multibyte (const char* charTname, const std::collate<charT>& co,
                    "expected %d, got %d",
                    charTname, rows [i].what, rows [i].expect, ret);
     }
+
+    // The listed character has a position directive where 'a' has
+    // a forward one, but both are ignored at that level.
+    const charT* const end = defined + c_strlen (defined);
+    rw_assert (0 == co.compare (defined, end, a, a + 1),
+               __FILE__, __LINE__, "collate<%s>: U+00E8 equals 'a'", charTname);
+    rw_assert (co.transform (defined, end) == co.transform (a, a + 1),
+               __FILE__, __LINE__, "collate<%s>: equal U+00E8 and 'a' keys",
+               charTname);
+    rw_assert (co.hash (defined, end) == co.hash (a, a + 1),
+               __FILE__, __LINE__, "collate<%s>: equal U+00E8 and 'a' hashes",
+               charTname);
 }
 
 static void
 test_undefined_multibyte (const char* charTname, const std::collate<char>& co)
 {
     test_undefined_multibyte (charTname, co,
-                              "\xc3\xa9", "a\xc3\xa9", "\xc3\xa9" "a");
+                              "\xc3\xa9", "a\xc3\xa9", "\xc3\xa9" "a",
+                              "\xc3\xa8");
 }
 
 static void
 test_undefined_multibyte (const char* charTname, const std::collate<wchar_t>& co)
 {
     test_undefined_multibyte (charTname, co,
-                              L"\xe9", L"a\xe9", L"\xe9" L"a");
+                              L"\xe9", L"a\xe9", L"\xe9" L"a", L"\xe8");
 }
 
 /**************************************************************************/
@@ -724,27 +737,27 @@ check_libstd_test_locale (const char* charTname)
         // correct weight for each level.
 
 #undef TEST
-#define TEST(ch, w0, w1, w2, w3, w3_is_fp)                              \
-        test_weight_val (charTname, co, charT (ch), w0, w1, w2, w3, w3_is_fp)
+#define TEST(ch, w0, w1, w2, w3)                                  \
+        test_weight_val (charTname, co, charT (ch), w0, w1, w2, w3)
 
-        TEST ('a',       6, IGNORE,      2, IGNORE, false);
-        TEST ('b',       5, IGNORE,      2, IGNORE, true);
-        TEST ('c',       7, IGNORE,      2,      7, true);
-        TEST ('d',       8,      6,      2, IGNORE, true);
-        TEST ('e',     139, IGNORE,      2, IGNORE, true);
-        TEST ('f',      30, IGNORE,      2, IGNORE, true);
-        TEST ('g',      58, IGNORE,      2, IGNORE, true);
-        TEST ('h',      12, IGNORE,     12,     12, false);
-        TEST ('i',      13, IGNORE,     13,     13, false);
-        TEST ('j',      14, IGNORE,     14,     14, false);
-        TEST ('k',      15, IGNORE,     15,     15, false);
-        TEST ('0',      16, IGNORE,      4, IGNORE, true);
-        TEST ('1',      17, IGNORE,      4,     16, true);
-        TEST ('2',      18, IGNORE,      4, IGNORE, true);
-        TEST ('3',      19, IGNORE,      4, IGNORE, true);
-        TEST ('l',  IGNORE, IGNORE, IGNORE, IGNORE, true);
-        TEST ('m',      22, IGNORE,      2,    128, true);
-        TEST ('n',      22, IGNORE,      2,      2, true);
+        TEST ('a',       6, IGNORE,      2, IGNORE);
+        TEST ('b',       5, IGNORE,      2, IGNORE);
+        TEST ('c',       7, IGNORE,      2,      7);
+        TEST ('d',       8,      6,      2, IGNORE);
+        TEST ('e',     139, IGNORE,      2, IGNORE);
+        TEST ('f',      30, IGNORE,      2, IGNORE);
+        TEST ('g',      58, IGNORE,      2, IGNORE);
+        TEST ('h',      12, IGNORE,     12,     12);
+        TEST ('i',      13, IGNORE,     13,     13);
+        TEST ('j',      14, IGNORE,     14,     14);
+        TEST ('k',      15, IGNORE,     15,     15);
+        TEST ('0',      16, IGNORE,      4, IGNORE);
+        TEST ('1',      17, IGNORE,      4,     16);
+        TEST ('2',      18, IGNORE,      4, IGNORE);
+        TEST ('3',      19, IGNORE,      4, IGNORE);
+        TEST ('l',  IGNORE, IGNORE, IGNORE, IGNORE);
+        TEST ('m',      22, IGNORE,      2,    128);
+        TEST ('n',      22, IGNORE,      2,      2);
 
         // make sure that strings collate the way we expect them to
 
@@ -764,6 +777,16 @@ check_libstd_test_locale (const char* charTname)
         // element comes after fewer IGNOREd ones collates first,
         // whatever the weights: "m" (128) before "ln" (IGNORE, 2)
         test_string (charTname, co, "m", "ln", -1);
+
+        // Ignored-only runs add neither weights nor level separators.
+        // A trailing IGNORE has no following position to affect.
+        test_string (charTname, co, "a", "al", 0);
+        test_string (charTname, co, "a", "la", 0);
+        test_string (charTname, co, "m", "ml", 0);
+        test_string (charTname, co, "m", "lm", -1);
+        test_string (charTname, co, "l", "", 0);
+        test_hash (charTname, co, "a", "al");
+        test_hash (charTname, co, "m", "ml");
 
 
         // two strings that compare identically must hash
@@ -988,7 +1011,7 @@ test_string (const char* charTname, const std::collate<charT>& co,
 template <class charT>
 void
 test_weight_val (const char* charTname, const std::collate<charT>& co,
-                 charT ch, int w1a, int w1b, int w2, int w3, bool w3_is_fp)
+                 charT ch, int w1a, int w1b, int w2, int w3)
 {
     int w [3][2] = { { w1a, w1b }, { w2, IGNORE }, { w3, IGNORE } };
 
@@ -1013,8 +1036,6 @@ test_weight_val (const char* charTname, const std::collate<charT>& co,
                     }
                     expected += charT (w [i][k]);
                 }
-                else if (i == 2 && k == 0 && w3_is_fp)
-                    expected += charT (_RWSTD_CHAR_MAX);
             }
 
             // mark the end of the pass
@@ -1027,13 +1048,15 @@ test_weight_val (const char* charTname, const std::collate<charT>& co,
                 if (w [i][k] != IGNORE) {
                     expected += charT (w [i][k]);
                 }
-                else if (i == 2 && k == 0 && w3_is_fp)
-                    expected += charT (_RWSTD_WCHAR_MAX);
             }
 
             expected += charT (1);
         }
     }
+
+    // A string ignored at every level compares equal to the empty string.
+    if (!w1a && !w1b && !w2 && !w3)
+        expected.clear ();
 
     // get the transformed string
     const String actual = co.transform (&ch, &ch + 1);
@@ -1533,9 +1556,117 @@ check_NUL (const char* charTname)
 
 template <class charT>
 void
+check_position (const char* charTname)
+{
+    static const char charmap [] = {
+        "<code_set_name> position\n"
+        "<mb_cur_max> 1\n<mb_cur_min> 1\n"
+        "CHARMAP\n"
+        "<d> \\x64\n<l> \\x6c\n<m> \\x6d\n<n> \\x6e\n"
+        "END CHARMAP\n"
+    };
+
+    static const struct {
+        const char* lhs;
+        const char* rhs;
+        int         forward;
+        int         backward;
+    } rows [] = {
+        { "",      "l",    0,  0 },
+        { "l",     "ll",   0,  0 },
+        { "l",     "m",   -1, -1 },
+        { "m",     "ml",   0, -1 },
+        { "m",     "lm",  -1,  0 },
+        { "n",     "lm",  -1,  1 },
+        { "lm",    "lln", -1, -1 },
+        { "mn",    "nm",  -1,  1 },
+        { "d",     "mn",   0, -1 },
+        { "mlln",  "mln",  1,  1 },
+        { "m",     "mll",  0, -1 }
+    };
+
+    const char* const root = std::getenv (LOCALE_ROOT);
+    if (0 == root)
+        return;
+
+    const std::string cmfile = std::string (root) + SLASH "position.cm";
+    if (std::size_t (-1) == rw_fwrite (cmfile.c_str (), charmap)) {
+        rw_assert (false, __FILE__, __LINE__, "writing position charmap");
+        return;
+    }
+
+    for (int backward = 0; backward != 2; ++backward) {
+        const char* const name = backward ? "position-back" : "position-fwd";
+        const std::string srcfile = std::string (root) + SLASH + name + ".src";
+        std::string source = "LC_COLLATE\norder_start ";
+        source += backward ? "backward" : "forward";
+        source += ",position\n<m>\n<n>\n<l> IGNORE\n"
+                  "<d> \"<m><n>\"\norder_end\nEND LC_COLLATE\n";
+
+        if (std::size_t (-1) == rw_fwrite (srcfile.c_str (), source.c_str ())) {
+            rw_assert (false, __FILE__, __LINE__, "writing position source");
+            continue;
+        }
+
+        const char* const locname =
+            rw_localedef ("-w", srcfile.c_str (), cmfile.c_str (), name);
+        rw_assert (0 != locname, __FILE__, __LINE__, "building %s", name);
+        if (0 == locname)
+            continue;
+
+        const std::locale loc (locname);
+        const std::collate<charT>& co =
+            std::use_facet<std::collate<charT> >(loc);
+
+        for (std::size_t i = 0; i != sizeof rows / sizeof *rows; ++i) {
+            const int expect = backward ? rows [i].backward : rows [i].forward;
+            test_table_string (charTname, co, rows [i].lhs, rows [i].rhs, expect);
+            test_table_string (charTname, co, rows [i].rhs, rows [i].lhs, -expect);
+
+            charT lhs [16], rhs [16];
+            widen (lhs, rows [i].lhs);
+            widen (rhs, rows [i].rhs);
+            const std::basic_string<charT> a =
+                co.transform (lhs, lhs + c_strlen (lhs));
+            const std::basic_string<charT> b =
+                co.transform (rhs, rhs + c_strlen (rhs));
+            const int order = a < b ? -1 : b < a;
+            rw_assert (order == expect, __FILE__, __LINE__,
+                       "%s collate<%s>::transform (%s, %s): expected %d, got %d",
+                       name, charTname, rows [i].lhs, rows [i].rhs, expect, order);
+            if (0 == expect)
+                test_hash (charTname, co, rows [i].lhs, rows [i].rhs);
+        }
+
+        // Long ignored runs still compare by count before weights.
+        // In a backward pass the ignored suffix precedes the weight.
+        std::basic_string<charT> a (128, charT ('l'));
+        std::basic_string<charT> b (129, charT ('l'));
+        if (backward) {
+            a.insert (a.begin (), charT ('n'));
+            b.insert (b.begin (), charT ('m'));
+        }
+        else {
+            a += charT ('n');
+            b += charT ('m');
+        }
+        rw_assert (co.compare (a.data (), a.data () + a.size (),
+                              b.data (), b.data () + b.size ()) == -1,
+                   __FILE__, __LINE__, "%s collate<%s>: 128 IGNOREs before 129",
+                   name, charTname);
+        rw_assert (co.transform (a.data (), a.data () + a.size ())
+                   < co.transform (b.data (), b.data () + b.size ()),
+                   __FILE__, __LINE__, "%s collate<%s>: long position keys",
+                   name, charTname);
+    }
+}
+
+template <class charT>
+void
 do_test (const char* charTname)
 {
     check_libstd_test_locale<charT> (charTname);
+    check_position<charT> (charTname);
     check_codepoint<charT> (charTname);
     check_libstd<charT> (charTname);
     check_libc<charT> (charTname);

@@ -93,36 +93,22 @@ The scripts under =bin= and the nightly run: building the
 configurations, running their suites and comparing the tables with
 their pins.
 
+** TODO Re-pin the collation regression checks in the other seven configurations
+
+The ignored-character repair adds 150 assertions to =22.locale.collate=.
+GCC 15D measures 146033 assertions in that row and 12345234 overall,
+with all 277 programs passing. Its pin is updated. The other seven
+configurations retain 145883 in that row until measured.
+
+Fix: derive their pins from full runs and update the baseline reference.
+
+Check: the normalized tables match their pins with no failed assertion,
+non-zero exit or signal. Attribute every changed row to its change.
+
 * Locales
 
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
-
-** TODO Ignored characters can reverse a comparison or break a tie
-
-In =sv_SE.UTF-8= the library sorts ü after ÿ. They tie through the
-first three collation levels. At the fourth, ü has no weight and ÿ
-has one. The string with no weighted character left should come
-first. Instead, =__rw_process_offsets= in =src/collate.cpp= puts the
-largest character value in the sort key for the ignored ü. The same
-marker makes è sort after =a= in the =22.locale.collate= test locale,
-where their weights should tie.
-
-In =en_US.UTF-8= the library also sorts é after é>. Here the first
-difference in the keys is an extra separator in the key for é>.
-The function writes an end-of-level separator each time the sorting
-direction changes, even when that run contributes no weight.
-
-Fix: emit one separator per level. At a level marked =position=,
-encode how many ignored elements precede each weighted element and
-omit trailing ignored elements (POSIX XBD 7.3.2.3). Keep backward
-runs in their specified order. The database already holds the weights
-and directions.
-
-Check: both facets sort ü before ÿ in Swedish, é before é> in US
-English, and è equal to =a= in the test locale. Compare the sort
-keys by level and rerun the collation oracle for =en_US=, =sv_SE=,
-=fa_IR= and =ml_IN=.
 
 ** TODO =localedef= accepts impossible positions for the monetary sign and symbol
 
@@ -142,6 +128,28 @@ limits to positive, negative, domestic and international fields.
 Check: compile inputs at each limit and one above it. The diagnostic
 must name the offending field. All 502 entries in =SUPPORTED= should
 remain free of these diagnostics.
+
+** TODO The collation oracle treats unlisted Persian and Malayalam characters as ordinary libc comparisons
+
+With the ignored-character repair, the oracle over =fa_IR.UTF-8= still
+reports 90 random-pair disagreements per facet and one single-character
+inversion. All involve U+061D. Over =ml_IN.UTF-8= it reports 439 per
+facet and one inversion; all involve U+0D00, U+0D04, U+0D3B or U+0D3C.
+The ranges are ASCII, Latin through U+024F and the locale's script,
+50000 random pairs with seed 1. The word comparisons pass.
+
+Those characters are unlisted in the collation sources, without an
+=UNDEFINED= rule. POSIX XBD 7.3.2.4 puts unlisted characters after
+listed ones. The oracle has independent expectations for this case
+in =zh_CN.UTF-8= only. These disagreements predate the repair.
+
+Fix: establish each remaining pair's order from the locale definitions
+and add explicit oracle expectations and reversed-operand checks.
+Do not exempt every pair containing an unlisted character.
+
+Check: the Persian and Malayalam runs distinguish expected differences
+from failures. Perturbing either facet's order must still fail, even
+when the wrong order agrees with libc.
 
 ** TODO The locale listing test rejects valid names and overlooks stray files
 
@@ -895,6 +903,16 @@ the record. They go under =doc/notes= with the =ref-= prefix. Each
 entry names the document, what it must answer and where the material
 is. They are prose: no check beyond a reading. Roughly in order of
 payback.
+
+** TODO =ref-locale.md= 11.5 retains two completed items
+
+The open list says transforms never unmap the codecvt database, but
+fb923e80 added =__rw_cvt_mapping= to release it. The list also names
+an element-trie documentation entry that has left =TODO=; chapter
+11.2 already describes the tries and their leaf table.
+
+Fix: remove the obsolete open items after checking them against the
+current implementation and queue.
 
 ** TODO The sanitizer recipe of =analysis-locale-mt-race.md= instruments =localedef=
 

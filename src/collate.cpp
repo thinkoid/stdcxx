@@ -147,8 +147,12 @@ __rw_process_offsets (__rw::__rw_collate_t *impl,
         const unsigned int** cur_start = start;
         const unsigned int** cur_end = start;
 
-        if (*cur_start == *end)
+        if (cur_start == end)
             return;
+
+        // Keep positions before a weight, but not after the last one.
+        // The existing IGNORE marks encode that count in unary.
+        typename _STR_T::size_type weight_end = out.size ();
 
         do {
             // calculate the order from the bitmask order in front of each
@@ -171,19 +175,25 @@ __rw_process_offsets (__rw::__rw_collate_t *impl,
 
                     // qualify the call to make sure the function
                     // is found during lookup when declared static
+                    const typename _STR_T::size_type before = out.size ();
                     __rw::__rw_append_weight (impl, weightp, out);
+                    if (out.size () != before)
+                        weight_end = out.size ();
                 }
                 break;
 
             case 1:
                 // backward weight type
-                for (cur = cur_end - 1; cur >= cur_start; cur --) {
-                    const unsigned int* weightp = *cur;
+                for (cur = cur_end; cur != cur_start; ) {
+                    const unsigned int* weightp = *--cur;
                     weightp = weightp + 1 + pass * impl->longest_weight;
 
                     // qualify the call to make sure the function
                     // is found during lookup when declared static
+                    const typename _STR_T::size_type before = out.size ();
                     __rw::__rw_append_weight (impl, weightp, out);
+                    if (out.size () != before)
+                        weight_end = out.size ();
                 }
                 break;
 
@@ -209,15 +219,18 @@ __rw_process_offsets (__rw::__rw_collate_t *impl,
                     else {
                         // qualify the call to make sure the function
                         // is found during lookup when declared static
+                        const typename _STR_T::size_type before = out.size ();
                         __rw::__rw_append_weight (impl, weightp, out);
+                        if (out.size () != before)
+                            weight_end = out.size ();
                     }
                 }
                 break;
 
             case 3:
                 // backward,position weight type
-                for (cur = cur_end - 1; cur >= cur_start; cur --) {
-                    const unsigned int* weightp = *cur;
+                for (cur = cur_end; cur != cur_start; ) {
+                    const unsigned int* weightp = *--cur;
                     weightp = weightp + 1 + pass * impl->longest_weight;
                     // non-ignore value will collate first
                     if (*weightp == 0) {
@@ -228,21 +241,31 @@ __rw_process_offsets (__rw::__rw_collate_t *impl,
 
                         out += ign;
                     }
-                    else
+                    else {
                         // qualify the call to make sure the function
                         // is found during lookup when declared static
+                        const typename _STR_T::size_type before = out.size ();
                         __rw::__rw_append_weight (impl, weightp, out);
+                        if (out.size () != before)
+                            weight_end = out.size ();
+                    }
                 }
                 break;
             }
 
-            // append a 1 to designate the end of the pass
-            typedef typename _STR_T::value_type CharT;
-            out += CharT (1);
-
             cur_start = cur_end;
         } while (cur_end != end);
+
+        // A direction change is not the end of a collation level.
+        // Trailing IGNOREs have no subsequent element to position.
+        out.resize (weight_end);
+        typedef typename _STR_T::value_type CharT;
+        out += CharT (1);
     }
+
+    // All-IGNORE strings compare and hash like the empty string.
+    if (out.size () == impl->num_weights)
+        out.clear ();
 }
 
 static int

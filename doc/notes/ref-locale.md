@@ -1787,8 +1787,13 @@ paths:
 consecutive rows by the level's two direction bits in each row's
 first word: forward, backward, and the two `position` forms. A
 `position` level writes `CHAR_MAX` or `WCHAR_MAX` for an element
-ignored there. Each level ends with the value 1. A wide weight is one
-`wchar_t`. A narrow weight is spelled with run bytes of `CHAR_MAX - 1`,
+ignored there. These marks encode the count before the next weighted
+element in unary: fewer marks sort first, since a weight starts below
+the mark. The walk remembers the end of the last emitted weight and
+discards any marks after it. Each level ends with one value 1, after
+all its direction runs. A string ignored at every level has an empty
+transform, so it compares and hashes like the empty string. A wide
+weight is one `wchar_t`. A narrow weight is spelled with run bytes of `CHAR_MAX - 1`,
 each worth `CHAR_MAX - 2`, and a final byte from 1 to `CHAR_MAX - 2`:
 prefix-free and below the mark (92546b5c,
 `analysis-collate-transform.md`). A zero or `UINT_MAX` weight writes
@@ -1907,15 +1912,16 @@ exception. An extension.
 
 | program | covers | 15D |
 |---|---|---|
-| `22.locale.collate` | the test locale's table order, five pairs, narrow and wide, and their agreement; a `codepoint_collation` locale; the byname facets over sorted fixtures of six definitions built with `-w --no_position`; `transform` and `compare` against `strxfrm` and `strcoll` in the C library's single-byte locales; embedded NULs; `hash`; a wide character outside the charmap | 145883 |
+| `22.locale.collate` | the test locale's table order and direction changes; forward and backward position levels, ignored-only strings, trailing ignored elements and weight expansions; a `codepoint_collation` locale; the byname facets over sorted fixtures of six definitions built with `-w --no_position`; `transform` and `compare` against `strxfrm` and `strcoll` in the C library's single-byte locales; embedded NULs; `hash`; a wide character outside the charmap | 146033 |
 | `22.locale.collate.stdcxx-1010` (regress) | sorting with a French locale, falling back on `"C"` | NOUT |
 | `22.locale.messages` | `has_facet`, `open` and `close` with a double close, descriptor leaks, `get` through the catalog locale's `codecvt`, `NLSPATH`, a stress loop | 366 |
 | `22.locale.messages.mt` | racing `open` and `close` | 600 |
 | `22.locale.messages.stdcxx-542` (regress) | four catalogs opened and closed in reverse order | 0 |
 
-No row fails on the 15D pin. The fixtures build with `--no_position`,
-so the `position` levels of `TODO`'s ignored-element entry are not in
-the suite. `check_libc` skips multibyte C library locales (a `FIXME`
+No row fails on the 15D pin. The sorted-word fixtures build with
+`--no_position`; dedicated test locales exercise both position
+directions and transitions between direction runs. `check_libc`
+skips multibyte C library locales (a `FIXME`
 in `22.locale.collate.cpp`). `TODO` "Calls EDG matches to no function"
 names `22.locale.collate.cpp:1159`; "Tests that GCC and Clang let
 through" names `22.locale.messages.cpp:600` (`getcwd`) and
@@ -1936,13 +1942,24 @@ when the word, random or single-character checks meet those pairs.
 Other unexplained differences still fail; the exception does not
 cover every string containing U+743B or another unlisted character.
 
+The ignored-element repair leaves the first three levels of Swedish
+ü and ÿ equal. At the fourth, ü now has only the level terminator;
+ÿ still has its weight, so ü sorts first. English é and é> now tie
+through three levels: the ignored `>` no longer adds a separator at
+the direction change. At the fourth level é's key is a prefix, so
+é sorts first. In the test locale è and `a` have equal weights;
+the ignored-only position level now gives them equal transforms and
+hashes. A run of ignored elements before a weight still sorts by
+its count, and each backward run still reverses elements without
+reversing the weights of an expansion within an element.
+
 ### 11.5 Open
 
-- `TODO` "A character ignored at a level sorts after a weight there"
-  (Locales): the `position` mark puts a string with a trailing ignored
-  element after the same string without it, against XBD 7.3.2.3;
-  the fix is a count spelling in `__rw_process_offsets`. Check: the
-  oracle over `en_US`, `sv_SE`, `fa_IR` and `ml_IN`.
+- `TODO` "The collation oracle treats unlisted Persian and Malayalam
+  characters as ordinary libc comparisons" (Locales): the oracle's
+  remaining differences involve characters the sources leave unlisted,
+  without an `UNDEFINED` rule. These need independent expectations,
+  as the Chinese checks of 11.4 have.
 - `TODO` "The collate image's element tries and their leaf table"
   (Documentation): 11.2 states its facts; the entry can leave with
   this chapter.
