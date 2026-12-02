@@ -149,8 +149,11 @@ $(DEPENDDIR)/localedb.d: $(DEPENDDIR) $(NLSDIR)/SUPPORTED
                    "$$""(NLSDIR)/charmaps/$$cname" >> $@;                   \
           done;)
 
-# tell makefile.rules to include the generated dependencies file
-DEPS := $(DEPENDDIR)/localedb.d
+# Explicit utility goals link several objects, so makefile.rules cannot
+# select their dependencies by the goal name alone. Include every object's
+# dependencies along with those of the locale databases.
+DEPS := $(DEPENDDIR)/localedb.d \
+        $(patsubst %.o,$(DEPENDDIR)/%.d,$(OBJS))
 
 # do any directory specific cleanup using the realclean target
 realclean: clean dependclean

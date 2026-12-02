@@ -111,24 +111,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO Editing a header can leave =localedef= built from incompatible objects
-
-After a change to =util/localedef/cmap.h=, an incremental build can
-combine two different layouts of =cmap_t= in one executable. An
-earlier build hung in its destructor this way. In an up-to-date
-build, asking make to treat =cmap.h= as newer schedules no work.
-Treating =ldef.cpp= as newer recompiles it and relinks the tool.
-
-=etc/config/GNUmakefile.bin= tracks which locale sources go into a
-database, but gives make no header dependencies for the C++ objects.
-
-Fix: generate and include a dependency file for each utility object
-as the library build does, or list the header dependencies explicitly.
-
-Check: change the timestamp of =cmap.h= in a scratch checkout.
-Every object that includes it, directly or indirectly, must rebuild,
-and =localedef= must relink. A second make must do no work.
-
 ** TODO A UTF-8 charmap can find a character by name and reject its own bytes
 
 In a test charmap, looking up =<U00200000>= by name or number returns
