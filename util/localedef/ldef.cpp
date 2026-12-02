@@ -61,7 +61,7 @@
 
 #include <cerrno>    // for errno
 #include <climits>   // for UINT_MAX
-#include <cstdio>    // for printf(), fwrite(), fopen()
+#include <cstdio>    // for printf(), rename()
 #include <cstdlib>   // for strtol()
 #include <cstring>   // for strcmp(), strerror(), strrchr()
 #include <ctime>     // for clock()
@@ -69,8 +69,13 @@
 #include <string>
 #include <vector>
 
-#include <sys/stat.h>   // for mkdir(), stat()
-#include <unistd.h>     // for symlink(), unlink()
+#include <stdlib.h>     // for mkstemp()
+#include <sys/stat.h>   // for mkdir(), stat(), fchmod(), umask()
+#include <unistd.h>     // for symlink(), unlink(), write(), close()
+
+#ifndef _RWSTD_NO_PURE_C_HEADERS
+extern "C" int mkstemp (char*) _LIBC_THROWS();
+#endif
 
 
 static void
@@ -937,27 +942,77 @@ make_dirs (const std::string &dir)
 }
 
 
-// Writes one image as the file name in dir.
+// A descriptor write may be short or interrupted without being an error.
+static bool
+write_image (int fd, const std::vector<char> &image)
+{
+    std::size_t pos = 0;
+
+    while (pos != image.size ()) {
+        const ssize_t n = write (fd, &image [pos], image.size () - pos);
+        if (n < 0) {
+            if (EINTR == errno)
+                continue;
+            return false;
+        }
+        if (0 == n) {
+            errno = EIO;
+            return false;
+        }
+        pos += std::size_t (n);
+    }
+
+    return true;
+}
+
+
+// Publish only a complete, closed image: shared-file existence tells other
+// builders that the image is ready. See ref-locale.md, section 6.
 static bool
 write_file (const std::string &dir, const char *name,
             const std::vector<char> &image, diag_t &diag)
 {
-    const std::string path = dir + '/' + name;
+    const std::string path    = dir + '/' + name;
+    const std::string pattern = dir + "/." + name + ".XXXXXX";
 
-    std::FILE* const file = std::fopen (path.c_str (), "wb");
+    std::vector<char> temporary (pattern.begin (), pattern.end ());
+    temporary.push_back ('\0');
 
-    if (!file)
+    const int fd = mkstemp (&temporary [0]);
+    if (fd < 0)
         return diag.error (e_openwr, nowhere, "%s cannot be opened for "
                            "writing: %s", path.c_str (),
                            std::strerror (errno));
 
-    const bool written =
-           image.empty ()
-        || 1 == std::fwrite (&image [0], image.size (), 1, file);
+    // mkstemp starts at 0600. Retain an existing file's permissions, or
+    // use the same mode as fopen("wb") for a new file.
+    struct stat st;
+    mode_t mode;
 
-    if (0 != std::fclose (file) || !written)
+    if (0 == stat (path.c_str (), &st))
+        mode = st.st_mode & 0777;
+    else {
+        const mode_t mask = umask (0);
+        umask (mask);
+        mode = 0666 & ~mask;
+    }
+
+    int error = 0;
+
+    if (0 != fchmod (fd, mode) || !write_image (fd, image))
+        error = errno;
+
+    if (0 != close (fd) && 0 == error)
+        error = errno;
+
+    if (0 == error && 0 != std::rename (&temporary [0], path.c_str ()))
+        error = errno;
+
+    if (error) {
+        unlink (&temporary [0]);
         return diag.error (e_openwr, nowhere, "%s could not be written: %s",
-                           path.c_str (), std::strerror (errno));
+                           path.c_str (), std::strerror (error));
+    }
 
     return true;
 }

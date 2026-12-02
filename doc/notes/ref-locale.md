@@ -285,8 +285,17 @@ codeset, its seed, is built alone and writes the codeset's shared
 files; every other locale waits for all the seeds
 (`etc/config/GNUmakefile.bin:116`). A locale whose `LC_CTYPE` copies
 another definition than its seed's, the `am_ET` and `tr_TR` groups,
-still writes its ctype file beside a sibling built at once; `TODO`
-has the entry, "`localedef` writes the shared files in place".
+can still write its ctype file beside a sibling built at once.
+
+Every image is written to a unique hidden temporary file in its
+destination directory, closed successfully, then renamed to its final
+name. A shared file's existence therefore means its complete image is
+available, even when two builders both found it absent. A failed write,
+close or rename removes the temporary file and leaves any existing
+image untouched. New files follow the process umask; replacements
+retain the destination's permission bits. A killed process may leave
+a hidden temporary file, which later builds ignore. Publication is
+atomic for each image, not for the locale's entire set of categories.
 
 UTF-8 charmaps retain the historical range `0..0x7fffffff`, including
 surrogates and values above the Unicode ceiling. Their name, numeric

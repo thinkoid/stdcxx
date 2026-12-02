@@ -111,28 +111,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO A failed =localedef= write can leave a partial database that a retry accepts
-
-A clean build of =de_DE.ISO-8859-1= writes a 4534-byte shared
-=LC_CTYPE= file. With a 4096-byte file-size limit the build fails,
-but leaves 4096 bytes under the final name. Run it again without
-the limit: it succeeds and keeps the short file. =share_ctype= and
-=share_codecvt= in =util/localedef/ldef.cpp= use existence as the
-test that another locale has finished writing the file.
-
-The same window exists during parallel builds. The makefile builds
-one locale per codeset first, but later locales can share a different
-=LC_CTYPE= file that the first locale did not need.
-
-Fix: write each image to a temporary file in the destination directory.
-Close it successfully before renaming it to the final name. Remove
-the temporary file on a write error.
-
-Check: interrupt or limit a write. The final name must be absent or
-still hold the previous complete file. Retry and compare with a clean
-build. Two parallel builds of the locales, each in a fresh directory,
-must produce the same files as a serial build.
-
 ** TODO Decide whether to keep the unused locale sources in =etc/nls/posix=
 
 The build takes its locale list from =etc/nls/SUPPORTED= and reads
