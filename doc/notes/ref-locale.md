@@ -303,6 +303,11 @@ With the variable unset, the utility prints nothing. Both checks
 reject missing and unexpected names and a failed listing command.
 A specified root that cannot be read fails before enumeration.
 
+`run_utils -b directory` selects both `locale` and `localedef` from
+that directory for sanity and regeneration checks. A relative path
+is relative to the working directory. Without `-b`, the tools come
+from the working directory. The binary directory may contain spaces.
+
 `countries`, `languages` and `encodings` are the tree's own: the
 test driver reads them to map the host's locale names to canonical
 ones. `posix` is an older set of definitions that nothing reads;

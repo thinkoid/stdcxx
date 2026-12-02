@@ -40,6 +40,7 @@
 #    - "-d" debug
 #    - "-n" no cleanup
 #    - "-s" tests location, output
+#    - "-b <bindir>" selects the locale utilities (default: current directory)
 #    - "-f" tests functionality; is followed by:
 #        - "-i <nlsdir>"
 #        - "-l <locale name>"
@@ -76,7 +77,7 @@ check_locale_help ()
 {
     debug_output "Checking \"locale --help\" output..."
 
-    loc_h_out=`${locale} --help 2>/dev/null`
+    loc_h_out=$("$locale" --help 2>/dev/null)
     loc_h_xout="NAME SYNOPSIS DESCRIPTION"
     loc_h_regexp="locale - get locale-specific information"
     for it in $loc_h_xout; do
@@ -221,7 +222,7 @@ check_locale_k()
 {
     debug_output "Checking \"locale -k LC_ALL\" output..."
 
-    loc_k_out=`${locale} -k LC_ALL 2>/dev/null`
+    loc_k_out=$("$locale" -k LC_ALL 2>/dev/null)
     loc_k_xout="upper lower space print                                     \
                 cntrl alpha digit punct                                     \
                 graph xdigit toupper tolower                                \
@@ -255,7 +256,7 @@ check_localedef_help()
 {
     debug_output "Checking \"localedef --help\" output..."
 
-    locdef_h_out=`${localedef} --help 2>/dev/null`
+    locdef_h_out=$("$localedef" --help 2>/dev/null)
     locdef_h_xout="NAME SYNOPSIS DESCRIPTION"
     locdef_h_regexp="localedef - generate a locale environment"
     for it in $locdef_h_xout; do
@@ -306,7 +307,7 @@ generate_locale()
 
     # Generating the database
     debug_output "${localedef} -w -c -f $1 -i $2 $3 >${dbgout:-/dev/null} 2>&1"
-    ${localedef} -w -c -f $1 -i $2 $3 >${dbgout:-/dev/null} 2>&1
+    "$localedef" -w -c -f $1 -i $2 $3 >${dbgout:-/dev/null} 2>&1
 
     retcode=$?
     if [ $retcode -ne 0 ]; then
@@ -330,7 +331,7 @@ dump_charmap()
 
     # dumping charmap
     output "LC_ALL=$1 ${locale} --charmap -l >$2 2>${dbgout:-/dev/null}"
-    LC_ALL=$1 ${locale} --charmap -l > $2 2>${dbgout:-/dev/null}
+    LC_ALL=$1 "$locale" --charmap -l > $2 2>${dbgout:-/dev/null}
 
     retcode=$?
     if [ $retcode -ne 0 ]; then 
@@ -358,7 +359,7 @@ dump_locale ()
 
     # dumping locale database
     output "LC_ALL=$1 ${locale} -ck -h -l LC_ALL >$2 2>${dbgout:-/dev/null}"
-    LC_ALL=$1 ${locale} -ck -h -l LC_ALL > $2 2>${dbgout:-/dev/null}
+    LC_ALL=$1 "$locale" -ck -h -l LC_ALL > $2 2>${dbgout:-/dev/null}
     
     retcode=$?
     if [ $retcode -ne 0 ]; then 
@@ -601,6 +602,11 @@ while getopts ":nsfdb:i:l:O:L:M:C:D:" opt_name; do
            exit 1;;
      esac;
 done
+
+if [ -n "$bindir" ]; then
+    locale=$bindir/locale
+    localedef=$bindir/localedef
+fi
 
 ## set temporary (working) directory
 if [ -z "$TMPDIR" ]; then

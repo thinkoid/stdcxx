@@ -111,20 +111,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO =run_utils= ignores its binary-directory option
-
-=run_locale_utils.sh= parses =-b= into =bindir=, but leaves =locale=
-and =localedef= as =./locale= and =./localedef=. The generated sanity
-script supplies =-b=, yet the tools still come from its working
-directory.
-
-Fix: use the supplied directory for both utility paths, preserving
-the current-directory default when =-b= is absent.
-
-Check: run the sanity checks outside the binary directory with =-b=.
-The intended tools must run; same-named tools in the working directory
-must not be used. Include a directory name containing spaces.
-
 ** TODO =locale= passes listing roots unquoted to the shell
 
 =print_locale_names= and =print_charmap_names= concatenate their
