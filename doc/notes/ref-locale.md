@@ -297,6 +297,13 @@ file such as `tr_TR.ctype.UTF-8` cannot satisfy that requirement.
 Without the root variable, the expected names come from the system's
 `/usr/bin/locale -a`, matching the utility's fallback.
 
+The utility passes each listing root as one literal shell argument,
+after `--`, so spaces, quotes, shell punctuation and leading dashes
+remain part of the path. It retains the directory listing's order
+and shared-file entries. An explicitly empty locale root lists the
+current directory. A failed directory or system-locale listing
+reports an error and exits with status 4.
+
 The `locale -m` check takes its expected names from the files under
 `RWSTD_SRC_ROOT/charmaps`; it imposes no suffix such as `.cm`.
 With the variable unset, the utility prints nothing. Both checks

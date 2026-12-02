@@ -111,20 +111,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO =locale= passes listing roots unquoted to the shell
-
-=print_locale_names= and =print_charmap_names= concatenate their
-environment-variable roots into =ls -1= commands. A root containing
-spaces is split into multiple operands. Both functions ignore the
-command's status, and =main= returns success even when listing fails.
-
-Fix: enumerate the entries directly or quote the paths, preserving
-the documented listing behavior. Propagate a failed listing.
-
-Check: roots containing spaces and shell punctuation list their own
-entries literally. A nonexistent or unreadable root must diagnose
-the failure and return nonzero.
-
 ** TODO The collation dump loses sort directions and the last byte of each raw key
 
 The locale built by =22.locale.collate= has two sets of sort rules.

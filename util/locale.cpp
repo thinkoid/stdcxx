@@ -37,10 +37,8 @@
 
 #if _RWSTD_PATH_SEP == '/'
 #  define SLASH      "/"
-#  define LS_1       "ls -1 "
 #else
 #  define SLASH      "\\"
-#  define LS_1       "dir /B /A:D "
 #endif
 
 #include <sys/mman.h>   // for mmap()
@@ -2424,37 +2422,58 @@ print_charmap_name (const char *section, int)
 }
 
 
+// Keep the listing's order and shared-file entries. Quote the path as
+// one literal shell argument; -- prevents a leading dash becoming an option.
+static int
+list_directory (const std::string& path)
+{
+    std::string command ("ls -1 -- '");
+
+    for (std::size_t i = 0; i != path.size (); ++i) {
+        if ('\'' == path [i])
+            command += "'\\''";
+        else
+            command += path [i];
+    }
+
+    command += '\'';
+
+    if (0 != std::system (command.c_str ()))
+        diag.error (e_openrd, nowhere, "cannot list directory \"%s\"",
+                    path.c_str ());
+
+    return diag.exit_status ();
+}
+
+
 // print the available locales
-static void
+static int
 print_locale_names ()
 {
     std::cout << "C\n";
 
     const char* const locale_root = std::getenv ("RWSTD_LOCALE_ROOT");
 
-    if (0 != locale_root) {
-        const std::string cmd = std::string (LS_1) + locale_root;
+    if (0 != locale_root)
+        return list_directory (*locale_root ? locale_root : ".");
 
-        std::system (cmd.c_str ());
-    }
-    else {
-        std::system ("/usr/bin/locale -a");
-    }
+    if (0 != std::system ("/usr/bin/locale -a"))
+        diag.error (e_openrd, nowhere, "cannot list system locales");
+
+    return diag.exit_status ();
 }
 
 
 // print the available charmaps
-static void
+static int
 print_charmap_names ()
 {
     const char* const locale_root = std::getenv ("RWSTD_SRC_ROOT");
 
-    if (0 != locale_root) {
-        const std::string cmd =
-            std::string (LS_1) + locale_root + SLASH "charmaps";
+    if (0 != locale_root)
+        return list_directory (std::string (locale_root) + SLASH "charmaps");
 
-        std::system (cmd.c_str());
-    }
+    return 0;
 }
 
 /**************************************************************************/
@@ -2918,8 +2937,7 @@ int main (int argc, char *argv[])
 
             case 'a':
                 // -a: print the names of all installed locales
-                print_locale_names ();
-                return EXIT_SUCCESS;
+                return print_locale_names ();
 
             case 'k':
                 // -k: print the names of keywords when printing
@@ -2935,8 +2953,7 @@ int main (int argc, char *argv[])
                 break;
 
             case 'm':
-                print_charmap_names ();
-                return EXIT_SUCCESS;
+                return print_charmap_names ();
 
             case 'h':
                 // -h: use character names from the original charmap
