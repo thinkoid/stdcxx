@@ -3,7 +3,7 @@
 All eight configurations measured at 45f205c7 on 2026-12-02 on
 x86-64 Linux. The six 64-bit configurations were also measured on
 aarch64 Linux; their normalized tables match the x86-64 runs exactly.
-GCC 15D also includes the subsequent collation and monetary checks
+GCC 15D also includes the subsequent collation, monetary and ctype checks
 described in chapter 2; the other seven configurations await measurement.
 
 The whole suite, run under its own harness on the current toolchain.
@@ -21,7 +21,8 @@ exports (chapter 6).
   in any configuration, under either compiler.
 - One build type is optimized, 12D. Its table differs from 15D by
   one assertion of `23.deque.iterators` (chapter 4) and the 150
-  collation and 144 monetary checks not yet measured in 12D (chapter 2).
+  collation, 144 monetary and 39 ctype checks not yet measured in 12D
+  (chapter 2).
 - The tables come from a host with every glibc locale installed. A
   host with `en_US.UTF-8` alone differs from them in fifteen locale
   rows (chapter 2). A pin is a configuration's table, whatever the
@@ -114,7 +115,7 @@ uppercase 64-bit.
 |---|---|---|---|---|---|---|
 | 11S, debug, archive, 64-bit | `baseline/11S.txt` | 277 | 12,342,560 | 0 | 0 | 0 |
 | 11s, debug, archive, 32-bit | `baseline/11s.txt` | 277 | 12,342,319 | 0 | 0 | 0 |
-| 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 277 | 12,345,378 | 0 | 0 | 0 |
+| 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 277 | 12,345,417 | 0 | 0 | 0 |
 | 12D, optimized, shared, threads, 64-bit | `baseline/12D.txt` | 277 | 12,345,085 | 0 | 0 | 0 |
 
 Chapter 4 lists where the four differ.
@@ -494,6 +495,15 @@ all six tables:
   total is 12,345,378. The other seven configurations await measured
   runs.
 
+- 2026-12-02, source-defined wide ctype repertoire: GCC 15D gains
+  39 assertions in `22.locale.ctype`, 91,101 to 91,140. They cover
+  wide masks and case pairs outside Latin-1, a source range and a
+  blank-only member, Latin-1 encoding rejection and narrow case
+  mapping when only one endpoint is encodable. The previous writer
+  fails 11 of these assertions. All 277 programs pass with the new
+  writer; no other row changes. The total is 12,345,417. The other
+  seven configurations await measured runs.
+
 The runtime warnings of every table fell from 60 to 42 with those of
 `22.locale.time.get`, to 33 when `2.smartptr.shared` and
 `2.smartptr.weak` left with `include/tr1`, and to 31 when
@@ -650,9 +660,9 @@ in that one row. The 12D-clang table, pinned on 2026-11-17 at
 Measured again at 45f205c7 on 2026-12-02, all four Clang tables
 match GCC's except for those 15 assertions in the 32-bit build.
 The three 64-bit Clang tables also match across x86-64 and aarch64.
-The later GCC 15D collation and monetary checks add 150 and 144
-assertions; the Clang tables have not yet been remeasured for those
-changes.
+The later GCC 15D collation, monetary and ctype checks add 150, 144
+and 39 assertions; the Clang tables have not yet been remeasured
+for those changes.
 
 ## 6. The exported names
 

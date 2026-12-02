@@ -316,11 +316,12 @@ the rest. `plan-localedef-backend.md` chapter 7 and
 - The unused runtime transliteration page, header offset and reader:
   removed under the backend plan's 2.2 (d). Regenerate the codeset
   databases for the new layout.
+- The wide `LC_CTYPE` repertoire: source classes and case pairs are
+  preserved independently of the charmap, under the backend plan's
+  3.3. Narrow tables and codecvt remain limited to the charmap.
 
 Decided and not done, each a `TODO` entry:
 
-- "The wide `LC_CTYPE` table covers the charmap, glibc's rule not
-  revisited": its 3.3.
 - "The vector of hybrid records": its 2.1 (d).
 - "The functionality scripts exit 4 on an `rm` of a directory": the
   removal plan's acceptance.

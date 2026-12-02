@@ -27,11 +27,10 @@
 // then three wide arrays in ascending order of character, the
 // (lower, upper) pairs of toupper, the (upper, lower) pairs of
 // tolower and the (character, mask) elements, then the two names.  A
-// wide element is written for every character the charmap has that a
-// class holds, a narrow entry for each of those the charmap encodes
-// in one byte, and a case pair when the charmap has both sides; a
-// character the source names and the charmap lacks is left out, as
-// the old compiler left it out of a symbolic range.
+// wide element is written for every character a source class holds,
+// with all source case pairs preserved. A narrow entry requires a
+// single-byte encoding, and a narrow case pair requires both sides
+// to have one. The charmap does not limit the wide repertoire.
 //
 // The classes written are the source's with POSIX's automatic
 // inclusions, XBD 7.3.1, applied here rather than in the model: the
@@ -97,16 +96,11 @@ struct elem_t {
     bool     blank;
 };
 
+
 static bool
 by_char (const elem_t &a, const elem_t &b)
 {
     return a.ch < b.ch;
-}
-
-static bool
-same_char (const elem_t &a, const elem_t &b)
-{
-    return a.ch == b.ch;
 }
 
 
@@ -169,52 +163,51 @@ portable_bits (long ucs)
 }
 
 
-// The classes of every character the charmap has, in ascending order
-// of code point, one element per code point: those a class holds,
-// and those the portable rule gives a bit whether or not the source
-// names them.  Alongside, the single-byte characters and their bytes,
-// for the narrow table, by a code point's first definition only: a
-// second byte string of a code point decodes to it but has no
-// classes, in glibc (under its hy_AM.ARMSCII-8, btowc of a4 is the
-// right parenthesis and ispunct of a4 is false) and in the old
-// compiler alike.
+// The source's classes, in ascending order of code point, plus the
+// portable characters that receive default bits. Narrow entries use
+// only a code point's first encoding: a later byte alias has no
+// classes, as in glibc and the old compiler (hy_AM.ARMSCII-8's a4).
 static void
 collect (const ctype_def_t &ctype, const cmap_t &cmap,
          std::vector<elem_t> &elems,
          std::vector<std::pair<long, unsigned char> > &narrow)
 {
-    cmap_iter_t  iter (cmap);
-    cmap_entry_t entry;
-    cmap_entry_t first;
+    std::vector<long> chars;
 
-    while (iter.next (entry)) {
+    for (std::size_t i = 0; i != ctype_class_count; ++i) {
+        const ucs_class_t &cls = (ctype.*class_bits [i].member).value;
 
-        // a name without a code point can be in no class
-        if (entry.ucs < 0)
-            continue;
+        for (std::size_t j = 0; j != cls.size (); ++j) {
+            for (long ch = cls [j].first; ; ++ch) {
+                chars.push_back (ch);
+                if (ch == cls [j].last)
+                    break;
+            }
+        }
+    }
 
-        elem_t elem = {
-            entry.ucs, 0, holds (ctype.blank.value, entry.ucs)
-        };
+    for (long ch = 0; ch != 128; ++ch)
+        if (portable_bits (ch))
+            chars.push_back (ch);
+
+    std::sort (chars.begin (), chars.end ());
+    chars.erase (std::unique (chars.begin (), chars.end ()), chars.end ());
+
+    for (std::size_t j = 0; j != chars.size (); ++j) {
+        const long ch = chars [j];
+        elem_t elem = { ch, 0, holds (ctype.blank.value, ch) };
 
         for (std::size_t i = 0; i != ctype_class_count; ++i)
-            if (holds ((ctype.*class_bits [i].member).value, entry.ucs))
+            if (holds ((ctype.*class_bits [i].member).value, ch))
                 elem.mask |= class_bits [i].bit;
-
-        if (0 == elem.mask && !elem.blank && 0 == portable_bits (entry.ucs))
-            continue;
 
         elems.push_back (elem);
 
-        if (   1 == entry.bytes.size ()
-            && cmap.find_ucs (entry.ucs, first) && first.bytes == entry.bytes)
+        cmap_entry_t entry;
+        if (cmap.find_ucs (ch, entry) && 1 == entry.bytes.size ())
             narrow.push_back (
-                std::make_pair (entry.ucs, (unsigned char)entry.bytes [0]));
+                std::make_pair (ch, (unsigned char)entry.bytes [0]));
     }
-
-    std::sort (elems.begin (), elems.end (), by_char);
-    elems.erase (std::unique (elems.begin (), elems.end (), same_char),
-                 elems.end ());
 }
 
 
@@ -284,22 +277,12 @@ narrow_map (const ucs_map_t &map, const cmap_t &cmap,
 }
 
 
-// The wide form of a case map: the pairs whose two sides the charmap
-// has, in the model's order, which is ascending by the character
-// mapped from.  An __rw_upper_elm and an __rw_lower_elm are both the
-// pair (from, to) of their map.
+// Every source case pair, in ascending order of the character mapped
+// from. An __rw_upper_elm and an __rw_lower_elm are both (from, to).
 static void
-wide_map (const ucs_map_t &map, const cmap_t &cmap, pool_t &pool)
+wide_map (const ucs_map_t &map, pool_t &pool)
 {
-    cmap_entry_t from;
-    cmap_entry_t to;
-
     for (std::size_t i = 0; i != map.size (); ++i) {
-
-        if (   !cmap.find_ucs (map [i].from, from)
-            || !cmap.find_ucs (map [i].to, to))
-            continue;
-
         const wchar_t pair [2] = {
             wchar_t (map [i].from), wchar_t (map [i].to)
         };
@@ -342,10 +325,10 @@ write_ctype (const locale_def_t &def, const cmap_t &cmap,
     pool_t pool;
 
     hdr.wtoupper_off = pool.size ();
-    wide_map (ctype.toupper.value, cmap, pool);
+    wide_map (ctype.toupper.value, pool);
 
     hdr.wtolower_off = pool.size ();
-    wide_map (ctype.tolower.value, cmap, pool);
+    wide_map (ctype.tolower.value, pool);
 
     hdr.wmask_off = pool.size ();
     hdr.wmask_s   = unsigned (elems.size ());

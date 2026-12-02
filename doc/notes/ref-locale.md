@@ -1049,10 +1049,14 @@ The writers are `write_ctype` (`util/localedef/wctype.cpp`) and
 - `LC_CTYPE` (b9e33044) takes POSIX's automatic inclusions (XBD
   7.3.1, `plan-localedef-backend.md` 3.2) and does not write `blank`
   (3.1).
-- The wide arrays cover the characters of the charmap, not every
-  code point the source names (decided in
-  `plan-localedef-backend.md` 3.3; `TODO`, "The wide `LC_CTYPE`
-  table covers the charmap").
+- The wide arrays preserve every class member and case pair from
+  the source, independently of the charmap, with the portable
+  classification defaults above. Under Latin-1, U+0100 is uppercase
+  and lowercases to U+0101; neither can be encoded as a Latin-1 byte
+  (`plan-localedef-backend.md` 3.3). Existing databases must be
+  regenerated to acquire the wider repertoire; the format is unchanged.
+- Narrow case maps require both characters to have single-byte
+  encodings. Codecvt conversions remain limited to the charmap.
 - A narrow entry is written for a character the charmap encodes in
   one byte, by its first definition.
 - The codecvt writer writes `n_to_w` and `w_to_n`, sets
@@ -1170,7 +1174,7 @@ design (e6c7726b); no recorded decision. Pinned by: no test.
 
 | test | covers | 15D |
 |---|---|---|
-| `22.locale.ctype` | classification, case, narrow, widen; classic, byname over generated and libc locales | 91101 |
+| `22.locale.ctype` | classification, case, narrow, widen; classic, byname over generated and libc locales; source-defined wide properties beyond Latin-1 with encoding rejection | 91140 |
 | `22.locale.ctype.is` | `is`, both forms, both widths | 25438 |
 | `22.locale.ctype.scan` | `scan_is`, `scan_not` | 17132 |
 | `22.locale.ctype.tolower` | `tolower`, both forms | 19395 |
@@ -1190,6 +1194,11 @@ that writes no table. The two warnings of `ctype.narrow` are its
 `test_libstd`, which says the library's own `ctype` is "not
 exercised" there.
 
+`22.locale.ctype` checks source-defined wide masks and case maps
+beyond Latin-1, a range's boundaries and a blank-only member. It
+also checks Latin-1 encoding rejection and narrow case mapping
+when only one side of a wide pair is encodable.
+
 Known gaps and their `TODO` entries:
 
 - "A codecvt database converts only the characters of its charmap":
@@ -1200,15 +1209,10 @@ Known gaps and their `TODO` entries:
   `MB_CUR_MAX`, `mbtowc` and the charmap; `codecvt-all.sh` runs it
   over `SUPPORTED`. Under UTF-8 and GB18030 the database holds the
   charmap's characters alone, where glibc converts by algorithm.
-- Not covered by any row: `ctype<wchar_t>` at or above 256 beyond
-  the classic case maps' one row each, and the
-  classic wide `out` above 0xff.
+- The classic wide `out` above 0xff is not covered by a row.
 
 ### 9.5 Open
 
-- The wide table covers the charmap, glibc's every named code point
-  (`TODO`, "The wide `LC_CTYPE` table covers the charmap"). Check:
-  the decision recorded.
 - `ctype_byname<wchar_t> ("C")` takes the C library's answers where
   `ctype<wchar_t>` takes the tables: `widen ('\x80')` is `WEOF` in
   the first and U+0080 in the second, by probe. Check: whether the

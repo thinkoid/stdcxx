@@ -44,6 +44,7 @@
 // see Onyx PR #28150
 
 #include <locale>
+#include <string>
 
 #include <climits>
 #include <clocale>
@@ -1655,6 +1656,107 @@ void test_libstd (charT, const char *cname)
 
 /**************************************************************************/
 
+// Wide properties come from the source even when Latin-1 cannot encode
+// the character. Narrow tables and codecvt still follow the charmap.
+static void
+test_wide_repertoire ()
+{
+    const char* const root = std::getenv (LOCALE_ROOT_ENVAR);
+    if (!rw_error (0 != root, 0, __LINE__, "wide ctype test root is set"))
+        return;
+
+    const std::string cmfile = std::string (root) + SLASH "wide-ctype.cm";
+    const std::string source = std::string (root) + SLASH "wide-ctype.src";
+
+    const char charmap [] = {
+        "<code_set_name> ISO-8859-1\n"
+        "<mb_cur_max> 1\n<mb_cur_min> 1\n"
+        "CHARMAP\n<U0000>..<U00FF> \\x00\nEND CHARMAP\n"
+    };
+    const char definition [] = {
+        "LC_CTYPE\n"
+        "upper <U0100>;<U0178>\n"
+        "lower <U0101>;<U00FF>\n"
+        "alpha <U0400>..<U0402>\n"
+        "blank <U2000>\n"
+        "toupper (<U0101>,<U0100>);(<U00FF>,<U0178>)\n"
+        "tolower (<U0100>,<U0101>);(<U0178>,<U00FF>)\n"
+        "END LC_CTYPE\n"
+    };
+
+    if (!rw_error (std::size_t (-1) != rw_fwrite (cmfile.c_str (), charmap)
+                   && std::size_t (-1) != rw_fwrite (source.c_str (), definition),
+                   0, __LINE__, "writing wide ctype fixture"))
+        return;
+
+    const char* const name = rw_localedef ("-w", source.c_str (),
+                                          cmfile.c_str (), "wide-ctype");
+    if (!rw_error (0 != name, 0, __LINE__, "building wide ctype fixture"))
+        return;
+
+    const std::locale loc (name);
+    const std::ctype<wchar_t>& wide =
+        std::use_facet<std::ctype<wchar_t> >(loc);
+    const std::ctype<char>& narrow = std::use_facet<std::ctype<char> >(loc);
+
+    static const struct {
+        unsigned ch;
+        unsigned mask;
+        unsigned upper;
+        unsigned lower;
+    } cases [] = {
+        { 0x0100, UPPER | ALPHA | GRAPH | PRINT, 0x0100, 0x0101 },
+        { 0x0101, LOWER | ALPHA | GRAPH | PRINT, 0x0100, 0x0101 },
+        { 0x00ff, LOWER | ALPHA | GRAPH | PRINT, 0x0178, 0x00ff },
+        { 0x0178, UPPER | ALPHA | GRAPH | PRINT, 0x0178, 0x00ff },
+        { 0x0400, ALPHA | GRAPH | PRINT,         0x0400, 0x0400 },
+        { 0x0401, ALPHA | GRAPH | PRINT,         0x0401, 0x0401 },
+        { 0x0402, ALPHA | GRAPH | PRINT,         0x0402, 0x0402 },
+        { 0x0403, 0,                             0x0403, 0x0403 },
+        { 0x2000, SPACE,                         0x2000, 0x2000 }
+    };
+
+    typedef std::codecvt<wchar_t, char, std::mbstate_t> codecvt_t;
+    const codecvt_t& cvt = std::use_facet<codecvt_t> (loc);
+
+    for (std::size_t i = 0; i != sizeof cases / sizeof *cases; ++i) {
+        const wchar_t ch = wchar_t (cases [i].ch);
+        std::ctype_base::mask mask = std::ctype_base::mask ();
+        wide.is (&ch, &ch + 1, &mask);
+        rw_assert (mask == cases [i].mask, 0, __LINE__,
+                   "wide mask U%04X: expected %#x, got %#x",
+                   cases [i].ch, cases [i].mask, mask);
+        rw_assert (wide.toupper (ch) == wchar_t (cases [i].upper),
+                   0, __LINE__, "wide toupper U%04X", cases [i].ch);
+        rw_assert (wide.tolower (ch) == wchar_t (cases [i].lower),
+                   0, __LINE__, "wide tolower U%04X", cases [i].ch);
+
+        std::mbstate_t state;
+        std::memset (&state, 0, sizeof state);
+        const wchar_t* next = 0;
+        char  bytes [8] = "";
+        char* end       = 0;
+        const codecvt_t::result res =
+            cvt.out (state, &ch, &ch + 1, next,
+                     bytes, bytes + sizeof bytes, end);
+        const bool encodable = cases [i].ch <= 0xff;
+        rw_assert (res == (encodable ? codecvt_t::ok : codecvt_t::error)
+                   && next == &ch + encodable && end == bytes + encodable
+                   && (!encodable || UChar (bytes [0]) == cases [i].ch),
+                   0, __LINE__, "Latin-1 encoding U%04X: result %d",
+                   cases [i].ch, res);
+    }
+
+    rw_assert (narrow.is (LOWER, char (0xff)), 0, __LINE__,
+               "Latin-1 0xff retains its source classification");
+    rw_assert (narrow.toupper (char (0xff)) == char (0xff), 0, __LINE__,
+               "Latin-1 toupper cannot encode U0178");
+    rw_assert (narrow.tolower ('A') == 'A', 0, __LINE__,
+               "an omitted source case mapping remains absent");
+}
+
+/**************************************************************************/
+
 static int
 run_test (int, char**)
 {
@@ -1665,6 +1767,8 @@ run_test (int, char**)
     test_libstd (char (), "char");
 
     test_libstd (wchar_t (), "wchar_t");
+
+    test_wide_repertoire ();
 
     return 0;
 }

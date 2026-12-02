@@ -693,7 +693,28 @@ lacks and the transliteration lookup tries alternatives in order and
 takes the first whose every character the charmap has, which is the
 rule step 3 verified against `locale -k`; neither needs a decision.
 
-**Decided.** (a).
+**Decided.** (b), after the locale-source import. The compiler
+preserves every source classification and case pair in the wide
+tables, together with the existing portable-character defaults.
+The earlier choice of (a) applied during compiler acceptance.
+
+The charmap still determines narrow classifications and case maps:
+a narrow case conversion needs a one-byte encoding for both sides.
+It also determines codecvt's repertoire. Thus U+0100 is uppercase
+and lowercases to U+0101 under Latin-1, but encoding either character
+returns `codecvt_base::error`. No locale source is changed.
+
+The regenerated German Latin-1 `LC_CTYPE` grows from 4534 to
+2404206 bytes, with 297334 wide mask rows in place of 256. Its
+narrow tables and codecvt image remain byte-identical. Shared ctype
+files still serve every locale that copies the same definition with
+the same charmap.
+
+All 35 distinct ctype images serving the 502-locale corpus preserve
+their narrow tables and every previous wide entry. The five UTF-8
+images remain byte-identical. Wide masks and case maps agree with
+glibc over all Unicode scalar values for German Latin-1 and UTF-8,
+Turkish Latin-5, Armenian, Persian and Malayalam.
 
 ### 3.4 Eras
 
@@ -1037,8 +1058,9 @@ two trees, and `cmp` on the file the step writes.
 - `blank` is not written; the class defaults are POSIX's, XBD
   7.3.1, with the census of 3.2 as the measure of where they part
   from the reference.
-- The wide `LC_CTYPE` table covers the charmap's characters;
-  glibc's rule is revisited at the import.
+- The wide `LC_CTYPE` table preserves the source's classes and case
+  pairs. The charmap limits narrow tables and encoding conversions
+  (3.3).
 - Eras take POSIX's and glibc's meaning, in the compiler and the
   runtime, one commit.
 - The `utf8_to_ext` defect is closed by the alias of 2.1 (b).
@@ -1098,8 +1120,8 @@ compiler could go: those fixtures rewritten, and a home for the
 `localedef --locale-mode`. 1d00e9d5 and d535a43b did both;
 `plan-localedef-removal.md` chapter 6 has the result.
 
-Two decisions remain `TODO` entries: the wide `LC_CTYPE` repertoire
-(3.3) and the vector of hybrid records (2.1 (d)). The transliteration
-page and its dead reader have been removed (2.2 (d)). The codecvt
-oracle of 3.5 (a) was carried out in 7c4a9e31,
-`bin/oracle/codecvt.cpp`.
+The vector of hybrid records (2.1 (d)) remains a `TODO` entry.
+The wide `LC_CTYPE` repertoire now follows the source (3.3), and
+the transliteration page and its dead reader have been removed
+(2.2 (d)). The codecvt oracle of 3.5 (a) was carried out in
+7c4a9e31, `bin/oracle/codecvt.cpp`.

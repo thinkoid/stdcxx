@@ -96,10 +96,11 @@ their pins.
 ** TODO Re-pin the locale regression checks in the other seven configurations
 
 The ignored-character repair adds 150 assertions to =22.locale.collate=,
-and the monetary placement validation adds 144 to =22.locale.moneypunct=.
-GCC 15D measures 146033 and 135172 in those rows and 12345378 overall,
-with all 277 programs passing. Its pin is updated. The other seven
-configurations retain 145883 and 135028 in those rows until measured.
+the monetary placement validation adds 144 to =22.locale.moneypunct=,
+and wide repertoire preservation adds 39 to =22.locale.ctype=.
+GCC 15D measures 146033, 135172 and 91140 in those rows and 12345417
+overall, with all 277 programs passing. Its pin is updated. The other
+seven configurations retain 145883, 135028 and 91101 until measured.
 
 Fix: derive their pins from full runs and update the baseline reference.
 
@@ -110,27 +111,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
-
-** TODO Decide which wide characters an 8-bit locale should classify
-
-In =de_DE.ISO-8859-1=, glibc classifies Ā (U+0100) as a letter.
-The library's =ctype<wchar_t>= facet does not. The locale source
-includes that letter, but Latin-1 cannot encode it. The writer in
-=util/localedef/wctype.cpp= walks the charmap, so the wide table
-omits it too. The two implementations disagree on alphabetic
-classification for 148064 code points in this locale.
-
-Fix: decide whether the wide table should follow the locale source,
-as glibc's does, or stay limited to the charmap. The former gives
-wide characters the same classification across codesets using the
-same source. The latter keeps the 8-bit databases small. Section 3.3
-of =plan-localedef-backend.md= deferred that choice until the locale
-source import, which is complete.
-
-Check: record the decision in =ref-locale.md=. If the table is widened,
-add a =22.locale.ctype= case for U+0100 under Latin-1 and compare its
-wide classification with glibc. Check that narrow classification
-continues to follow the bytes of Latin-1.
 
 ** TODO Decide whether to store character conversions as ranges on disk
 
