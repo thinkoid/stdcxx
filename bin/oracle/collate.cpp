@@ -45,11 +45,11 @@
  *
  * The first few disagreements of each check are listed as code
  * points; expected differences are counted separately and do not
- * fail the run. In zh_CN.UTF-8, U+743B has no weight or UNDEFINED
- * rule, so POSIX puts it after 'a'; glibc puts it before 'a'.
- * Explicit checks of U+743B and aU+743B against 'a', in both
- * directions and both facets, require the library's order even
- * when a wrong result would agree with glibc. See ref-locale.md 11.4.
+ * fail the run. Exact pairs involving unlisted characters in
+ * zh_CN.UTF-8, fa_IR.UTF-8 and ml_IN.UTF-8 have source-derived
+ * expectations in collate-unlisted.h. Explicit checks in both
+ * directions and both facets require that order even when a wrong
+ * result would agree with glibc. See ref-locale.md 11.4.
  *
  * Build, against a build directory $B of the library, with the
  * CPPFLAGS of its makefile.in (15D here, a debug build):
@@ -93,6 +93,8 @@
 #include <cwctype>
 
 #include <langinfo.h>   // for nl_langinfo()
+
+#include "collate-unlisted.h"
 
 
 // the first disagreements a check lists
@@ -167,6 +169,27 @@ print_string (const std::wstring& s)
 }
 
 
+static const expectation_t*
+expectations (const char* locale, std::size_t& size)
+{
+    if (0 == std::strcmp (locale, "zh_CN.UTF-8")) {
+        size = sizeof zh_cn_expected / sizeof *zh_cn_expected;
+        return zh_cn_expected;
+    }
+    if (0 == std::strcmp (locale, "fa_IR.UTF-8")) {
+        size = sizeof fa_ir_expected / sizeof *fa_ir_expected;
+        return fa_ir_expected;
+    }
+    if (0 == std::strcmp (locale, "ml_IN.UTF-8")) {
+        size = sizeof ml_in_expected / sizeof *ml_in_expected;
+        return ml_in_expected;
+    }
+
+    size = 0;
+    return 0;
+}
+
+
 struct tally_t
 {
     const char*   name;
@@ -189,19 +212,20 @@ struct tally_t
         // exempt every difference involving an unlisted character.
         int want  = libc;
         int known = libc;
-        if (0 == std::strcmp (locale, "zh_CN.UTF-8")) {
-            if (L"\x743b" == a && L"a" == b) {
+        std::size_t size;
+        const expectation_t* const rows = expectations (locale, size);
+
+        for (std::size_t i = 0; i != size; ++i) {
+            if (rows [i].later == a && rows [i].earlier == b) {
                 want = 1;
-                known = -1;
+                known = rows [i].libc;
+                break;
             }
-            else if (L"a" == a && L"\x743b" == b) {
+            if (rows [i].earlier == a && rows [i].later == b) {
                 want = -1;
-                known = 1;
+                known = -rows [i].libc;
+                break;
             }
-            else if (L"a\x743b" == a && L"a" == b)
-                want = known = 1;
-            else if (L"a" == a && L"a\x743b" == b)
-                want = known = -1;
         }
 
         const bool accepted = ours == want && (libc == ours || libc == known);
@@ -448,15 +472,15 @@ int main (int argc, char* argv [])
     tally_t unlisted_w ("unlisted wide", name);
     tally_t unlisted_n ("unlisted narrow", name);
 
-    if (0 == std::strcmp (name, "zh_CN.UTF-8")) {
-        const std::wstring a (L"a");
-        const std::wstring unlisted [] = { L"\x743b", L"a\x743b" };
+    std::size_t size;
+    const expectation_t* const rows = expectations (name, size);
 
-        for (std::size_t i = 0; i < sizeof unlisted / sizeof *unlisted; ++i) {
-            co.compare (unlisted_w, unlisted_n, unlisted [i], a);
-            co.compare (unlisted_w, unlisted_n, a, unlisted [i]);
-        }
+    for (std::size_t i = 0; i != size; ++i) {
+        co.compare (unlisted_w, unlisted_n, rows [i].later, rows [i].earlier);
+        co.compare (unlisted_w, unlisted_n, rows [i].earlier, rows [i].later);
+    }
 
+    if (size) {
         unlisted_w.report ();
         unlisted_n.report ();
     }

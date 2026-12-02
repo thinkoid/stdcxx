@@ -1950,6 +1950,48 @@ when the word, random or single-character checks meet those pairs.
 Other unexplained differences still fail; the exception does not
 cover every string containing U+743B or another unlisted character.
 
+The recorded `fa_IR.UTF-8` differences involve unlisted U+061D.
+For `ml_IN.UTF-8`, they involve U+0D00, U+0D04, U+0D3B and U+0D3C.
+Both definitions copy
+`iso14651_t1`, which copies `iso14651_t1_common`. Neither the common
+table nor the locale's reorders assign those characters a weight,
+and there is no `UNDEFINED` rule. All primary levels run forward.
+
+`bin/oracle/collate-unlisted.h` records exact pairs from a run of
+50,000 random pairs with seed 1, over `0020-007E,00A0-024F` and
+`0600-06FF` for Persian or `0D00-0D7F` for Malayalam. It also records
+the adjacent single-character differences: 91 Persian pairs and
+440 Malayalam pairs in all. Each order follows from the source's
+primary weights, including expansions and collating elements.
+At the first unequal weight, an unlisted character follows either
+a listed weight or the end of the other primary key.
+
+Leading primary-ignored characters do not decide these pairs.
+For example, U+060E followed by U+061D sorts after U+0240: U+060E
+is ignored, leaving the unlisted character against a listed weight.
+In another pair, U+022D and U+014C both have primary weight `S006F`.
+The following U+0676 sorts before U+061D, so the secondary accents
+cannot reverse that order. Malayalam has the same two cases, with
+its own primary-ignored characters and reorders. These expectations
+come from the definitions, independently of either implementation.
+
+Five focused pairs per unlisted character check it alone, before
+`a`, after `a`, after ignored `!`, and after ö against Ő followed by
+`z`. The last pair shares primary weight `S006F` before the unlisted
+character decides the order. Every recorded pair runs in both
+directions through both facets, even with no random pairs and an
+alphabet containing only `a`: 192 comparisons per facet for Persian
+and 920 for Malayalam. A different pair, locale or unexplained libc
+result keeps the ordinary failure verdict. Further random seeds
+can expose differences outside this bounded corpus.
+
+The recorded runs have no failures: Persian counts 90 expected
+random differences per facet and one adjacent-single difference;
+Malayalam counts 439 and one. Replacing either facet's result or the
+wide transform's order with libc's known wrong order fails the
+explicit expectation. The Chinese expectations retain the same
+verdict and reversed-operand checks.
+
 The ignored-element repair leaves the first three levels of Swedish
 ü and ÿ equal. At the fourth, ü now has only the level terminator;
 ÿ still has its weight, so ü sorts first. English é and é> now tie
@@ -1963,11 +2005,6 @@ reversing the weights of an expansion within an element.
 
 ### 11.5 Open
 
-- `TODO` "The collation oracle treats unlisted Persian and Malayalam
-  characters as ordinary libc comparisons" (Locales): the oracle's
-  remaining differences involve characters the sources leave unlisted,
-  without an `UNDEFINED` rule. These need independent expectations,
-  as the Chinese checks of 11.4 have.
 - `TODO` "The collate image's element tries and their leaf table"
   (Documentation): 11.2 states its facts; the entry can leave with
   this chapter.

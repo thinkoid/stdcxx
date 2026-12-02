@@ -111,28 +111,6 @@ non-zero exit or signal. Attribute every changed row to its change.
 The locale sources and charmaps under =etc/nls=, the =localedef= that
 compiles them and the databases the facets read.
 
-** TODO The collation oracle treats unlisted Persian and Malayalam characters as ordinary libc comparisons
-
-With the ignored-character repair, the oracle over =fa_IR.UTF-8= still
-reports 90 random-pair disagreements per facet and one single-character
-inversion. All involve U+061D. Over =ml_IN.UTF-8= it reports 439 per
-facet and one inversion; all involve U+0D00, U+0D04, U+0D3B or U+0D3C.
-The ranges are ASCII, Latin through U+024F and the locale's script,
-50000 random pairs with seed 1. The word comparisons pass.
-
-Those characters are unlisted in the collation sources, without an
-=UNDEFINED= rule. POSIX XBD 7.3.2.4 puts unlisted characters after
-listed ones. The oracle has independent expectations for this case
-in =zh_CN.UTF-8= only. These disagreements predate the repair.
-
-Fix: establish each remaining pair's order from the locale definitions
-and add explicit oracle expectations and reversed-operand checks.
-Do not exempt every pair containing an unlisted character.
-
-Check: the Persian and Malayalam runs distinguish expected differences
-from failures. Perturbing either facet's order must still fail, even
-when the wrong order agrees with libc.
-
 ** TODO The locale listing test rejects valid names and overlooks stray files
 
 With a database for =C.UTF-8=, =locale -a= lists =C=, =C.UTF-8=,
