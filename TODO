@@ -93,32 +93,6 @@ The scripts under =bin= and the nightly run: building the
 configurations, running their suites and comparing the tables with
 their pins.
 
-** TODO Suite pins await the remaining measured runs
-
-Fresh GCC 12D and 15D runs at b56b7174 each passed all 277 programs,
-but three rows differed from their preceding pins: =0.ctype= has
-5137 assertions rather than 5109, =23.list.ops= has 5126 rather than
-5252, and =27.istream.sentry= has 845 rather than 836. Each total is
-89 lower.
-The changes are accounted for by the four ctype fixes
-(8d22f5d9, fbdd7543, edad7619, cbdc0e24), the list sort fix
-(b6521c3d), and the sentry regression checks (d977d826).
-
-The GCC 12D and 15D pins now come from those runs. The GCC 11S and
-11s pins and all four Clang pins still carry the old counts.
-
-The unspecified monetary-data regression adds 88 assertions to
-=22.locale.money.put=. Its 1442 assertions are measured in GCC 15D;
-the other seven pins still carry 1354.
-
-Fix: re-pin GCC 12D for the monetary checks and the other six
-configurations for all four changed rows, from measured runs.
-Update their totals and the baseline reference together.
-
-Check: each normalized suite table matches its pin, with no failed
-assertion, non-zero exit or signal. Every changed count is attributed
-to its implementation or test change.
-
 * Locales
 
 The locale sources and charmaps under =etc/nls=, the =localedef= that

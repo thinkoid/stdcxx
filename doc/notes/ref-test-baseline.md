@@ -1,9 +1,8 @@
 # The test-suite baseline
 
-GCC 12D and 15D measured at b56b7174 on 2026-12-01. The other six
-tables await remeasurement of the three rows listed in chapter 2.
-GCC 15D also includes the subsequent unspecified monetary-data checks
-described there; those await measurement in the other seven builds.
+All eight configurations measured at 45f205c7 on 2026-12-02 on
+x86-64 Linux. The six 64-bit configurations were also measured on
+aarch64 Linux; their normalized tables match the x86-64 runs exactly.
 
 The whole suite, run under its own harness on the current toolchain.
 It is the reference for every change: which tests fail, by how much,
@@ -19,8 +18,7 @@ exports (chapter 6).
 - No assertion fails, no program exits non-zero or dies of a signal,
   in any configuration, under either compiler.
 - One build type is optimized, 12D. Its table differs from 15D by
-  one assertion of `23.deque.iterators` (chapter 4) and the 88 new
-  monetary checks not yet re-pinned in 12D (chapter 2).
+  one assertion of `23.deque.iterators` (chapter 4).
 - The tables come from a host with every glibc locale installed. A
   host with `en_US.UTF-8` alone differs from them in fifteen locale
   rows (chapter 2). A pin is a configuration's table, whatever the
@@ -35,8 +33,7 @@ exports (chapter 6).
   An aarch64 build exports the same names.
 
 Toolchain: GCC 16.2.1, Clang 23.1.4, glibc 2.44, x86-64 Linux.
-The 2026-12-01 GCC 12D and 15D runs use the same GCC and glibc
-versions on aarch64 Linux.
+The aarch64 runs use GCC 16.2.1, Clang 23.1.1 and glibc 2.44.
 
 ## 1. Running the suite
 
@@ -112,10 +109,10 @@ uppercase 64-bit.
 
 | configuration | file | programs | assertions | failed | non-zero exits | signalled |
 |---|---|---|---|---|---|---|
-| 11S, debug, archive, 64-bit | `baseline/11S.txt` | 277 | 12,342,561 | 0 | 0 | 0 |
-| 11s, debug, archive, 32-bit | `baseline/11s.txt` | 277 | 12,342,320 | 0 | 0 | 0 |
+| 11S, debug, archive, 64-bit | `baseline/11S.txt` | 277 | 12,342,560 | 0 | 0 | 0 |
+| 11s, debug, archive, 32-bit | `baseline/11s.txt` | 277 | 12,342,319 | 0 | 0 | 0 |
 | 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 277 | 12,345,084 | 0 | 0 | 0 |
-| 12D, optimized, shared, threads, 64-bit | `baseline/12D.txt` | 277 | 12,344,997 | 0 | 0 | 0 |
+| 12D, optimized, shared, threads, 64-bit | `baseline/12D.txt` | 277 | 12,345,085 | 0 | 0 | 0 |
 
 Chapter 4 lists where the four differ.
 
@@ -456,7 +453,7 @@ all six tables:
   845, gains nine wide classification checks (d977d826). Each total
   falls by 89. All 277 programs pass, with no failed assertion,
   non-zero exit or signal. No other row changes. The other six
-  tables retain their previous counts pending measured runs.
+  tables were not remeasured in that run.
 - 2026-12-01, unspecified monetary data: GCC 15D's full suite adds
   88 assertions to `22.locale.money.put`, 1,354 to 1,442. Both the
   C-library path and a compiled C.UTF-8 database supply the classic
@@ -464,7 +461,17 @@ all six tables:
   cover both character widths, domestic and international amounts,
   both signs and overloads, with and without `showbase`. All 277
   programs pass; no other row changes. The total is 12,345,084.
-  The other seven configurations await measured runs.
+  The other seven configurations were not remeasured in that run.
+- 45f205c7, 2026-12-02: all eight configurations measured in full
+  on x86-64. GCC 12D gains the 88 monetary checks. GCC 11S and
+  11s and all four Clang tables take those checks and the three
+  count changes above: +28 +88 -126 +9 = -1 assertion per table.
+  GCC 15D is unchanged. All 277 programs pass in each run, with
+  no failed assertion, non-zero exit or signal. The six 64-bit
+  configurations measured on aarch64 give identical normalized
+  tables. The 15D export lists match their GCC and Clang pins on
+  both architectures; the unpinned 12D lists also match across
+  architectures for each compiler.
 
 The runtime warnings of every table fell from 60 to 42 with those of
 `22.locale.time.get`, to 33 when `2.smartptr.shared` and
@@ -597,10 +604,10 @@ pinned the same way. `analysis-clang.md` records what it took.
 
 | configuration | assertions | failed | non-zero exits | signalled |
 |---|---|---|---|---|
-| 11S-clang | 12,342,561 | 0 | 0 | 0 |
-| 11s-clang | 12,342,335 | 0 | 0 | 0 |
-| 15D-clang | 12,345,085 | 0 | 0 | 0 |
-| 12D-clang | 12,345,086 | 0 | 0 | 0 |
+| 11S-clang | 12,342,560 | 0 | 0 | 0 |
+| 11s-clang | 12,342,334 | 0 | 0 | 0 |
+| 15D-clang | 12,345,084 | 0 | 0 | 0 |
+| 12D-clang | 12,345,085 | 0 | 0 | 0 |
 
 Measured at 44420f7a, they matched the GCC tables of that date row
 for row, with one exception. `18.numeric.special.float` runs 134
@@ -619,9 +626,9 @@ holds: the 11S and 15D tables equal GCC's, and the 32-bit ones differ
 in that one row. The 12D-clang table, pinned on 2026-11-17 at
 5b56153e, equals the 12D one row for row.
 
-The GCC 12D and 15D re-pin of 2026-12-01 changes the three counts
-listed in chapter 2. The Clang tables above retain their previous
-counts pending measured runs.
+Measured again at 45f205c7 on 2026-12-02, all four Clang tables
+match GCC's except for those 15 assertions in the 32-bit build.
+The three 64-bit Clang tables also match across x86-64 and aarch64.
 
 ## 6. The exported names
 
