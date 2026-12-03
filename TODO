@@ -93,19 +93,20 @@ The scripts under =bin= and the nightly run: building the
 configurations, running their suites and comparing the tables with
 their pins.
 
-** TODO Re-pin the locale regression checks in the other seven configurations
+** TODO =buildntest= warning counts depend on parallel diagnostic interleaving
 
-The ignored-character repair adds 150 assertions to =22.locale.collate=,
-the monetary placement validation adds 144 to =22.locale.moneypunct=,
-and wide repertoire preservation adds 39 to =22.locale.ctype=.
-GCC 15D measures 146033, 135172 and 91140 in those rows and 12345417
-overall, with all 277 programs passing. Its pin is updated. The other
-seven configurations retain 145883, 135028 and 91101 until measured.
+=bin/buildntest='s =make_stage= counts lines containing "warning".
+In a Clang 15D test build at =7d57e054= with =-j16=, two diagnostics
+share one line: the stage reports 299 warnings, but the log contains
+300 =warning:= occurrences. The preceding certification reports 300;
+both logs contain the same counts of every diagnostic option.
 
-Fix: derive their pins from full runs and update the baseline reference.
+Fix: preserve each compiler invocation's diagnostic output and count
+diagnostics independently of interleaved lines.
 
-Check: the normalized tables match their pins with no failed assertion,
-non-zero exit or signal. Attribute every changed row to its change.
+Check: two warning diagnostics on one line count as two. Builds of
+the same revision with serial and parallel make report the same
+diagnostic counts when the compiler emits the same warnings.
 
 * EDG porting
 
