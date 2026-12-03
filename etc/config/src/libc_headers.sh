@@ -116,7 +116,6 @@ for h in $hdrs ; do
               | head -n 1`
 
         # handle headers implemented internally by some compilers
-        # (such as <stdarg.h> with the vanilla EDG eccp)
         [ "$path" = "" ] && path="<$hdr_base.h>"
 
         echo "ok ($path)"

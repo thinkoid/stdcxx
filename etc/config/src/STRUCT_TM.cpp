@@ -33,8 +33,6 @@
 #  define OFF(T, m)   offsetof (T, m)
 #else
    // provide own equivalent when offsetof() macro doesn't work
-   // (e.g., when using the EDG eccp front end with an incompatible
-   // version of gcc)
 #  define OFF(T, m)   \
        ((size_t)(((const char*)&((T*)0)->m) - ((const char*)(T*)0)))
 #endif   // _RWSTD_NO_OFFSETOF

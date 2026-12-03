@@ -37,8 +37,6 @@
 
    // explicitly instantiate
 
-     // work around an EDG front end bug (see, for example, PR #25292)
-
      // verify that names are declared [only] in namespace std
 
 #  define TEST_CLASS_DEF(name, Tparam)                          \

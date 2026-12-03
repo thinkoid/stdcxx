@@ -121,10 +121,6 @@ void do_test (int               line,     // line number of test case
           std::find_end (first1, last1, first2, last2, std::equal_to<T>())
         : std::find_end (first1, last1, first2, last2);
     
-    // silence a bogus EDG eccp remark #550-D:
-    // variable "res" was set but never used
-    _RWSTD_UNUSED (res);
-
     bool success = res.cur_ == first1.cur_ + resoff;
     rw_assert (success, 0, line, 
                "line %d: find_end<%s, %s>(it = \"%s\", \"%s\")"

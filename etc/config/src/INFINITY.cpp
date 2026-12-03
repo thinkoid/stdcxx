@@ -76,9 +76,7 @@ static const union {
     const char *pb;
 } u = { &endian_test };
 
-// adding zero below to work around an edg 2.44 bug (the compiler
-// can't explicitly convert a bool expression to an enumeration)
-static const endian e = endian (0 + !!*u.pb);
+static const endian e = endian (!!*u.pb);
 
 /**************************************************************************/
 

@@ -155,10 +155,6 @@ void do_test (int               line,     // line number of test case
           std::find_first_of (first1, last1, first2, last2, fun)
         : std::find_first_of (first1, last1, first2, last2);
     
-    // silence a bogus EDG eccp remark #550-D:
-    // variable "res" was set but never used
-    _RWSTD_UNUSED (res);
-
     if (!rw_assert (res.cur_ == first1.cur_ + resoff, 0, line, 
                     "line %d: find_first_of<%s, %s>(it = \"%s\", \"%s\")"
                     " == (it + %zu), got (it + %td)",

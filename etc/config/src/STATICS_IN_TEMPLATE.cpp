@@ -29,8 +29,7 @@ template <class T>
 int foo (T t)
 {
     // check whether static functions can be called from
-    // a function template ( EDG eccp in strict mode or
-    // SunPro do not allow it -- see PR #25961)
+    // a function template (see PR #25961)
     return static_function (t);
 }
 

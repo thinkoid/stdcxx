@@ -118,7 +118,6 @@ usage_text[] = {
     "  --warn modes:\n"
     "    acc     HP aCC\n"
     "    cxx     Compaq C++\n"
-    "    eccp    EDG eccp\n"
     "    gcc     GNU gcc\n"
     "    icc     Intel icc for Linux\n"
     "    mipspro SGI MIPSpro\n"
@@ -335,7 +334,6 @@ parse_warn_opts (const char* arg, struct target_opts* defaults)
         { "como", "UNKNOWN"},
 */
         { "cxx", "Warning:"},
-        { "eccp", "warning:"},
         { "gcc", "warning:"},
         { "icc", "warning #"},
         { "mipspro", "CC: WARNING"},

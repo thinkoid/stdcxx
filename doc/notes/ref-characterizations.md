@@ -61,7 +61,7 @@ conditions as well. No preprocessing or build was performed here.
 
 | group | status on the supported compilers |
 |---|---|
-| Old language deficiencies: partial specialization, and until 2026-10-17 `NAMESPACE`, `BOOL`, `EXPLICIT`, `TYPENAME` and the casts | Every probe passes in the six configurations and under eccp in strict C++03. These gates are being retired one by one, the branch they select with them, since no compiler the tree is built with takes that branch and it cannot be compiled; `analysis-feature-gates.md` is the census and the order, and 2.2 lists what has gone. |
+| Old language deficiencies: partial specialization, and until 2026-10-17 `NAMESPACE`, `BOOL`, `EXPLICIT`, `TYPENAME` and the casts | Every probe passes in the supported configurations. These gates are being retired one by one, the branch they select with them, since no compiler the tree is built with takes that branch and it cannot be compiled; `analysis-feature-gates.md` is the census and the order, and 2.2 lists what has gone. |
 | Obsolete mechanisms: dynamic exception specifications | The probes fail in the six configurations, and that is their job: a failing probe selects the path the compiler's dialect needs. |
 | Runtime ABI: exception classes, allocation functions, RTTI members and namespace placement | Questions about the runtime, not the language. A historical ABI probe is not a description of public API support. |
 | Platform facts: sizes, typedefs, floating point, C structures, conversion interfaces, locale naming | Retain characterization or deliberately replace it with an equally sound source of the information. |
@@ -107,8 +107,8 @@ its row is gone from the catalogue below.
 
 | probe | macro | retired | why |
 |---|---|---|---|
-| `MEMBER_TEMPLATES` | `NO_MEMBER_TEMPLATES` | 2026-10-17, bfbf7ac3 and the seven commits after it | GCC, Clang and eccp in strict C++03 pass it, and no compiler since about 2000 fails it. The branch it selected, the namespace-scope twins of the containers' range members among the rest, could not be compiled and rotted unseen. |
-| `MEMBER_TEMPLATE_OVERLOAD` | `NO_MEMBER_TEMPLATE_OVERLOAD` | 2026-10-17 | The same three compilers pass it. Its one reader, the condition on `bitset::to_string`, keeps the return-type gate alone. |
+| `MEMBER_TEMPLATES` | `NO_MEMBER_TEMPLATES` | 2026-10-17, bfbf7ac3 and the seven commits after it | GCC and Clang pass it, and no compiler since about 2000 fails it. The branch it selected, the namespace-scope twins of the containers' range members among the rest, could not be compiled and rotted unseen. |
+| `MEMBER_TEMPLATE_OVERLOAD` | `NO_MEMBER_TEMPLATE_OVERLOAD` | 2026-10-17 | Both compilers pass it. Its one reader, the condition on `bitset::to_string`, keeps the return-type gate alone. |
 | `BOOL`, `TYPENAME`, `EXPLICIT`, `STATIC_CAST`, `DYNAMIC_CAST`, `CONST_CAST`, `REINTERPRET_CAST`, `NEW_CLASS_TEMPLATE_SYNTAX`, `NEW_FUNC_TEMPLATE_SYNTAX`, `NO_FOR_LOCAL_SCOPE` | `NO_BOOL` and the rest, one each | 2026-10-17, one commit | The keyword and syntax gates of C++98: every compiler of the matrix passes them. `_TYPENAME`, `_EXPLICIT`, the `_RWSTD_*_CAST` and `_RWSTD_SPECIALIZED_*` macros in `rw/_defs.h` were then spelled out as the keywords. `_RWSTD_NO_MUTABLE`, which never had a probe, went with them. |
 | `NAMESPACE` | `NO_NAMESPACE` | 2026-10-17 | The `namespace` keyword; every compiler of the matrix has it. Nine probes read the gate to put their names in `std`; they do so unconditionally now. `_RWSTD_NAMESPACE`, `_STD`, `_RW` and `_USING` in `rw/_defs.h` were then spelled out as `namespace`, `std`, `__rw` and `using`. |
 | `EXPLICIT_ARG`, `EXTERN_INLINE`, `FUNCTION_TRY_BLOCK`, `TEMPLATE_DEFAULT_ARG_CONVERSION`, `INSTANTIATE_DEFAULT_ARGS`, `STATIC_CONST_MEMBER_EXPR_CONST`, `EXPLICIT_MEMBER_INSTANTIATION`, `COLLAPSE_STATIC_LOCALS`, `COLLAPSE_TEMPLATE_LOCALS`, `EXTERN_C_EXCEPTIONS`, `LIB_EXCEPTIONS`, `THREAD_SAFE_ERRNO` | `NO_*`, one each | 2026-10-17, one commit | Nothing read the status macro and the probe printed nothing else; four took a support translation unit with them. |
@@ -307,7 +307,7 @@ Token-pasted and script-generated names need family-level inspection.
 | [UNAME](../../etc/config/src/UNAME.cpp) / `NO_UNAME` + output | OS name and version | none |
 | [UNISTD_DECL](../../etc/config/src/UNISTD_DECL.cpp) / `NO_UNISTD_DECL` + output | the contents of &lt;unistd.h&gt; | none |
 | [VA_LIST](../../etc/config/src/VA_LIST.cpp) / `NO_VA_LIST` + output | the type of va_list | none |
-| [VISIBILITY_ATTRIBUTE](../../etc/config/src/VISIBILITY_ATTRIBUTE.cpp) / `NO_VISIBILITY_ATTRIBUTE` | the visibility attribute where `_RWSTD_EXPORT` stands; `eccp -A` rejects it, so the mark is empty there; an archive needs none, and the `eccp` builds are archives | L; `include/rw/_defs.h` |
+| [VISIBILITY_ATTRIBUTE](../../etc/config/src/VISIBILITY_ATTRIBUTE.cpp) / `NO_VISIBILITY_ATTRIBUTE` | the visibility attribute where `_RWSTD_EXPORT` stands | L; `include/rw/_defs.h` |
 | [VSNPRINTF](../../etc/config/src/VSNPRINTF.cpp) / `NO_VSNPRINTF` | vsnprintf() in &lt;stdio.h&gt; | L; `src/exception.cpp` |
 | [VSNPRINTF_RETURN](../../etc/config/src/VSNPRINTF_RETURN.cpp) / `NO_VSNPRINTF_RETURN` + output | vsnprintf() return value | none |
 | [WCTRANS_T](../../etc/config/src/WCTRANS_T.cpp) / `NO_WCTRANS_T` + output | wctrans_t in &lt;wchar.h&gt; and &lt;wctype.h&gt; | L; `include/ansi/cwctype` |

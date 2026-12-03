@@ -686,9 +686,7 @@ categories in `setlocale`'s order. Pins: nothing.
 
 No single-threaded test exercises `combine` or `global`'s effect on
 the C locale; every departure in 8.3 but `use_facet`'s and the invalid
-category's is unpinned. No row fails on the 15D pin. `TODO` "Tests
-that GCC and Clang let through" names `22.locale.id.mt.cpp:98`, a
-template instantiation 435 deep, for EDG.
+category's is unpinned. No row fails on the 15D pin.
 
 ### 8.5 Open
 
@@ -1788,10 +1786,6 @@ programs were retired on 2026-10-19: the facets hold no state
 (5c1368e6, a701ec25, 72d94f0b, 70070c4b). No row of the family fails
 in any pin.
 
-`TODO` entries: `src/punct.cpp` under EDG's export model (WAITING);
-glibc's `signbit` (WAITING), under
-which `num_put`'s classification of floating values is stubbed.
-
 ### 10.5 Open
 
 - **`digits` with leading zeros.** `"0.07"` yields `"07"` and `"007"`
@@ -2066,10 +2060,7 @@ No row fails on the 15D pin. The sorted-word fixtures build with
 `--no_position`; dedicated test locales exercise both position
 directions and transitions between direction runs. `check_libc`
 skips multibyte C library locales (a `FIXME`
-in `22.locale.collate.cpp`). `TODO` "Calls EDG matches to no function"
-names `22.locale.collate.cpp:1159`; "Tests that GCC and Clang let
-through" names `22.locale.messages.cpp:600` (`getcwd`) and
-`22.locale.collate.stdcxx-1010.cpp:71` (a UTF-8 literal).
+in `22.locale.collate.cpp`).
 
 Outside the suite, `bin/oracle/collate.cpp` compares both facets with
 the C library. It counts failures and expected differences separately.

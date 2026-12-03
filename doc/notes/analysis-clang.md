@@ -152,7 +152,7 @@ next reader who has to trace them:
   unit, that source's included, the `_RWSTD_INSTANTIATE_n` and
   `_RWSTD_INSTANTIATE_FUN_n` directives of the headers expand to
   `extern template`, declarations, and to nothing under
-  `_RWSTD_NO_EXTERN_TEMPLATE`, which `eccp -A` defines.
+  `_RWSTD_NO_EXTERN_TEMPLATE`.
 - `_RWSTD_NO_EXTERN_FUNCTION_TEMPLATE`,
   `_RWSTD_NO_FUNCTION_EXPLICIT_INSTANTIATION`,
   `_RWSTD_NO_EXPLICIT_INSTANTIATION`, `_RWSTD_NO_IMPLICIT_INSTANTIATION`,

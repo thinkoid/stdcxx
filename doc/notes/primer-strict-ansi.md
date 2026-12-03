@@ -222,8 +222,8 @@ has read either. Measured with the same probe:
 
 The `-U` works because the driver's `-D` precedes the user's options,
 and it is the one-line way to see what a C++ compiler that does *not*
-predefine `_GNU_SOURCE` (an EDG front end, for one) would see from
-glibc in strict mode. Clang on Linux predefines it too.
+predefine `_GNU_SOURCE` would see from glibc in strict mode. Clang on
+Linux predefines it too.
 
 So for C++ under GCC or Clang on GNU/Linux, `__STRICT_ANSI__` changes
 the compiler's keywords and the two unprefixed macros, and changes

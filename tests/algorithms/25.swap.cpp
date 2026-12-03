@@ -160,10 +160,6 @@ void test_swap_ranges (int              line,
     const ForwardIterator2 last2 = 
         make_iter (tseq2 + nseq, tseq2, tseq2 + nseq, it2);
 
-    // silence bogus EDG eccp remark #550-D: variable was set
-    // but never used
-    _RWSTD_UNUSED (last2);
-
     T a, b;
 
     std::size_t last_n_op_assign = T::n_total_op_assign_;
@@ -176,10 +172,6 @@ void test_swap_ranges (int              line,
 
     // exercise 25.2.3 - std::swap_ranges()
     const ForwardIterator2 res = std::swap_ranges(first1, last1, first2); 
-
-    // silence bogus EDG eccp remark #550-D: variable was set
-    // but never used
-    _RWSTD_UNUSED (res);
 
     // check the returned value, 25.2.2 p5
     bool success = res.cur_ == last2.cur_;

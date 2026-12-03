@@ -206,10 +206,6 @@ struct InnerProduct : InnerProductBase
               std::inner_product (first1, last1, first2, init, *op1, *op2)
             : std::inner_product (first1, last1, first2, init);
 
-        // silence EDG eccp 3.7 and prior remark #550-D:
-        //   variable was set but never used
-        _RWSTD_UNUSED (res);
-
         return res;
     }
 };

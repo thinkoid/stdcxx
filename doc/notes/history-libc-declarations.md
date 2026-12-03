@@ -319,7 +319,7 @@ repository. The log since:
 | commit | year | change |
 |---|---|---|
 | 5595d828 | 2005 | the POSIX `basename` on Solaris |
-| 989e8e9c | 2006 | the address union given linkage, for an EDG front end |
+| 989e8e9c | 2006 | the address union given linkage, for a strict front end |
 | 3064b116, ed68a657 | 2006 | `memchr`/`wmemchr` call forms that resolve under C++ overloads |
 | 9f5c21aa | 2006 | the lists moved to `headers.inc`, shared with the Windows configuration |
 | cdf13acc | 2006 | `putenv`, `setenv`, `unsetenv` added |

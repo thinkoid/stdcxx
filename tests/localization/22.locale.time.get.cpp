@@ -275,9 +275,6 @@ std::tm mktm (int sec = 0, int min = 0, int hour = 0,
 #define Basefield   std::ios_base::basefield
 #define Floatfield  std::ios_base::floatfield
 
-// capitalize to prevent EDG eccp from expanding the macros
-// in .cc files when implicit inclusion is used (causes errors
-// in constructs such as traits_type::eof ())
 #define Bad         std::ios_base::badbit
 #define Eof         std::ios_base::eofbit
 #define Fail        std::ios_base::failbit

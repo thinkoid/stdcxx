@@ -43,9 +43,8 @@
 
 #if defined (_RWSTDDEBUG)
 
-// avoid including <cstring> and <cwchar> in debug mode or when using
-// the vanilla EDG eccp (i.e., in strict conformance mode) to prevent
-// namespace pollutiuon
+// avoid including <cstring> and <cwchar> in debug mode to prevent
+// namespace pollution
 
 namespace __rw {
 
@@ -110,7 +109,7 @@ _RWSTD_EXPORT _RWSTD_SIZE_T __rw_wcslen (const wchar_t*);
 #  define _RWSTD_WCSLEN    _RWSTD_C::wcslen
 #  define _RWSTD_WMEMCHR   _RWSTD_C::wmemchr
 
-#endif   // !_RWSTDDEBUG && !(vanilla EDG eccp demo)
+#endif   // _RWSTDDEBUG
 
 
 namespace std {

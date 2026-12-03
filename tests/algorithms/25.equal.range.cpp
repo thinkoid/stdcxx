@@ -170,10 +170,6 @@ void test_equal_range (int                    line,
         ? std::equal_range (first, last, value, comp)
         : std::equal_range (first, last, value);
 
-    // silence bogus EDG eccp 3.6 remark #550-D:
-    // variable was set but never used
-    _RWSTD_UNUSED (result);
-
     // verify correctness
     const std::size_t loff = std::size_t (result.first.cur_ - xsrc);
     const std::size_t uoff = std::size_t (result.second.cur_ - xsrc);

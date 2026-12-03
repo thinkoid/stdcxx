@@ -391,7 +391,7 @@ struct Limits<_RWSTD_LONG_LONG>
 
     static LLong (min) () {
         typedef unsigned _RWSTD_LONG_LONG ULLong;
-        ULLong zero = 0;   // prevent an EDG eccp warning #68-D
+        ULLong zero = 0;
         return ~zero / ULLong (2) + ULLong (1);
     }
 

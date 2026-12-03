@@ -126,10 +126,6 @@ struct SetUnion: SetUnionBase
               std::set_union (first1, last1, first2, last2, result, *ppred)
             : std::set_union (first1, last1, first2, last2, result);
 
-        // silence EDG eccp 3.7 and prior remark #550-D:
-        //   variable was set but never used
-        _RWSTD_UNUSED (ret);
-
         return ret.cur_;
     }
 };

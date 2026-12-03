@@ -125,10 +125,6 @@ void test_find (int           line,     // line number of test case
     const InputIterator res = test_pred ?
         std::find_if (first, last, pred) : std::find (first, last, to_find);
 
-    // silence a bogus EDG eccp remark #550-D:
-    // variable "res" was set but never used
-    _RWSTD_UNUSED (res);
-
     // verify 25.1.5 p2
     if (!rw_assert (res.cur_ == first.cur_ + findoff, 0, line,
                     "line %d: find%{?}_if%{;} (%s = \"%s\", ..., '%c')"

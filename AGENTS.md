@@ -1,7 +1,7 @@
 # stdcxx
 
 Revival of the Apache C++ Standard Library targeting complete ISO/IEC
-14882:2003 conformance on GCC, Clang, and the EDG front end on Linux. Twenty
+14882:2003 conformance on GCC and Clang on Linux. Twenty
 years of curated changes; everything in the tree has a purpose.
 
 ## Core principles

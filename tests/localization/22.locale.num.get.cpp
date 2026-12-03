@@ -230,7 +230,7 @@ struct Streambuf: std::basic_streambuf<charT, Traits>
 template <class charT, class InputIterator>
 struct NumGet: std::num_get<charT, InputIterator>
 {
-    NumGet () { /* working around a bug in older versions of EDG eccp */ }
+    NumGet () { }
 };
 
 /**************************************************************************/

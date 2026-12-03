@@ -38,8 +38,7 @@
 #ifdef _RWSTD_OS_LINUX
 #  ifdef _RWSTD_NO_PURE_C_HEADERS
      // on Linux define _XOPEN_SOURCE to get CODESET defined in <langinfo.h>
-     // (avoid this hackery when using pure "C' headers (i.e., with the EDG
-     // eccp demo)
+     // (avoid this hackery when using pure C headers)
 #    define _XOPEN_SOURCE   500   /* Single Unix conformance */
      // bring __int32_t into scope (otherwise <wctype.h> fails to compile)
 #    include <sys/types.h>

@@ -524,8 +524,6 @@ BEGIN {
         cxxname = "SGI MIPSpro"
     else if (cxxname == "cxx" && uname_output ~ "^OSF1")
         cxxname = "HP C++"
-    else if (cxxname == "eccp")
-        cxxname = "EDG eccp"
     else if (cxxname == "icc")
         cxxname = "Intel C++"
     else if (cxxname ~ "^xlC")

@@ -130,10 +130,6 @@ void test_lower_bound (int                    line,
         ? std::lower_bound (first, last, value, comp)
         : std::lower_bound (first, last, value);
 
-    // silence bogus EDG eccp 3.6 remark #550-D:
-    // variable was set but never used
-    _RWSTD_UNUSED (result);
-
     // verify correctness
     const std::size_t off = std::size_t (result.cur_ - xsrc);
 

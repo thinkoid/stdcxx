@@ -43,13 +43,13 @@ know them before reading anything else:
   because the name finds the wrapper. The configuration records each
   header's absolute path, and the wrappers include that.
 
-How the two models compare depends on the compiler. Under GCC
-glibc declares most of what C++ adds, and the models differ in the
-global namespace and in the pure model's defects (chapter 6). Under
-a strict compiler, EDG's front end with `-A`, glibc withholds those
-additions and the wide functions of Amendment 1 with them. The
-wrapper model cannot name what the C header does not declare; the
-pure model declares it itself (7.2).
+How the two models compare depends on the compiler. Under GCC and
+Clang, glibc declares most of what C++ adds, and the models differ in
+the global namespace and in the pure model's defects (chapter 6). Under
+a strict compiler that does not predefine `_GNU_SOURCE`, glibc withholds
+those additions and the wide functions of Amendment 1 with them; the
+wrapper model cannot name what the C header does not declare, whereas
+the pure model declares it itself.
 
 Chapter 1 is the standard and how its rule moved. Chapters 2 to 5 are
 the files and the two models. Chapter 6 measures what a program
@@ -425,7 +425,7 @@ as D.5 p2 has them; this is the third consequence of chapter 0.
 `extern "C++"` block. A program may include `<stdlib.h>` inside an
 `extern "C"` block of its own. Without the `extern "C++"` block the
 definition of `std::abs (long)` would then have C linkage: a second
-C function named `abs`, which GCC, Clang and EDG reject. With it,
+C function named `abs`, which GCC and Clang reject. With it,
 such a program compiles with the `.h` forms and with `<cstdlib>` and
 `<cmath>` alike.
 
@@ -442,14 +442,13 @@ compiler's configuration header chose one:
 
 - **wrapper:** GCC, HP aC++, Intel C++, MIPSpro, Visual C++ and XL
   C++, each of which defined both macros;
-- **pure:** EDG's `eccp`, whose header undefined both, and Sun C++
-  and Compaq C++, for which nothing in the tree turned the pure
-  model off;
+- **pure:** Sun C++ and Compaq C++, for which nothing in the tree
+  turned the pure model off;
 - **nested:** none.
 
 The platform retirement of 2026 removed those headers, and 2c76243c
-put the two macros in `_config.h` for every compiler. GCC, Clang and
-`eccp` all take the wrapper model since.
+put the two macros in `_config.h` for every compiler. GCC and Clang
+both take the wrapper model since.
 
 The nested model was a third body in each `<cname>` header, which
 included the C library's header with `namespace std` open.
@@ -609,8 +608,6 @@ and 12. It departs in rows 4 to 9, for the reasons of chapter 7.
 
 ## 7. The pure model today
 
-### 7.1 Under GCC
-
 Each of the 35 headers compiles alone with
 `-D_RWSTD_USE_PURE_C_HEADERS`, and without threads so do the
 library's C++ headers, `<string>`, `<iostream>`, `<locale>`,
@@ -655,53 +652,6 @@ The library's own sources are safe from the model. They include the
 all, and `src/file.cpp` 31-38 defines both switches before its first
 include so that it gets that header whatever the build asked for.
 
-### 7.2 Under a strict compiler
-
-EDG's front end with `-A` is not GCC to glibc and defines no
-`_GNU_SOURCE`. glibc then shows it C90 and withholds two things 2003
-requires:
-
-- the wide I/O functions of Amendment 1, `swprintf` and nine more,
-  which it declares under `__USE_ISOC95`;
-- the const-correct pairs of 21.4, which `<string.h>` declares only
-  where `__CORRECT_ISO_CPP_STRING_H_PROTO` is defined, for GCC 4.4
-  and Clang 3.5 or later (`/usr/include/string.h` 40-43).
-
-The wrapper model can only name what the C header declares. The pure
-model declares all of it itself. Each row below is a requirement of
-2003 and whether the model meets it, measured with an 11S
-configuration under EDG 7.0 and the same glibc:
-
-| requirement | wrapper | pure |
-|---|---|---|
-| `<cwchar>` compiles | no: 10 errors | yes |
-| `std::swprintf` is declared | no | yes |
-| `std::wcschr` is the const-correct pair (21.4 p14) | no | yes |
-| `std::strchr` is the const-correct pair (21.4 p4) | no | yes |
-| `::atoi` is not declared after `<cstdlib>` (17.4.1.2 p4) | no | yes |
-| the program of 1.1 returns 1 | no | yes |
-| `random` is not declared after `<cstdlib>` | yes | yes |
-| `std::abs (long)` and `std::div (long, long)` (26.5 p4) | yes | yes |
-| `abs (long)` after `<stdlib.h>` (D.5 p2) | yes | yes |
-| `std::sin (float)` (26.5 p6) | yes | no |
-| `sin (float)` after `<math.h>` (D.5 p2) | yes | no |
-| `va_start`, then `std::vprintf` | yes | no |
-| `sizeof (std::jmp_buf)` is glibc's | yes | no |
-
-The wrapper meets `sin (float)` after `<math.h>` with
-`_RWSTD_NO_C99_MATH`, the answer `C99_MATH` gives under `eccp`. All
-35 headers compile alone in the pure model there, and `<string>`,
-`<iostream>`, `<locale>`, `<fstream>`, `<complex>` and `<valarray>`
-with them. EDG overloads on language linkage, so the `abs` and `div`
-defect of 7.1 does not arise. The four rows the pure model fails are
-three defects of 7.1: the floating overloads, `va_list` and
-`jmp_buf`. A thread-safe configuration was not tried.
-
-The library's sources gain nothing from the pure model under either
-compiler: they include the C library's headers, and what glibc
-withholds there (`snprintf`, `strtof`) is characterized and replaced
-one function at a time.
-
 ## 8. What the library's own headers include
 
 Almost nothing, by design. A C++ header such as `<string>` must not
@@ -738,15 +688,8 @@ Where a library header does call a C function by name it writes
 
 `TODO` carries what this note found open:
 
-- "The pure C headers" is chapter 7: the model is repaired, or it
-  retires.
 - "A program needs two include directories, and the original README
   names one" is 2.2.
 
-The pure model is the decision the rest hangs on:
-
-- If it retires, the D.5 arm of every `.h` wrapper goes with it, and
-  each thing a strict compiler's C library withholds is declared in
-  a wrapper behind a characterization of its own, as 7.2 lists.
-- If it stays, it takes the repairs of 7.1 and is the model for a
-  strict compiler, as it was in 2012 (3.4).
+The pure model stays in the tree alongside the wrapper model, with the
+six limits of chapter 7 documented against GCC.

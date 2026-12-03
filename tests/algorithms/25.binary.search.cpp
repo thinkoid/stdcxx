@@ -171,10 +171,6 @@ void test_binary_search (int                    line,
         ? std::binary_search (first, last, value, comp)
         : std::binary_search (first, last, value);
 
-    // silence bogus EDG eccp 3.6 remark #550-D:
-    // variable was set but never used
-    _RWSTD_UNUSED (result);
-
     rw_assert (result == exp_res, 0, line,
                "binary_search <%s, const %s&%{?}, %s%{;}> (\"%s\", %#c, ...) "
                "expected %s, got %s",

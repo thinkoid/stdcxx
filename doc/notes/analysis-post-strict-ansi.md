@@ -246,10 +246,7 @@ fallback filling what is missing, and it costs nothing where the
 probes are silent. The file is not dead on the supported matrix
 either: the `bad_alloc` default constructor, copy constructor and
 assignment at the end of it are compiled under GCC and Clang, whose
-support library keeps them inline. The EDG port is the live reason:
-its trial failed `18.support.dynamic` on `bad_alloc::what ()` with
-the question of whose `bad_alloc` was in play, and nothing records
-what these probes say under eccp. Whether probe-gated fallbacks for
+support library keeps them inline. Whether probe-gated fallbacks for
 support libraries the tree no longer meets stay at all is a decision
 for the whole tree once the compiler matrix is final.
 

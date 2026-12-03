@@ -1099,7 +1099,6 @@ run_test (int, char**)
 
 int main (int argc, char *argv[])
 {
-    // working around a bogus EDG eccp warning (see PR #25679)
     _RWSTD_UNUSED (big_endian);
 
     return rw_test (argc, argv, __FILE__,

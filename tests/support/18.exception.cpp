@@ -53,7 +53,7 @@
 #  ifndef _RWSTD_NO_PURE_C_HEADERS
 #    include <csetjmp>    // for jmp_buf
 
-// when using "pure C headers" on Linux (i.e., with EDG eccp)
+// when using "pure C headers" on Linux
 // declare POSIX functions that aren't otherwise required or
 // expected to be declared by strictly conforming standard
 // C/C++ headers
@@ -419,9 +419,6 @@ test_uncaught_exception ()
         UncaughtExceptionCheck chk;
 
         chk.presult_ = &uncaught;
-
-        // silence (bogus) EDG eccp unused variable remark 550
-        _RWSTD_UNUSED (chk);
 
         throw 0;
     }

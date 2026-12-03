@@ -171,10 +171,6 @@ void test_remove (int line,
         ? std::remove_if (first, last, pred)
         : std::remove (first, last, to_remove);
 
-    // silence a bogus EDG eccp remark #550-D:
-    // variable "res" was set but never used
-    _RWSTD_UNUSED (end);
-
     static const int cwidth = sizeof (T);
 
     // verify that the returned iterator is set as expected
@@ -276,10 +272,6 @@ void test_remove (int line,
     const OutputIterator end = tag.use_predicate
         ? std::remove_copy_if (first, last, result, pred)
         : std::remove_copy (first, last, result, to_remove);
-
-    // silence a bogus EDG eccp remark #550-D:
-    // variable "res" was set but never used
-    _RWSTD_UNUSED (end);
 
     const int cwidth = sizeof (T);
 

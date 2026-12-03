@@ -10,10 +10,9 @@ is built with defines, so that they can be retired one by one. The
 member templates gate went first, on 2026-10-17 in bfbf7ac3 and the
 seven commits after it; the rest follow its pattern.
 
-- Three compilers have voted: GCC 16 and Clang (their `config.h` are
-  equal, `analysis-clang.md`) and EDG's eccp 7.0 in strict C++03.
-  A language-feature gate none of them defines has had no reader
-  since about 2000 and the branch behind it cannot be compiled.
+- GCC 16 and Clang have voted (their `config.h` are equal,
+  `analysis-clang.md`). A language-feature gate neither defines has had
+  no reader since about 2000 and the branch behind it cannot be compiled.
 - 45 gates qualify (chapter 2). The three largest are `WCHAR_T`
   (524 lines, 48 library files), `MEMBER_TEMPLATES` (146 lines, 17
   files) and `LONG_DOUBLE` (154 lines, 12 files).
@@ -27,10 +26,10 @@ seven commits after it; the rest follow its pattern.
 
 ## 1. Method
 
-Three fresh 11S configurations from master 93d8b4e9 on 2026-10-17:
-gcc 16.2.1 (also 15D), and eccp 7.0 in strict mode. Clang was not
-configured on that machine; `analysis-clang.md` finds its `config.h`
-equal to GCC's but for the compiler's header paths. For every probe
+Fresh configurations from master on 2026-10-17: gcc 16.2.1 (11S and
+15D). Clang was not configured on that machine; `analysis-clang.md`
+finds its `config.h` equal to GCC's but for the compiler's header
+paths. For every probe
 `NAME.cpp`, the macro `_RWSTD_NO_NAME` was looked up in each
 `config.h`, and its readers counted with `git grep -w` over
 `include` and `src` (the library), `tests`, `util` and `examples`,
@@ -55,11 +54,10 @@ The families, by what the probe asks:
 - **Host facts.** What the runtime, the C library and the target
   provide: the exception classes' members, `operator new` forms,
   `long long`, atomics, TLS, sizes, `struct tm`, locale names. The
-  compilers differ here today (eccp's `config.h` has 31 macros GCC's
-  lacks and lacks 102 GCC's has). They stay.
+  compilers and platforms differ here. They stay.
 
 A gate counts as a candidate when it is a language feature and no
-`config.h` of the three defines it. The negative probes
+`config.h` defines it. The negative probes
 (`NO_FEATURE.cpp` yields `_RWSTD_NO_FEATURE` on success) were read
 by their own macro.
 
@@ -104,7 +102,7 @@ keyword by keyword, the casts last.
 | `STATIC_CONST_MEMBER_INIT` | in-class initializer of a static const member | 12 | 7 | 5 | retired 2026-10-17 |
 | `NONDEDUCED_CONTEXT` | nondeduced contexts | 10 | 0 | 4 | retired 2026-10-17 |
 | `COLLAPSE_TEMPLATE_STATICS` | one static member per template instance across translation units | 10 | 0 | 5 | retired 2026-10-17 |
-| `EXPLICIT_INSTANTIATION_BEFORE_DEFINITION` | explicit instantiation before the definition | 9 | 0 | 1 | not a candidate after all: `rw/_defs.h` defines it by hand when `EXTERN_TEMPLATE_BEFORE_DEFINITION` fails, so the branch is live under eccp (chapter 4) |
+| `EXPLICIT_INSTANTIATION_BEFORE_DEFINITION` | explicit instantiation before the definition | 9 | 0 | 1 | not a candidate after all: `rw/_defs.h` defines it by hand when `EXTERN_TEMPLATE_BEFORE_DEFINITION` fails (chapter 4) |
 | `FUNC_PARTIAL_SPEC` | overloading a function template | 9 | 0 | 2 | retired 2026-10-17 |
 | `FRIEND_TEMPLATE` | friend templates of templates | 8 | 0 | 2 | reads `EXPLICIT_FUNC_INSTANTIATION`; retired 2026-10-17 |
 | `OVERLOAD_OF_TEMPLATE_FUNCTION` | partial ordering, the hard case | 4 | 0 | 1 | retired 2026-10-17 |
@@ -149,8 +147,8 @@ retired. `_config.h` derives it from `WCHAR_T`.
 
 ### 2.5 For a decision
 
-Three gates sit between the families. Each passes under all three
-compilers.
+Three gates sit between the families. Each passes on the supported
+matrix.
 
 | gate | question | lib | tests | files | read by |
 | --- | --- | --- | --- | --- | --- |
@@ -205,24 +203,20 @@ probes that print values (`LIMITS`, `FLOAT`, `LCONV`, `VA_LIST`,
   others fail by dialect and select the path the dialect needs.
 - **The runtime ABI probes**: `STD_*`, `GLOBAL_*`, the exception
   classes' special members, `TYPE_INFO_*`, `OPERATOR_NEW_*` and
-  `OPERATOR_DELETE_*`, `NEW_THROWS`, `NEW_OFLOW_SAFE`. They stay.
-  GCC and eccp answer them differently today
-  (`_RWSTD_NO_BAD_ALLOC_DEFAULT_CTOR` and kin are defined under GCC,
-  `_RWSTD_NO_STD_NOTHROW` and `_RWSTD_NO_STD_TYPE_INFO` under eccp).
-- **Gates eccp defines**: `LONG_LONG`, `EXTERN_TEMPLATE` and its
-  three relatives, the five `*_ATOMIC_OPS`, `TLS`,
-  `STATICS_IN_TEMPLATE`. Live by construction. So is
-  `EXPLICIT_INSTANTIATION_BEFORE_DEFINITION`, which the census listed
-  in 2.2: no probe answer defines it, but `rw/_defs.h` defines it by
-  hand whenever `EXTERN_TEMPLATE_BEFORE_DEFINITION` is, and eccp's is.
+  `OPERATOR_DELETE_*`, `NEW_THROWS`, `NEW_OFLOW_SAFE`. They stay
+  (`_RWSTD_NO_BAD_ALLOC_DEFAULT_CTOR` and kin are defined under GCC).
+- **Optional extension and template-instantiation gates**: `LONG_LONG`,
+  `EXTERN_TEMPLATE` and its three relatives, the five `*_ATOMIC_OPS`,
+  `TLS`, `STATICS_IN_TEMPLATE`. `EXPLICIT_INSTANTIATION_BEFORE_DEFINITION`,
+  which the census listed in 2.2, stays with them: `rw/_defs.h` defines
+  it by hand whenever `EXTERN_TEMPLATE_BEFORE_DEFINITION` fails.
 - **Host facts**: everything that prints a value, the C header and
   function probes, `WINT_T`, `WCTYPE_T`, `WCTRANS_T`, `MBSTATE_T`,
   `FPOS_T`, `STRUCT_TM`, `OFFSETOF`, `INFINITY`, `QUIET_NAN`, the
   negative traps probes, `NO_OBJECT_MANGLING`, `EQUAL_CTYPE_MASK`,
   `NL_LANGINFO`, `NL_TYPES_H`, `MMAP`, `MUNMAP`.
 - **Compiler extensions**: `FUNC` (`__func__`, C99 and C++11),
-  `PRETTY_FUNCTION`. A conforming C++03 compiler may lack them;
-  eccp happens to have both.
+  `PRETTY_FUNCTION`. A conforming C++03 compiler may lack them.
 - `RUNTIME_IN_STD`, the aggregator of the runtime ABI probes (2.5):
   kept with them, 2026-10-18.
 - `ATOMIC_OPS`, a success stub (`ref-characterizations.md` 2.1).
@@ -251,8 +245,7 @@ the probes that read it, or they fail to configure.
 One gate or one bundle per commit, each taking the `#ifdef`
 branches, the twins, the dispatch macros, the probe and the probes
 that read it together; the suite equal to the pin after every
-commit; `make config` under eccp unchanged in every other macro.
-Small first, so the pattern settles before the big three.
+commit. Small first, so the pattern settles before the big three.
 
 1. `MEMBER_TEMPLATES`: retired, bfbf7ac3 and the seven commits after
    it, one header group per commit, the probe and its two readers

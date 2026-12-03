@@ -75,7 +75,7 @@ preprocessor branch is weaker evidence than a recorded successful port.
 |---|---|---|
 | POWER/PowerPC, AIX | IBM VisualAge C++, subsequently XL C/C++ (`xlC`); GCC also has AIX configuration | README 10.8 records VisualAge 5/6 and XL 7/8/9, with tests on AIX 5.2/5.3. [vacpp.config][vacpp] and [_atomic-xlc.h][atomic-xlc] preserve compiler-specific machinery. |
 | POWER/PowerPC, Linux | IBM XL C/C++; GCC | [vacpp.config][vacpp] explicitly has a non-AIX Linux branch. This does not establish a current Linux/POWER test result. |
-| SPARC, Solaris | Sun C++ / Sun Studio; GCC; Comeau C++; EDG eccp | README 10.15 records Sun C++ 5.3–5.9; 10.6 records a GCC/SPARC test. Sections 10.3 and 10.5 describe Solaris ports for Comeau and eccp but do not identify the CPU in every entry. [sunpro.config][sunpro] and [SPARC atomics][atomic-sparc] provide explicit SPARC evidence. |
+| SPARC, Solaris | Sun C++ / Sun Studio; GCC; Comeau C++ | README 10.15 records Sun C++ 5.3–5.9; 10.6 records a GCC/SPARC test. Section 10.3 describes a Solaris port for Comeau but does not identify the CPU in every entry. [sunpro.config][sunpro] and [SPARC atomics][atomic-sparc] provide explicit SPARC evidence. |
 | PA-RISC, HP-UX | HP aCC; GCC | README 10.7 records aCC 3.x and HP-UX 11.x. [acc.config][acc], [_config-acc.h][config-acc] and [PA-RISC assembly][parisc-asm] retain the port. |
 | Itanium, HP-UX | HP aCC 5.x/6.x | README 10.7 calls this IPF and records aCC 5.57, 6.00 and 6.15. [IA-64 assembly][ia64-asm] is present. |
 | Itanium, Linux | Intel C++ (`ecc`/`icc`); GCC | README 10.9 includes IA64 in the Intel port; 10.6 records GCC 3.4.4 on Linux/IA64. [icc.config][icc] explicitly handles the old IA-64 compiler executable name. |
@@ -144,7 +144,6 @@ additional CPU ports:
 | Compiler | What stdcxx records | Availability qualification |
 |---|---|---|
 | Comeau C++ | Solaris port, version 4.2.42 or later; this release not tested; [como.config][como] remains. | Historical integration; no current vendor offering verified here. |
-| EDG eccp demo | Versions 2.45.2–3.10 on Linux and Solaris; [eccp.config][eccp] remains. | Distinguish the old demo driver from EDG's licensed front end. EDG published version 6.8 documentation in November 2025. A contemporaneous standards-meeting report records plans to wind down and open-source the front end within a year; completion of that transition was not verified here. [EDG manual][edg], [meeting report][edg-transition] |
 | Apogee C++ | README 10.1: port not maintained; an `__APOGEE__` section remains in the configuration header. | Historical reference; no current offering verified here. |
 | KAI C++ | README 10.10: port not maintained. | Historical reference; no current offering verified here. |
 | Metrowerks CodeWarrior | README 10.11: not ported. | The CodeWarrior name survives in NXP's embedded tools, including Power Architecture. That is not evidence of an stdcxx port. [NXP CodeWarrior][codewarrior] |
@@ -240,10 +239,10 @@ updated together before deleting the files.
 
 | Group | Files eligible for retirement under the proposed policy |
 |---|---|
-| Seven compiler override headers | `include/rw/_config-{acc,deccxx,eccp,icc,mipspro,sunpro,xlc}.h` |
+| Compiler override headers | `include/rw/_config-{acc,deccxx,icc,mipspro,sunpro,xlc}.h` |
 | Five architecture/vendor atomic headers | `include/rw/_atomic-{deccxx,mipspro,parisc,sparc,xlc}.h` |
 | Three retired threading backends | `include/rw/_mutex-{dce,os2,solaris}.h` |
-| Nine Unix compiler configurations | `etc/config/{acc,como,eccp,icc,mipspro,osf_cxx,reliant_cds,sunpro,vacpp}.config` |
+| Unix compiler configurations | `etc/config/{acc,como,icc,mipspro,osf_cxx,reliant_cds,sunpro,vacpp}.config` |
 | Six assembly implementations | `atomic.s` and `atomic-64.s` in each of `src/ia64/`, `src/parisc/` and `src/sparc/` |
 | Seven Intel compiler Windows configurations | `etc/config/windows/icc-9.0.config`, and the ordinary and `-x64` configurations for 9.1, 10.0 and 10.1 |
 
@@ -506,8 +505,6 @@ platforms as data and is a record, like the original README.
 [vsi-cxx]: https://products.vmssoftware.com/cxx
 [intel-guide]: https://cdrdv2-public.intel.com/671228/intel-compiler-15-0-linux-proting-guide.pdf
 [gcc-manual]: https://gcc.gnu.org/onlinedocs/gcc-15.2.0/gcc.pdf
-[edg]: https://www.edg.com/docs/edg_cpp.pdf
-[edg-transition]: https://herbsutter.com/2025/11/10/trip-report-november-2025-iso-c-standards-meeting-kona-usa/
 [codewarrior]: https://www.nxp.com/design/design-center/software/development-software/codewarrior-development-tools/codewarrior-network-applications/codewarrior-development-suites-for-networked-applications:CW-DS-NETAPPS
 [reliant-platform]: https://archive.docs.infor.com/int/6.2/en-us/intdoc/u9018cus.pdf
 [readme]: ../../README
@@ -528,7 +525,6 @@ platforms as data and is a record, like the original README.
 [atomic-mips]: https://github.com/thinkoid/stdcxx/blob/16df3c69/include/rw/_atomic-mipspro.h
 [reliant]: https://github.com/thinkoid/stdcxx/blob/16df3c69/etc/config/reliant_cds.config
 [como]: https://github.com/thinkoid/stdcxx/blob/16df3c69/etc/config/como.config
-[eccp]: https://github.com/thinkoid/stdcxx/blob/16df3c69/etc/config/eccp.config
 [gcc-config]: ../../etc/config/gcc.config
 [mbstate]: ../../include/rw/_mbstate.h
 [float-test]: ../../tests/support/18.numeric.special.float.cpp

@@ -122,10 +122,6 @@ void do_test (int             line,     // line number of test case
           std::adjacent_find (first, last, pred)
         : std::adjacent_find (first, last);
 
-    // silence a bogus EDG eccp remark #550-D:
-    // variable "res" was set but never used
-    _RWSTD_UNUSED (res);
-
     const std::size_t n_total_pred = predname ?
           EqualityPredicate<T, T>::funcalls_
         : UserClass::n_total_op_eq_;

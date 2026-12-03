@@ -252,7 +252,6 @@ int run_test (int, char* [])
         new_handler_t original_handler
             = std::set_new_handler (my_new_handler);
 
-        // EDG eccp 2.45 standalone demo is known to fail
         rw_assert (original_handler == 0, 0, __LINE__,
                    "std::set_new_handler() unexpectedly returned "
                    "installed handler");

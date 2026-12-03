@@ -111,7 +111,7 @@ int main ()
 
 #  endif   // _POSIX2_VERSION
 
-#endif   // UNIX && !EDG eccp
+#endif   // UNIX
 
     // Numerical Limits
 
@@ -137,7 +137,6 @@ int main ()
     assert (SCHAR_MAX  == +127);
     assert (SHRT_MAX   >= +32767);
 
-    // avoid exercising with the EDG eccp front end (strict mode)
     assert (LONG_BIT   >= 32);
     assert (SSIZE_MAX  >= _POSIX_SSIZE_MAX);
     assert (WORD_BIT   >= 32);

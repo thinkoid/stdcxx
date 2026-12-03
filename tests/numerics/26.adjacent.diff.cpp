@@ -167,10 +167,6 @@ struct AdjacentDiff : AdjacentDiffBase
               std::adjacent_difference (first, last, result, *op)
             : std::adjacent_difference (first, last, result);
 
-        // silence EDG eccp 3.7 and prior remark #550-D:
-        //   variable was set but never used
-        _RWSTD_UNUSED (res);
-
         return res.cur_;
     }
 };
