@@ -116,16 +116,6 @@ entry names the document, what it must answer and where the material
 is. They are prose: no check beyond a reading. Roughly in order of
 payback.
 
-** TODO =ref-locale.md= 11.5 retains two completed items
-
-The open list says transforms never unmap the codecvt database, but
-fb923e80 added =__rw_cvt_mapping= to release it. The list also names
-an element-trie documentation entry that has left =TODO=; chapter
-11.2 already describes the tries and their leaf table.
-
-Fix: remove the obsolete open items after checking them against the
-current implementation and queue.
-
 ** TODO The sanitizer recipe of =analysis-locale-mt-race.md= instruments =localedef=
 
 Chapter 1 of =doc/notes/analysis-locale-mt-race.md= builds =util=

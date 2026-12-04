@@ -2132,14 +2132,6 @@ reversing the weights of an expansion within an element.
 
 ### 11.5 Open
 
-- `TODO` "The collate image's element tries and their leaf table"
-  (Documentation): 11.2 states its facts; the entry can leave with
-  this chapter.
-- Every `do_transform` that meets a character outside the table maps
-  the codecvt database again and never unmaps it (11.2's validity
-  check). Check: 100 wide transforms of U+743B under `zh_CN.UTF-8` add
-  no mapping of the file; today they add 100, by probe, and so do 100
-  narrow ones.
 - The narrow spelling is linear in the weight: `"ab"` under
   `de_DE.UTF-8` transforms to 1132 bytes narrow and 12 `wchar_t` wide,
   by probe; glibc's weights run to five digits. Whether the length
