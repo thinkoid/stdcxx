@@ -135,9 +135,9 @@ first came from such a host (3c882e6a). The other programs that ask
 the host, `22.locale.num.get`, `num.put`, `messages`, `codecvt.do_out`,
 `codecvt.length` and the MT programs, use one name they find or run
 a fixed number of rounds, and count the same on either host. A host
-with `en_US.UTF-8` alone runs fewer assertions in each,
-`22.locale.codecvt` 306 for 618 in 15D, and its tables differ from
-the pins in those rows and the totals. The `run` target of
+with `en_US.UTF-8` alone exercises fewer locale-dependent sections,
+so its tables differ from the pins in those rows and the totals.
+The `run` target of
 `etc/config/makefile.rules` clears `LANG`, `LANGUAGE` and the `LC_`
 variables before it runs the tests:
 `22.locale.moneypunct` exercises the native locale too, and counted

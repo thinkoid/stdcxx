@@ -35,7 +35,8 @@ no longer detects a corrupt state".
   a UTF-8 locale `mbrtowc` does not return: the probe is killed at
   10 seconds. Under a single-byte locale glibc's `mbrtowc` asserts
   `mbsinit` itself when the converted character is NUL, and aborts.
-  `mbrlen` on the same state returns, and `length` returns 0.
+  The test calls `length` with a maximum of zero internal
+  characters; it returns 0 without examining the state or input.
 - The test's C-library locale is `aa_DJ`, single-byte, with a NUL
   byte as input. Its `in` row passes in the debug builds because
   glibc aborts; its `length` row fails because nothing aborts. The
@@ -141,9 +142,15 @@ base does.
 ## 4. What a corrupt state does now, by probe
 
 The probe constructs the wide byname facet directly, fills the
-state with 0xff bytes before each call, and calls `in` and `length`
-on a one-byte source holding NUL, as the test does. Built against
-the debug 11S library of the nightly:
+state with 0xff bytes, and calls `in` or `length` on a one-byte
+source holding NUL, as the test does. Each member runs in a separate
+process: an abort or hang in `in` must not prevent the `length`
+measurement. Save this listing as `probe-codecvt-state.cpp`; chapter
+8 gives the build and run commands. The results below are the
+measurements against the debug 11S library of the nightly. The
+`length` call uses the test's zero maximum, so it measures whether
+the entry check aborts, not whether the C library converts anything.
+The derived facet gives the probe a public destructor.
 
 ```c++
 #include <locale>
@@ -151,24 +158,40 @@ the debug 11S library of the nightly:
 #include <cstdio>
 #include <cwchar>
 
-int main (int argc, char**)
+struct codecvt_t: std::codecvt_byname<wchar_t, char, std::mbstate_t>
 {
-    typedef std::codecvt_byname<wchar_t, char, mbstate_t> Cvt;
+    explicit codecvt_t (const char *name)
+        : std::codecvt_byname<wchar_t, char, std::mbstate_t> (name) { }
+};
 
-    const Cvt cvt (argc > 1 ? "C" : "en_US.UTF-8");
+int main (int argc, char **argv)
+{
+    if (argc != 3 || (std::strcmp (argv [1], "in")
+                     && std::strcmp (argv [1], "length"))) {
+        std::fprintf (stderr, "usage: %s in|length locale\n", argv [0]);
+        return 2;
+    }
 
-    mbstate_t state;
+    const codecvt_t cvt (argv [2]);
+
+    std::mbstate_t state;
     std::memset (&state, -1, sizeof state);
 
-    char ext = '\0'; const char* enext = 0;
-    wchar_t in = L'\0'; wchar_t* inext = 0;
+    const char ext = '\0';
 
-    std::printf ("in: %d\n",
-                 (int) cvt.in (state, &ext, &ext + 1, enext,
-                               &in, &in + 1, inext));
+    if (0 == std::strcmp (argv [1], "length")) {
+        std::printf ("length: %d\n",
+                     cvt.length (state, &ext, &ext + 1, 0));
+    }
+    else {
+        const char *enext = 0;
+        wchar_t     in = L'\0';
+        wchar_t    *inext = 0;
 
-    std::memset (&state, -1, sizeof state);
-    std::printf ("length: %d\n", cvt.length (state, &ext, &ext + 1, 1));
+        std::printf ("in: %d\n",
+                     int (cvt.in (state, &ext, &ext + 1, enext,
+                                  &in, &in + 1, inext)));
+    }
 
     return 0;
 }
@@ -176,11 +199,11 @@ int main (int argc, char**)
 
 | locale | `in` | `length` |
 |---|---|---|
-| `en_US.UTF-8` | does not return; killed at 10 seconds | not reached |
-| `C` | `Fatal glibc error: mbrtowc.c:102 (__mbrtowc): assertion failed: __mbsinit (data.__statep)`, `SIGABRT` | 0, no abort |
+| `en_US.UTF-8` | does not return; killed at 10 seconds | not measured separately |
+| `C` | `Fatal glibc error: mbrtowc.c:102 (__mbrtowc): assertion failed: __mbsinit (data.__statep)`, `SIGABRT` | 0, no abort, with a zero maximum |
 
-Both outcomes are glibc's, not the library's. The UTF-8 converter
-unpacks a carried character from the state as a total length taken
+The two `in` outcomes are glibc's, not the library's. The UTF-8
+converter unpacks a carried character from the state as a total length taken
 from the high bits of the count and a pending-byte count from the
 low eight (`iconv/gconv_simple.c`, `UNPACK_BYTES`); 0xffffffff
 gives a total of sixteen million and 255 pending bytes, beyond any
@@ -189,9 +212,12 @@ was not traced. The single-byte abort is narrower than it looks:
 `mbrtowc` asserts `mbsinit` only when the character it converted
 is NUL (`wcsmbs/mbrtowc.c`), and the probe's input byte is NUL. A
 non-NUL byte under a single-byte locale would return normally with
-the state untouched; that case was not probed. `mbrlen` runs the
-same converter without the NUL assertion, which is why `length`
-returns 0 where `in` aborts.
+the state untouched; that case was not probed. The zero maximum
+makes `__rw_libc_do_length` skip its loop, so `length` returns 0
+without calling `mbrlen`. With a maximum of one, the same NUL input
+returns 1: `__rw_libc_mbrlen` handles NUL directly and still does not
+call `mbrlen`. Neither result demonstrates how `mbrlen` treats a
+corrupt state.
 
 The test's C-library locale is the first non-C name the C library
 knows, `aa_DJ` on the host of the tables, a single-byte locale, and
@@ -297,10 +323,75 @@ it.
 
 ## 8. Instruments
 
-- The probe above: `~/build/stdcxx-build/handover-20261104/probe-codecvt-state.cpp`
-  on the host of the tables; build with the 11S line of the nightly's
-  test log and link against its `libstd11S.a`.
-- The nightly of 2026-11-04: `~/build/stdcxx-build/nightly-20261104/`,
-  `11S/tests/22.locale.codecvt.out` for the failing run.
-- `git show 2a4b5c5f -- src/wcodecvt.cpp` and `git show 10ad3c6c --
-  src/wcodecvt.cpp` for the two changes side by side.
+The probe's source is the complete listing in chapter 4. From the
+source root, configure and build an 11S library in a fresh directory;
+replace `/absolute/path/codecvt-build` with its absolute path:
+
+```sh
+make BUILDDIR=/absolute/path/codecvt-build BUILDTYPE=11S config
+make -C /absolute/path/codecvt-build -j16 lib
+```
+
+Save the following as `probe.mk` beside `probe-codecvt-state.cpp` in
+a separate scratch directory. It takes the compiler and flags from
+that build's `makefile.in`, including the debug definition, and links
+its archive rather than the compiler's default C++ library:
+
+```make
+include $(BUILD)/makefile.in
+
+probe-codecvt-state: probe-codecvt-state.cpp
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(WARNFLAGS) \
+	    -I$(TOPDIR)/include -I$(BUILDDIR)/include \
+	    $< $(BUILDDIR)/lib/$(LIBNAME) \
+	    $(LDFLAGS) $(LDLIBS) $(LIBM) -o $@
+```
+
+From that scratch directory, build the probe and select an empty
+locale-database directory so the facet uses the C library. The
+`en_US.UTF-8` locale must be available to the C library; `locale -a`
+lists the installed names. These are independent commands, not a
+script that stops at the first nonzero status:
+
+```sh
+make -f probe.mk BUILD=/absolute/path/codecvt-build
+mkdir empty-locales
+export RWSTD_LOCALE_ROOT="$PWD/empty-locales"
+ulimit -c 0
+timeout 10s ./probe-codecvt-state in en_US.UTF-8
+./probe-codecvt-state in C
+./probe-codecvt-state length C
+```
+
+The recorded outcomes are a timeout (GNU `timeout` status 124),
+`SIGABRT` with the glibc diagnostic in chapter 4, and `length: 0`
+with exit status 0. A missing-locale exception is not the recorded
+abort. These calls deliberately violate the state precondition;
+their outcomes describe this implementation and its C library, not
+a portable test contract. Rebuilding with a different C library
+may change them.
+
+The failing suite rows survive in the repository at `006ec1b2`,
+independently of the original run directory:
+
+```text
+NAME                                     STATUS WARN ASSERTS FAILED PERCNT
+22.locale.codecvt                             0    0     684      1    99%
+```
+
+That is the 11S row; 11s has 688 assertions and the same one failure.
+The Clang rows match their corresponding GCC configurations. Read
+the archived rows directly with:
+
+```sh
+git show 006ec1b2:doc/notes/baseline/11S.txt | grep '^22\.locale\.codecvt '
+git show 006ec1b2:doc/notes/baseline/11s.txt | grep '^22\.locale\.codecvt '
+git show 006ec1b2:doc/notes/baseline/11S-clang.txt | grep '^22\.locale\.codecvt '
+git show 006ec1b2:doc/notes/baseline/11s-clang.txt | grep '^22\.locale\.codecvt '
+```
+
+The assertion text is reproduced in chapter 5. The code changes are
+available as `git show 2a4b5c5f -- src/wcodecvt.cpp` and
+`git show 10ad3c6c -- src/wcodecvt.cpp`; `fd8f964d` removes the
+invalid-state calls from the test's C-library paths, so a current
+suite run does not reproduce the historical failing row.

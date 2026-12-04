@@ -39,9 +39,9 @@ not repeat them beyond what the open questions need.
   coverage is gone with its members, and nothing asserts the
   absence of extensions any more; two examples show DIFF and the
   library build has ten `-Wnonnull-compare` warnings, both predating
-  the entry; the `_RWSTD_NO_CLASS_PARTIAL_SPEC` probe now carries the
-  cv-qualified `numeric_limits` alone, for a compiler the tree does
-  not support.
+  the entry; the `_RWSTD_NO_CLASS_PARTIAL_SPEC` gate still covered the
+  cv-qualified `numeric_limits` at that point. Commit e9980bcd later
+  removed the gate and its probe (4.3).
 
 ## 1. What the entry did
 
@@ -196,7 +196,8 @@ serves the platform's programs worse. The macro is defined in one
 place, `_RWSTD_LONG_LONG` under the `LONG_LONG` characterization's
 `_RWSTD_NO_LONG_LONG`, and everything that depends on it stays: the
 limits, the facet virtuals and their callers, the inserters and
-extractors, `abs` and `div`. The facet virtuals widen two vtables;
+extractors, and `abs`. There is no `div(long long, long long)`
+overload in `<cstdlib>`. The facet virtuals widen two vtables;
 that cost is accepted. The conformance note's chapter 2 carries the
 row.
 
@@ -232,13 +233,13 @@ supported compiler the file contributes no allocation function; the
 old open question in `_config.h` about defining them from the library
 was moot and went in d627a991. What remains is dead on the supported
 matrix and live only for a compiler the tree does not build with.
-The same holds for the other compiler-characterization probes, of
-which `_RWSTD_NO_CLASS_PARTIAL_SPEC` is the sharpest case: after
-7e4d4199 it is the sole condition on the cv-qualified
-`numeric_limits` specializations, and it is defined by no supported
-compiler. Whether such probes stay as portability insurance or leave
-as unreachable code is a question for the tree as a whole, not this
-entry.
+At the close of this entry, `_RWSTD_NO_CLASS_PARTIAL_SPEC` was a
+similar case: after 7e4d4199 it was the sole feature gate on the
+cv-qualified `numeric_limits` specializations, and no supported
+compiler defined it. Commit e9980bcd subsequently removed the probe
+and the partial-specialization gates; those specializations no longer
+depend on a compiler-characterization result. The allocation
+fallbacks retain their separate probes.
 
 Settled 2026-10-14: the block stays. It is the characterization
 rule's other half, a probe describing the support library and a

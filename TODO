@@ -282,63 +282,17 @@ Fix: chapter 2 takes a row for each extension of chapter 13 when the
 sweep's decisions are made, chapter 13 takes the four rows it lacks,
 and 8.3's sentence says what chapter 2 carries.
 
-** TODO =analysis-codecvt-corrupt-state.md= cites two paths outside the tree
+** TODO =analysis-codecvt-corrupt-state.md= retains unresolved framing
 
-Chapter 8 of =doc/notes/analysis-codecvt-corrupt-state.md= (300-304)
-names its probe and its failing run by paths under a build directory
-of one machine, =probe-codecvt-state.cpp= in a handover directory and
-=11S/tests/22.locale.codecvt.out= of the nightly of 2026-11-04. A
-reader of the repository has neither, and a cleanup of the build
-directory removes both. Seen at such a cleanup, 2026-11-09.
+The opening and chapter 5 still describe the corrupt-state decision
+and failure as current queue work. Commit fd8f964d resolved the
+decision, and chapter 7 records it.
 
-Fix: the probe becomes a listing in the note, and the run is cited by
-the table row it produced.
+Fix: distinguish the historical investigation from the resolved
+behaviour, and remove claims that the decision remains open.
 
-Check: =git grep stdcxx-build -- doc= finds the build recipes alone.
-
-** TODO =ref-test-baseline.md= compares a one-locale host with an old count
-
-Chapter 2 of =doc/notes/ref-test-baseline.md= says a host with
-=en_US.UTF-8= alone runs "=22.locale.codecvt= 306 for 618 in 15D".
-The pin has 696 since 2026-11-21 (434ebc8b), and the 306 dates from
-the same measurement as the 618, so neither number describes the
-tree. Seen while the six pins were replaced, 2026-11-15.
-
-Fix: the row measured again on a host with =en_US.UTF-8= alone, or
-the sentence without the numbers.
-
-Check: the pair equals the row of such a host's table and of the pin.
-
-** TODO Two chapter 2 rows of =ref-conformance.md= leave out an effect their source states
-
-- "Replaceable allocation functions": =src/memory.cpp= 87-91 says that
-  where a probe fires, the library's definition makes that function
-  "no longer replaceable", against 14882:2003 17.4.3.4, p2; the row
-  does not say it. Under GCC in 15D no =_RWSTD_NO_OPERATOR_*= probe
-  fires.
-- "Portable random sequence": the state is per thread
-  (=src/random.cpp= 61-65, =__thread= in 15D), so every thread starts
-  the same sequence, and the 32-bit result is reduced ~% limit~ (117),
-  which biases small ranges and never reaches an index past 2^32 - 1
-  in a longer one, against 25.2.11, p1's "uniform distribution".
-
-Found by the extension sweep's reading, 2026-11-04.
-
-Fix: a clause for the first row and two for the second; whether the
-bias is a defect to fix is a decision for the Library chapter.
-
-** TODO =analysis-post-strict-ansi.md= 4.1 names a =div= for =long long=, and 4.3 a gate that is gone
-
-4.1 lists "=abs= and =div=" among what depends on =_RWSTD_LONG_LONG=;
-=<cstdlib>= defines no ~div (long long)~ (=include/ansi/cstdlib=
-59-64 has the =long= overload alone). 4.3 calls
-=_RWSTD_NO_CLASS_PARTIAL_SPEC= the sole condition on the cv-qualified
-=numeric_limits=; since e9980bcd they are unconditional
-(=include/limits= 503-512). Found by the extension sweep's reading,
-2026-11-04.
-
-Fix: a decision: a dated note under each, or the note left as the
-record of 2026-10-14 it is.
+Check: the opening and chapter 5 agree with chapter 7 and fd8f964d
+about what remains unresolved.
 
 ** TODO Two analysis notes cite lines of =_config.h= and =_mutex.h= that hold other text
 
