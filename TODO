@@ -148,17 +148,22 @@ entry names the document, what it must answer and where the material
 is. They are prose: no check beyond a reading. Roughly in order of
 payback.
 
-** TODO A tour of the locale subsystem
+** TODO Retire the imported reference and user guide
 
-Written: =doc/notes/ref-locale.md=, current as of 2026-11-04:
-chapters 1-7 the mechanics, 8-12 the facets against the standard, 13
-the departures. The entry leaves after a reading.
+=doc/stdlibref= and =doc/stdlibug= duplicate the standard library's
+ordinary contracts and tutorials. The standard supplies that
+reference; =doc/manual.md= records the implementation's additions,
+corrections, departures and known limits. The imported HTML manuals
+are slated for removal rather than further maintenance.
 
-Facets and their ids, the facet index scheme, =locale_body=, how
-=combine= and the global locale share bodies, the byname facets and
-the binary locale data they read. A reader of
-=doc/notes/analysis-locale-mt-race.md= needs this map first. Shape:
-=ref-string-replace.md=.
+Fix: remove both manual trees, update =doc/index.html= and incoming
+links, and adjust documentation packaging or installation references.
+Preserve any still-needed implementation-specific material in the
+departures manual or focused project notes; git retains the originals.
+
+Check: no active link or packaging rule requires either removed tree;
+the remaining documentation renders and its local links resolve.
+Review the retained implementation-specific coverage before removal.
 
 ** TODO Decision records
 
@@ -169,17 +174,6 @@ body. The tree
 has the outcomes; the reasons are in commit messages and private
 notes. Material: the commit messages and
 =doc/notes/plan-platform-state.md=.
-
-** TODO A conformance record
-
-Written: =doc/notes/ref-conformance.md=, current as of 2026-11-02;
-its locale rows point at =ref-locale.md='s chapters. The entry leaves
-after a reading.
-
-What of ISO/IEC 14882:2003 the library implements, where it deviates
-knowingly, which LWG issues it applies (the headers cite them by
-number), and which later library features it lacks. The most useful
-to an outside reader, and the most work.
 
 ** TODO A build-system reference
 
