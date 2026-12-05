@@ -8,11 +8,12 @@ branches of the wide byname facet so that a character split across
 two calls converts through the C library. The nightly of 2026-11-04
 showed one failed assertion in `22.locale.codecvt` in the four
 single-threaded configurations, and a probe showed the hang of
-September back behind it. This note records what each change did,
-what a corrupt state does now on every path, why the test saw only
-part of it, where the two contracts conflict, and the ways out. The
-decision is queued in `TODO` as "The C-library wide `codecvt_byname`
-no longer detects a corrupt state".
+September back behind it. This note records that investigation and
+its resolution: fd8f964d stopped testing corrupt states on the
+C-library paths, whose state precondition excludes them. The
+library's own paths retain their checks. Chapter 7 records the
+alternatives and the adopted behavior; no corrupt-state decision
+remains open.
 
 ## 0. tl;dr
 
@@ -48,7 +49,8 @@ no longer detects a corrupt state".
   because the C library offers no way to tell a carried state from
   a corrupt one. C defines the meaning of a zero-valued object and
   of one its own functions altered; it gives no meaning to any other
-  contents. The ways out are in chapter 7.
+  contents. The adopted resolution and rejected alternatives are in
+  chapter 7.
 
 ## 1. The September fix
 
@@ -228,7 +230,7 @@ optimized build the `in` row would fail too: glibc's assertion is
 compiled in regardless, so `in` aborts where the test expects
 `error`. No optimized configuration was pinned then.
 
-## 5. The red row
+## 5. The historical red row
 
 | table | `22.locale.codecvt` |
 |---|---|
@@ -242,7 +244,11 @@ std::codecvt_byname<wchar_t, char, std::mbstate_t>::length
 (state_type&, ...) failed to detect an invalid state argument
 ```
 
-It is pinned as measured since 006ec1b2, with the entry in `TODO`.
+006ec1b2 pinned this failure. fd8f964d removed the invalid-state
+calls on the C-library paths and re-pinned the affected rows with
+zero failures. The table above records the investigation's failing
+revision, not the current baseline; chapter 8 shows how to retrieve
+those archived rows.
 
 ## 6. The two contracts
 
@@ -283,7 +289,7 @@ library's contract too. The September note said as much: both the
 assertion and the error result are quality-of-implementation
 choices.
 
-## 7. The ways out
+## 7. The resolution and alternatives
 
 1. **The check returns to the two branches**, in its September form.
    A corrupt state is detected on every path again, the hang is
@@ -314,10 +320,11 @@ choices.
    The layout is glibc's private business and may move; the
    characterization is what would notice.
 
-The library takes the second way, since the first trades a
-conforming feature for the detection of an input that no standard
-defines. The third was queued and then declined: the check would
-read a layout glibc may move, hold for UTF-8 alone, and turn an
+The library takes the second way, implemented by fd8f964d, since the
+first trades a conforming feature for the detection of an input
+that no standard defines. The third was queued and then declined:
+the check would read a layout glibc may move, hold for UTF-8 alone,
+and turn an
 input no standard defines into `error` for the caller who passed
 it.
 

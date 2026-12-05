@@ -14,14 +14,17 @@ instead.
 files, three for most headers, and two models selected by two macros.
 
 - **Pure.** The library's own C90 declarations inside `std`; the C
-  library's header is never read. This is 2003 to the letter.
+  library's header is never read. This follows 2003's namespace
+  placement, but the declarations and ABI assumptions have the limits
+  of chapter 7.
 - **Wrapper.** The C library's header included at global scope, then
   a using-declaration for each name inside `std`.
 
-Every build takes the wrapper model. The pure model is selected by a
-macro. It was the model under three compilers of 2012; today it
-compiles header by header and has six defects. A third model, which
-no configuration compiled, left the tree in November 2026 (3.4).
+Every default build takes the wrapper model. The pure model is selected
+by a macro. It was the model under three compilers of 2012; the
+recorded GCC measurements compile it header by header and show five
+limitations. A third model, which no configuration compiled, left
+the tree in November 2026 (3.4).
 
 Four consequences follow from the wrapper model, and a reader should
 know them before reading anything else:
@@ -54,7 +57,7 @@ the pure model declares it itself.
 Chapter 1 is the standard and how its rule moved. Chapters 2 to 5 are
 the files and the two models. Chapter 6 measures what a program
 gets, chapter 7 what the pure model can do today, and chapter 9
-points at the queue.
+links the build instructions.
 
 Line numbers are as of November 2026 and will drift; the names will not.
 The measurements are a 15D configuration under GCC 16.2.1 with glibc
@@ -383,8 +386,8 @@ types from the configuration (`_RWSTD_SIZE_T` for `size_t`). The C
 library's header is not read at all. The `.h` wrapper adds one
 using-declaration a name: 31 in `stdlib.h`, 43 in `stdio.h`.
 
-This is 17.4.1.2 p4 and D.5 p2 as written. Chapter 7 says what it
-can do today.
+This follows the namespace placement of 17.4.1.2 p4 and D.5 p2.
+Chapter 7 describes the missing overloads and ABI limitations.
 
 ### 3.3 Wrapper
 
@@ -403,8 +406,8 @@ can do today.
                }
 ```
 
-This is the model of every build. The C library's header is included
-at global scope, and `<cname>` then does three things:
+This is the model of every default build. The C library's header is
+included at global scope, and `<cname>` then does three things:
 
 - undefines the masking macros of 1.2, by name;
 - defines in `std` the overloads C++ adds, where a characterization
@@ -443,7 +446,8 @@ compiler's configuration header chose one:
 - **wrapper:** GCC, HP aC++, Intel C++, MIPSpro, Visual C++ and XL
   C++, each of which defined both macros;
 - **pure:** Sun C++ and Compaq C++, for which nothing in the tree
-  turned the pure model off;
+  turned the pure model off, and EDG eccp, whose `_config-eccp.h`
+  explicitly undefined both wrapper macros;
 - **nested:** none.
 
 The platform retirement of 2026 removed those headers, and 2c76243c
@@ -563,19 +567,24 @@ model.
 ## 6. What a program gets
 
 Each row is a program compiled against the library's headers. The
-second column is what 14882:2003 requires.
+second column gives the required type or behavior under 14882:2003;
+the last two columns are the recorded aarch64 measurements. On that
+ABI, `sizeof (long)` is 8, `sizeof (int)` and `sizeof (float)` are
+4, and `sizeof (double)` is 8. These byte counts are not portable
+requirements of C++03. The large `long` argument in row 7 also
+assumes that the type can represent it.
 
 | program | 2003 | wrapper | pure |
 |---|---|---|---|
 | `std::atoi ("1")` after `<cstdlib>` | compiles | compiles | compiles |
 | `::atoi ("1")` after `<cstdlib>` | error: 17.4.1.2 p4 | compiles | error |
 | `random ()` after `<cstdlib>` | error: C90 has no such function | compiles | error |
-| `sizeof (std::abs (0L))` after `<cstdlib>` | 8: 26.5 p4 | 8 | 4 |
+| `sizeof (std::abs (0L))` after `<cstdlib>` | `sizeof (long)`: 26.5 p4 | 8 | 4 |
 | `std::div (7L, 2L)` as an `ldiv_t` | compiles: 26.5 p4 | compiles | error |
-| `sizeof (abs (0L))` after `<stdlib.h>` | 8: D.5 p2 | 8 | 4 |
+| `sizeof (abs (0L))` after `<stdlib.h>` | `sizeof (long)`: D.5 p2 | 8 | 4 |
 | `abs (-5000000000L)` after `<stdlib.h>` | 5000000000 | 5000000000 | 705032704 |
-| `sizeof (std::sin (0.0f))` after `<cmath>` | 4: 26.5 p6 | 4 | 8 |
-| `sizeof (sin (0.0f))` after `<math.h>` | 4: D.5 p2 | 4 | 8 |
+| `sizeof (std::sin (0.0f))` after `<cmath>` | `sizeof (float)`: 26.5 p6 | 4 | 8 |
+| `sizeof (sin (0.0f))` after `<math.h>` | `sizeof (float)`: D.5 p2 | 4 | 8 |
 | `char* p = std::strchr (cs, 'x')`, `cs` a `const char*` | error: 21.4 p4 | error | error |
 | the program of 1.1 returns | 1 | 4 | 1 |
 | a global `int random;` after `<cstdlib>` | compiles: 1.4 p2 | error | compiles |
@@ -608,11 +617,10 @@ and 12. It departs in rows 4 to 9, for the reasons of chapter 7.
 
 ## 7. The pure model today
 
-Each of the 35 headers compiles alone with
-`-D_RWSTD_USE_PURE_C_HEADERS`, and without threads so do the
+In the recorded GCC measurements, each of the 35 headers compiles
+alone with `-D_RWSTD_USE_PURE_C_HEADERS`, and without threads so do the
 library's C++ headers, `<string>`, `<iostream>`, `<locale>`,
-`<fstream>` and `<complex>` among them. Six things stop a program
-from going further:
+`<fstream>` and `<complex>` among them. Five limitations remain:
 
 - **Threads.** A thread-safe build includes `<pthread.h>`
   (`rw/_mutex-pthread.h` 44), which includes `<time.h>` for
@@ -644,13 +652,19 @@ from going further:
 - **`jmp_buf`.** `_csetjmp.h` 36-43 declares it as 25 `long` on a
   64-bit Linux, 200 bytes, which is glibc's size on x86-64. On
   aarch64 glibc's is 312, so `setjmp` would write past the object.
-- **`qsort`.** `_cstdlib.h` 127 qualifies its call with `_RWSTD_C`,
-  while `bsearch` nine lines above does not.
 
-The library's own sources are safe from the model. They include the
-`.h` forms, which hand them the C library's full header, POSIX and
-all, and `src/file.cpp` 31-38 defines both switches before its first
-include so that it gets that header whatever the build asked for.
+The qualification of `qsort` in `_cstdlib.h` 127 establishes no
+additional defect: `_RWSTD_C` expands to `std`, so the call names the
+overloads declared in its own namespace. GCC excludes that whole
+linkage-overload block through `_RWSTD_NO_EXTERN_C_OVERLOAD`.
+
+In a normal wrapper build, the library's own sources get the C
+library's full headers, including POSIX declarations, through the
+`.h` forms. Those forms also select the pure model when requested,
+so including them alone does not protect a source from its limits.
+`src/file.cpp` 31-38 explicitly defines both wrapper switches before
+its first include; `src/time_put.cpp` instead retains pure-model
+branches for additional declarations and time-zone handling.
 
 ## 8. What the library's own headers include
 
@@ -686,10 +700,9 @@ Where a library header does call a C function by name it writes
 | `etc/config/gcc.config` 56, 61 | the search path |
 | `tests/strings/21.cctype.cpp`, `21.cwchar.cpp`, `21.cwctype.cpp`, `tests/numerics/26.c.math.cpp`, `26.c.math.depr.cpp`, `tests/algorithms/25.libc.cpp`, `tests/diagnostics/19.cerrno.cpp`, `tests/support/18.csetjmp.cpp` | the tests, all run in the wrapper model |
 
-`TODO` carries what this note found open:
-
-- "A program needs two include directories, and the original README
-  names one" is 2.2.
+The [compile-and-link example](../../README.md#compiling-a-program)
+in `README.md` uses the selected build's flags, source and generated
+header directories, and libraries.
 
 The pure model stays in the tree alongside the wrapper model, with the
-six limits of chapter 7 documented against GCC.
+five limitations of chapter 7 documented against GCC.

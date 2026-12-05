@@ -607,7 +607,11 @@ declarations in `include/ansi/_clocale.h` compile only under
 
 ### 8.3 Departures and extensions
 
-The conformance record's chapter 2 carries one row per departure below, pointing here.
+The [conformance record](ref-conformance.md) chapter 2 summarizes the
+recorded departures and extensions and selected implementation choices.
+The sections below give their locale-specific arguments; chapter 13
+indexes these alongside permitted readings and resolved defects.
+The [departures manual](../manual.md) distinguishes those categories.
 
 #### Installing the facet a locale holds is a copy
 
@@ -1709,7 +1713,7 @@ built with `_RWSTD_NO_BYNAME_FACET`, hold one static facet each.
   commented out since the 2005 import. The stub has a body only to
   work around a VAC++ 7.0 bug (its comment).
 - **Pins.** Nothing. Row: "Primary template definitions", which this
-  qualifies; `moneypunct` is not in the row.
+  qualifies for both punctuation facets.
 
 #### 10.3.13 A separator wider than a byte
 
@@ -2057,8 +2061,9 @@ definitions; for `collate` it holds for the class, not its virtuals.
 #### An invalid catalog is diagnosed
 
 22.2.7.1.2, p5: "Requires: A catalog cat obtained from open() and not
-yet closed." `close` of such a value throws `invalid_argument`; `get`
-of one returns `dfault`. Why: e6c7726b. Pins: `22.locale.messages`,
+yet closed." `close` of an invalid or already-closed handle throws
+`invalid_argument`; `get` of an invalid handle returns `dfault`.
+Why: e6c7726b. Pins: `22.locale.messages`,
 `test_open_close`, which closes a catalog twice and expects the
 exception. An extension.
 
@@ -2526,7 +2531,7 @@ format writes into the same buffer.
 
 #### Extensions of the interface
 
-- A null `t` to `get` or `do_get` parses without storing (no row);
+- A null `t` to `get` or `do_get` parses without storing;
   C++11 p11 requires a dereferenceable `t`.
 - A null `pat_end` to `put` ends the pattern at its null.
 - `do_put` with a null `t` writes the locale's `%c`, `%r`, `%x`, `%X`
@@ -2534,6 +2539,9 @@ format writes into the same buffer.
 - Directives beyond C90: C99's and POSIX's, `%k`, `%l`, `%OC`, `%Op`,
   HP-UX widths in a locale's formats; `time_get` reads `%k`, `%l`,
   `%Z`, `%z`, `%OC`, `%Op`. Footnotes 235 and 236.
+
+Row "Extensions of the `time_get` and `time_put` interface" records
+these additions; the format-width rule also has its own row.
 
 ### 12.4 What the tests pin
 
@@ -2561,19 +2569,22 @@ Outside the suite, `bin/oracle/time.cpp` (eras) and `bin/oracle/scalar.cpp`
 
 ## 13. The departures
 
-Every place the library departs from ISO/IEC 14882:2003, extends it,
-or takes a reading the text leaves open, with the chapter that states
-it and the paragraph it answers to. "Defect" marks a departure that
-is a `TODO` entry rather than a decision.
+This index covers the departures, extensions and interpretations
+discussed in the locale audit, with the chapter and governing paragraph.
+It also retains ordinary implementation choices and repaired behavior
+for comparison; their presence here does not classify them as defects.
+The [conformance record](ref-conformance.md) chapter 2 gives summaries;
+the [departures manual](../manual.md) separates additions, corrections,
+departures and known limits.
 
-| departure | paragraph | chapter | kind |
+| subject | paragraph | chapter | kind |
 |---|---|---|---|
 | Installing the facet a locale holds is a copy | 22.1.1.2 p13, 22.1.1.3 p4 | 8.3 | design |
 | `has_facet` has no exception specification | 22.1 synopsis, 22.1.2 | 8.3 | design |
 | `use_facet` checks the dynamic type | 22.1.2 p2 | 8.3 | extension |
 | An invalid category throws | 22.1.1.2 p14 | 8.3 | extension |
 | [`LC_CTYPE` selects nothing where it is 0](../manual.md#35-lc_ctype-equal-to-zero-selects-no-category) | 22.1.1.1.1 p1-2 | 8.3 | departure |
-| `locale::facet` and `locale::id` are the library's classes | 22.1.1 synopsis | 8.3 | design |
+| `locale::facet` and `locale::id` are the library's classes | 22.1.1 synopsis | 8.3 | representation departure |
 | A mixed name does not reach the C library | 22.1.1.5 p2 | 8.3 | decision pending |
 | Primary template definitions (`ctype`, `codecvt`, `numpunct`, `moneypunct`; `collate` declares only) | 22.1.1.1.1 p4 | 9.3, 10.3.12, 11.3 | design |
 | Encodings known to the library (UTF-8, `@UCS`, ISO-2022) | 22.1.1.1.2 p4 | 9.3 | departure |
@@ -2588,13 +2599,18 @@ is a `TODO` entry rather than a decision.
 | Overflow stores a clamped value | 22.2.2.1.2 p1, p11, LWG 23 | 10.3.6 | design |
 | A grouping mismatch stores the value | 22.2.2.1.2 p1, p12; 22.2.6.1.2 p1 | 10.3.7 | design |
 | `money_get` sets `eofbit` on success | 22.2.6.1.2 p1 | 10.3.8 | design |
+| `money_get` keeps the caller's `err` | 22.2 p2, 22.2.6.1.2 p1 | 12.1 | wording conflict |
 | Fraction digits are exact | 22.2.6.3 p3, 22.2.6.1.2 p4 | 10.3.9 | conformant since 2026-11-03 |
 | `money_put` reads `units` as `"%.0Lf"` | 22.2.6.2.2 p1 | 10.3.10 | C++11's text |
 | Two spaces after an international symbol; `sign_posn` 0 as `"()"` | 22.2.6.3 p2, p7 | 10.3.11 | reading |
+| A monetary group of more than 255 digits | 22.2.3.1.2 p3 | 10.2 | limit |
+| A separator wider than a byte | 22.2.3.1.2 p1-2, 22.2.6.3.2 p1-2 | 10.3.13 | locale mapping |
+| An empty separator turns the grouping off | 22.2.3.1.2 p2-3 | 10.3.14 | locale mapping |
 | `collate<char>` orders bytes as `unsigned char` | 22.2.4.1.2 p1, LWG 467 | 11.3 | design |
 | An invalid catalog is diagnosed | 22.2.7.1.2 p5 | 11.3 | extension |
+| Width and precision in a locale's time format | 22.2.5.3.2 | 12.2, 12.3 | extension |
 | The format members are C++11's | 22.2.5.1; C++11 22.4.5.1.1 p6-10, 22.4.5.1.2 p11-15 | 12.3 | decision 2026-10-14 |
-| Each `do_get` updates the `tm` | C++11 22.4.5.1.2 p12, p14 | 12.3 | decision 2026-10-31 |
+| Each `do_get` updates the `tm` | C++11 22.4.5.1.2 p12, p14 | 12.3 | rule of the added format interface |
 | Years before 0 | C99 7.23.3.5; POSIX.1-2024 | 12.3 | decision 2026-10-31 |
 | Narrow names matched by element | 22.2.5.1.2 p6 | 12.3 | limit |
 | Empty `am_pm` names | 22.2.5.1 p1 | 12.3 | decision 2026-10-30 |
@@ -2603,7 +2619,7 @@ is a `TODO` entry rather than a decision.
 | `%Ey` reads four digits | C++11 22.4.5.1.2 p12 | 12.3 | decision 2026-11-01 |
 | An era is every record of its name | C++11 22.4.5.1.2 p13 | 12.3 | decision 2026-11-01 |
 | A plain digit under `%O` only where no symbol exists | XSH `strptime` | 12.3 | decision 2026-11-01 |
-| Two-digit years in `do_get_year` | 22.2.5.1.2 p8 | 12.3 | design |
+| Two-digit years in `do_get_year` | 22.2.5.1.2 p8 | 12.3 | implementation-defined choice |
 | Extensions of the `time_get` and `time_put` interface | C++11 22.4.5.1.2 p11; 22.2.5.3 | 12.3 | extension |
 
 ## 14. Where to look

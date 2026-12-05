@@ -42,34 +42,56 @@ Toolchain: GCC 16.2.1, glibc 2.44, x86-64 Linux, 2026-09-15.
 
 ## 1. The build
 
-A fresh 15D build directory, configured as usual; the configuration
-does not see compiler options and needs none. Then the library, the
-test driver, the utilities and the test with the sanitizer on every
-compile and link:
+Use separate plain and instrumented 15D build directories. Run the
+following from the source root. The configuration does not see
+compiler options and needs none. Build the locale utilities against
+the plain library first:
 
 ```sh
-make BUILDDIR=$HOME/build/stdcxx-build/15D-tsan BUILDTYPE=15D config
-cd $HOME/build/stdcxx-build/15D-tsan
-make -j16 lib    CXXOPTS=-fsanitize=thread LDOPTS=-fsanitize=thread
-make -j16 rwtest CXXOPTS=-fsanitize=thread LDOPTS=-fsanitize=thread
-make -j16 util   CXXOPTS=-fsanitize=thread LDOPTS=-fsanitize=thread
-cd tests && make 22.locale.numpunct.mt CXXOPTS=-fsanitize=thread LDOPTS=-fsanitize=thread
-TOPDIR=<source tree> TSAN_OPTIONS="log_path=tsan halt_on_error=0" ./22.locale.numpunct.mt
+srcdir=$PWD
+plain=$HOME/build/stdcxx-build/15D-plain
+tsan=$HOME/build/stdcxx-build/15D-tsan
+make BUILDDIR="$plain" BUILDTYPE=15D config
+make -C "$plain" -j16 lib
+make -C "$plain" -j16 util
+make BUILDDIR="$tsan" BUILDTYPE=15D config
+make -C "$tsan" -j16 lib CXXOPTS=-fsanitize=thread LDOPTS=-fsanitize=thread
+make -C "$tsan" -j16 rwtest CXXOPTS=-fsanitize=thread LDOPTS=-fsanitize=thread
+make -C "$tsan/tests" -j16 \
+    22.locale.numpunct.mt 22.locale.use_facet.mt 22.locale.codecvt.mt \
+    CXXOPTS=-fsanitize=thread LDOPTS=-fsanitize=thread
+cd "$tsan/tests"
+BINDIR="$plain/bin" TOPDIR="$srcdir" \
+    TSAN_OPTIONS="log_path=tsan halt_on_error=0" ./22.locale.numpunct.mt
+BINDIR="$plain/bin" TOPDIR="$srcdir" \
+    TSAN_OPTIONS="log_path=tsan halt_on_error=0" ./22.locale.use_facet.mt
+BINDIR="$plain/bin" TOPDIR="$srcdir" \
+    TSAN_OPTIONS="log_path=tsan halt_on_error=0" ./22.locale.codecvt.mt
 ```
 
 The resulting `config.h` is identical to the plain 15D one, so the
-instrumented library is the same library.
+instrumented library has the same configuration. Leave `util` out
+of the sanitizer build and set `BINDIR` on every locale test:
+`localedef` must load the plain library, since a failed locale build
+can make a test skip its racing work and still exit successfully.
+Do not set `LD_LIBRARY_PATH` to the instrumented library directory;
+it would also affect the plain utility. The test executables find
+their instrumented library through their own run path.
 
-The later runs take every `22.locale.*.mt` test the same way, bare,
-with `--nthreads=8`, and `--nloops=2000` where the test has the
-option. Two of them cannot run under the sanitizer:
-`22.locale.use_facet.mt` and `22.locale.time.put.libc.mt` count
-blocks through the test driver's replacement `operator new`, whose
-guard check aborts ("trailing guard corruption") against the
-sanitizer's allocator in every build, before and after the fixes, as
-it does under AddressSanitizer; without the sanitizer both pass.
-fb947cc3 replaced the sized `operator delete` of the driver, and both
-have run under ThreadSanitizer since.
+Check the assertion summaries as well as the exit statuses. At the
+default sizes, `22.locale.use_facet.mt` reports 200 assertions and
+`22.locale.codecvt.mt` reports 48; a skipped locale build is not a
+successful sanitizer check. `analysis-locale-mt-sizing.md` records
+the sizes and the faults used to validate them.
+
+The original investigation ran every `22.locale.*.mt` test bare,
+with `--nthreads=8`, and `--nloops=2000` where available. Two initially
+aborted under the sanitizer: `22.locale.use_facet.mt` and
+`22.locale.time.put.libc.mt` count blocks through the test driver's
+replacement `operator new`, whose guard check reported "trailing
+guard corruption" against the sanitizer's allocator. fb947cc3
+replaced the driver's sized `operator delete`; both tests have run
+under ThreadSanitizer since.
 
 ## 2. The reports
 

@@ -23,6 +23,24 @@ the clause of the standard they fall under, in clause order, and the
 tree's own housekeeping comes last. Within a bin the easiest entry is
 at the top.
 
+* Utilities
+
+** TODO Resolve the utility build's compiler warnings
+
+A fresh GCC 15D =util= build emits 11 warnings: fallthroughs in
+=output.cpp=, =cmdopt.cpp= and =locale.cpp=; qualifier-dropping casts
+in =runall.cpp=; a shadowed =optarg= in =cmdopt.cpp=; and unused
+=print_c_lc_collate= and =get_wchar_from_offset= in =locale.cpp=.
+The library and the targeted locale test builds emit none.
+
+Fix: inspect each diagnostic and its history, retain deliberate
+control flow, and correct or document the warning sites without
+changing utility behavior.
+
+Check: a fresh GCC 15D utility build reports no warnings; exercise
+the affected command parsing and output paths against their current
+results before changing their implementation.
+
 * Tests
 
 The suite and its driver under =tests=: what it covers, what it
@@ -129,27 +147,6 @@ the record. They go under =doc/notes= with the =ref-= prefix. Each
 entry names the document, what it must answer and where the material
 is. They are prose: no check beyond a reading. Roughly in order of
 payback.
-
-** TODO The sanitizer recipe of =analysis-locale-mt-race.md= instruments =localedef=
-
-Chapter 1 of =doc/notes/analysis-locale-mt-race.md= builds =util=
-with ~CXXOPTS=-fsanitize=thread~ and runs the tests with no =BINDIR=.
-A =localedef= in that build directory, instrumented or not, loads the
-instrumented =libstd15D.so= and segfaults on every run. Then
-=22.locale.use_facet.mt= cannot build its =de_DE.ISO-8859-1= locale
-and =22.locale.codecvt.mt= its ISO-2022 component databases; both
-skip their racing work and still exit 0: a sanitizer run that reports
-nothing proves nothing.
-=analysis-locale-mt-sizing.md= already keeps the utilities
-uninstrumented and points =BINDIR= at a plain 15D build's =bin=.
-Found on a run from a worktree, 2026-11-04.
-
-Fix: chapter 1's recipe leaves =util= out of the sanitizer build and
-runs each test with ~BINDIR=<plain 15D build>/bin~, as the sizing
-note does, with one sentence on why.
-
-Check: under the sanitizer the two tests report their full counts,
-=22.locale.use_facet.mt= 200 and =22.locale.codecvt.mt= 48.
 
 ** TODO =doc/stdlibref= documents the file stream additions that left
 
@@ -265,87 +262,6 @@ pointing to it.
 Check: no contents page in =doc/stdlibref= shows an empty part, and
 =A-3.html= names no page that is gone.
 
-** TODO =ref-locale.md= and =ref-conformance.md= disagree on which departures are recorded
-
-=ref-locale.md= 8.3 opens "The conformance record's chapter 2 carries
-one row per departure below", but "=locale::facet= and =locale::id=
-are the library's classes" has no row there. Chapter 13 of
-=ref-locale.md= has rows chapter 2 lacks:
-
-- two of kind "extension": "An invalid catalog is diagnosed" (11.3)
-  and "Extensions of the =time_get= and =time_put= interface" (12.3: a
-  null =t= to =get=, a null =pat_end= to =put=, =do_put= with a null
-  =t=, directives beyond C90);
-- "=money_put= reads =units= as ~"%.0Lf"~" (10.3.10), "Two spaces
-  after an international symbol; =sign_posn= 0 as ~"()"~" (10.3.11),
-  and "Each =do_get= updates the =tm=", "Years before 0" and
-  "Two-digit years in =do_get_year=" (12.3).
-
-Chapter 13 says it lists "Every place the library departs", but four
-rows of chapter 2 are not in it: "=money_get= keeps the caller's
-=err=" (12.1), "A monetary group of more than 255 digits" (10.2), "A
-separator wider than a byte" (10.3.13) and "An empty separator turns
-the grouping off" (10.3.14).
-The "extension" comments of the 12.3 interface row
-(=include/loc/_time_put.cc= 123, =include/loc/_time_get.cc= 478,
-=src/time_put.cpp= 1110, 1160, 1291, 1298, 2068, 2134, 2248, 2272
-and 2340) have no chapter 2 row to name. Found by the extension
-sweep's reading, 2026-11-04.
-
-Fix: chapter 2 takes a row for each extension of chapter 13 when the
-sweep's decisions are made, chapter 13 takes the four rows it lacks,
-and 8.3's sentence says what chapter 2 carries.
-
-** TODO =analysis-codecvt-corrupt-state.md= retains unresolved framing
-
-The opening and chapter 5 still describe the corrupt-state decision
-and failure as current queue work. Commit fd8f964d resolved the
-decision, and chapter 7 records it.
-
-Fix: distinguish the historical investigation from the resolved
-behaviour, and remove claims that the decision remains open.
-
-Check: the opening and chapter 5 agree with chapter 7 and fd8f964d
-about what remains unresolved.
-
-** TODO Correct the C-header tour's defect count and scope
-
-=doc/notes/ref-c-headers.md= is written and reviewed, but several
-claims need correction:
-
-- Chapter 7 counts the qualification of =qsort= as a sixth defect.
-  =_RWSTD_C= expands to =std= (=include/rw/_defs.h= 478), and
-  =include/ansi/_cstdlib.h= 127 therefore calls the declarations in
-  its own namespace. The qualification alone establishes no defect;
-  GCC excludes the linkage-overload block altogether.
-- Chapter 0 calls the pure model "2003 to the letter" without limiting
-  that statement to namespace placement, despite chapter 7's actual
-  missing overloads and ABI limitations.
-- Chapter 0 names three historical pure-model compilers, but 3.4
-  lists two. The third is present in the historical
-  =bcdd75c7:include/rw/_config-eccp.h=, which undefines both wrapper
-  switches. The list and count no longer agree.
-- Chapter 6 labels literal sizes 8 and 4 as requirements of C++03.
-  They are results for the measured ABI; the required result types
-  determine the portable sizes.
-- Chapter 7 says library sources are safe from the pure model merely
-  because they include =.h= forms. Those wrappers also select the pure
-  model; =src/file.cpp= explicitly forces the wrapper switches, while
-  =src/time_put.cpp= still has pure-model branches.
-- Chapter 9 points at the completed include-directory queue entry;
-  =README.md= now contains the verified compile-and-link example.
-
-Fix: remove the unsupported =qsort= defect classification and adjust
-its count; qualify the namespace claim, reconcile historical scope,
-state table requirements by type or measured ABI, distinguish normal
-wrapper builds from explicitly forced source paths, and link the
-README example in place of the completed queue item.
-
-Check: the revised claims match current header selection and the
-historical configuration; five supported limitations remain, size
-expectations are explicitly ABI-dependent, and no completed task is
-presented as open. No change to the pure headers is implied.
-
 ** TODO A tour of the locale subsystem
 
 Written: =doc/notes/ref-locale.md=, current as of 2026-11-04:
@@ -426,10 +342,15 @@ The =basic_streambuf= buffering contract, the =ios_base= storage, how
 
 ** TODO A ThreadSanitizer spot-check note
 
-How to run the suite under the sanitizer and read the table. The
-build is a complete 15D with ~CXXOPTS=-fsanitize=thread~ and
-~LDOPTS=-fsanitize=thread~ on every stage after =config=, utilities
-included, and =make runall= in its own =tests=. The harness's
+How to run the suite under the sanitizer and read the table. Use
+=analysis-locale-mt-race.md= chapter 1 for the current build recipe:
+plain utilities selected by =BINDIR=, instrumented library and tests,
+and assertion counts checked for skipped work.
+
+The historical whole-suite measurement below used a complete 15D
+with ~CXXOPTS=-fsanitize=thread~ and ~LDOPTS=-fsanitize=thread~ on
+every stage after =config=, utilities included, and =make runall= in
+its own =tests=. The harness's
 address-space limit does not stop the sanitizer: it re-executes the
 program without the limit and prints two warning lines, so every
 =NOUT= row reads =FORMAT=. Four programs cannot run: =0.inputiter=, =0.outputiter=, =18.setjmp= and =18.csetjmp=
