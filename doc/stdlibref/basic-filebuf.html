@@ -48,12 +48,9 @@
 <H4>Members</H4>
 <UL><TABLE CELLPADDING=3>
 <TR><TD VALIGN=top>
-<A HREF="#idx51">attach()</A><BR>
 <A HREF="#idx47">basic_filebuf()</A><BR>
 <A HREF="#idx40">char_type</A><BR>
 <A HREF="#idx52">close()</A><BR>
-<A HREF="#idx53">detach()</A><BR>
-<A HREF="#idx66">fd()</A><BR>
 </TD>
 <TD VALIGN=top><A HREF="#idx41">int_type</A><BR>
 <A HREF="#idx54">is_open()</A><BR>
@@ -121,33 +118,19 @@ namespace std {
 
     basic_filebuf();
     
-    // extensions:  
-    basic_filebuf(int, char_type*, streamsize);
-    basic_filebuf(FILE*, char_type*, streamsize);
-
     virtual ~basic_filebuf();
 
     bool is_open() const;
   
 
-    // extensions: 
     basic_filebuf&lt;charT, traits&gt;* open(const char*,
-                                       ios_base::openmode,
-                                       long = 0666);
-    basic_filebuf&lt;charT, traits&gt;* open(int, char_type* = 0,
-                                       streamsize = /* default size */);
-    basic_filebuf&lt;charT, traits&gt;* open(FILE *, char_type*,
-                                       streamsize);
-    basic_filebuf&lt;charT, traits&gt;* attach(int);
-    int detach();
-
-    int fd() const;
+                                       ios_base::openmode);
 
     basic_filebuf&lt;charT, traits&gt;* close();
 
    protected:
 
-    virtual int      showmanyc();
+    virtual streamsize showmanyc();
     virtual int_type underflow();
     virtual int_type overflow(int_type = traits::eof());
     virtual int_type pbackfail(int_type = traits::eof());
@@ -223,25 +206,6 @@ namespace std {
 </UL>
 
 
-<A NAME="idx48"></A><PRE><B>basic_filebuf</B>(int fd, char_type *buf = 0, 
-              streamsize n = /* default size */);</PRE>
-<UL>
-<P>Constructs an object of class <B><I>basic_filebuf</I></B>, initializing the base class with <SAMP>basic_streambuf&lt;charT,traits&gt;()</SAMP>. It then calls <SAMP>open(fd, buf, n)</SAMP>. </P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- This function is not part of the C++ Standard, but is included here as an extension to manipulate pipes, sockets, or other UNIX devices that can be accessed through file descriptors. See <A HREF="B.html">Appendix&nbsp;B</A> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
-
-<A NAME="idx49"></A><PRE><B>basic_filebuf</B>(FILE *fp, char_type *buf = 0, 
-              streamsize n = /* default size */);</PRE>
-<UL>
-<P>Constructs an object of class <B><I>basic_filebuf</I></B>, initializing the base class with <SAMP>basic_streambuf&lt;charT,traits&gt;()</SAMP>. It then calls <SAMP>open(fp, buf, n)</SAMP>. </P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- This function is not part of the C++ Standard, but is included here as an extension. See <A HREF="B.html">Appendix&nbsp;B</A> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
 <A NAME="sec9"><H3>Destructors</H3></A>
 
 <A NAME="idx50"></A><PRE>virtual <B>~basic_filebuf</B>();</PRE>
@@ -250,27 +214,6 @@ NOTE -- This function is not part of the C++ Standard, but is included here as a
 </UL>
 
 <A NAME="sec10"><H3>Member Functions</H3></A>
-
-<A NAME="idx51"></A><PRE>basic_filebuf&lt;charT, traits&gt;*
-<B>attach</B>(int fd);</PRE>
-<UL>
-<P>Attaches the object to the open file descriptor <SAMP>fd</SAMP>. Unless <SAMP>detach()</SAMP> is called, the file descriptor will be closed during the next call to <SAMP>close()</SAMP> or at the time the object is destroyed. Returns <SAMP>this</SAMP> on success; otherwise returns <SAMP>0</SAMP> (for example, when <SAMP>is_open()</SAMP> returns <SAMP>true</SAMP> prior to the call).</P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- This function is not part of the C++ Standard, but is provided as an extension of this implementation for compatibility with Classic Iostreams. See </B><A HREF="B.html">Appendix&nbsp;B</A><B> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
-
-
-<A NAME="idx66"></A><PRE>int
-<B>fd</B>() const;</PRE>
-<UL>
-<P>If <SAMP>is_open()</SAMP> returns <SAMP>true</SAMP>, returns the associated file descriptor, otherwise -1.</P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- This function is not part of the C++ Standard, but is provided as an extension of this implementation for compatibility with Classic Iostreams. See </B><A HREF="B.html">Appendix&nbsp;B</A><B> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
 
 <A NAME="idx52"></A><PRE>
 basic_filebuf&lt;charT,traits&gt;* 
@@ -286,16 +229,6 @@ basic_filebuf&lt;charT,traits&gt;*
 </UL>
 
 
-<A NAME="idx53"></A><PRE>int
-<B>detach</B>(); </PRE>
-<UL>
-<P>Flushes any pending output to the file associated with the object and, if the operation succeeds, disassociates the object from the underlying file descriptor or <SAMP>FILE*</SAMP> without closing the latter. Returns <SAMP>fd()</SAMP> on success. Returns <SAMP>-1</SAMP> on failure (for example, when the object was unable to flush the pending output).</P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- <B>This function is not part of the C++ Standard, but is provided as an extension of this implementation for compatibility with Classic </B><B><I>Iostreams</I></B><B>. See </B><A HREF="B.html">Appendix&nbsp;B</A><B> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
-
 <A NAME="idx54"></A><PRE>bool 
 <B>is_open</B>() const; </PRE>
 <UL>
@@ -304,20 +237,16 @@ NOTE -- <B>This function is not part of the C++ Standard, but is provided as an 
 
 
 <A NAME="idx55"></A><PRE>basic_filebuf&lt;charT,traits&gt;* 
-<B>open</B>(const char* fname, ios_base::openmode mode, 
-     long protection = 0666); </PRE>
+<B>open</B>(const char* fname, ios_base::openmode mode); </PRE>
 <UL>
-<P>If <SAMP>is_open() == true</SAMP>, returns a null pointer. Otherwise, if <SAMP>(fname != 0)</SAMP> evaluates to <SAMP>true</SAMP>, opens the file whose name is stored in the NUL-terminated byte string <SAMP>fname</SAMP>. </P>
-<P>Otherwise, if  <SAMP>(fname == 0)</SAMP> evaluates to <SAMP>true</SAMP>, attempts to create a temporary file with a unique name (obtained, for example, by a call to <SAMP>std::tmpnam()</SAMP> or a similar function. ) The temporary file will be deleted on the first call to <SAMP>close()</SAMP> on the object or when the last file descriptor referring to the file is closed, whichever occurs last. Note that the file will be deleted by the operating system even if the program exits abnormally.</P>
-</UL>
+<P>If <SAMP>is_open() == true</SAMP> or <SAMP>fname == 0</SAMP>, returns a null pointer. Otherwise, opens the file whose name is stored in the NUL-terminated byte string <SAMP>fname</SAMP>.</P>
+<P>The file open modes are given by their C-equivalent descriptions (see the C function <SAMP>fopen()</SAMP>). The following modes include the append combinations of LWG issue 596 beyond C++03 Table 92:</P>
 
-<BLOCKQUOTE><HR><B>
-NOTE -- The behavior of the function when <SAMP>(fname == 0)</SAMP> evaluates to true is not required by the C++ Standard, but is provided as an extension of this implementation. See <A HREF="B.html">Appendix&nbsp;B</A> for a complete list of extensions of this implementation. 
-</B><HR></BLOCKQUOTE>
-<UL>
-<P>The file open modes are given by their C-equivalent descriptions (see the C function <SAMP>fopen()</SAMP>). They are:</P>
-
-<UL><PRE>in                      "r"
+<UL><PRE>app                     "a"
+app|binary              "ab"
+in|app                  "a+"
+in|app|binary           "a+b"
+in                      "r"
 in|binary               "rb"
 out                     "w"
 out|app                 "a"
@@ -334,34 +263,7 @@ trunc|out|in|binary     "w+b"
 
 </PRE></UL>
 <P>If <SAMP>open()</SAMP> succeeds and <SAMP>(mode &amp; ios_base::ate) != 0</SAMP>, it positions the file to the end, like a call to <SAMP>std::fseek(file, 0, SEEK_END))</SAMP>. If the <SAMP>open()</SAMP> function fails, it returns a null pointer.</P>
-<P>The third argument, <SAMP>protection</SAMP>, is used as the file permission. The <SAMP>protection</SAMP> argument determines the read/write/execute file permissions under UNIX. It is more limited under DOS, since files are always readable and do not have special execute permission. </P>
 </UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- The protection argument does not appear in the C++ Standard, but is included here as an extension. See <A HREF="B.html">Appendix&nbsp;B</A> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
-
-<A NAME="idx56"></A><PRE>basic_filebuf&lt;charT,traits&gt;*
-<B>open</B>(int fd, char_type *buf = 0, 
-     streamsize n = /* default size */);</PRE>
-<UL>
-<P>Attaches the previously opened file, which is identified by its file descriptor, <SAMP>fd</SAMP>, to the <B><I>basic_filebuf</I></B> object. </P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- This function is not part of the C++ Standard, but is included here as an extension in order to manipulate pipes, sockets, or other UNIX devices that can be accessed through file descriptors. See <A HREF="B.html">Appendix&nbsp;B</A> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
-
-<A NAME="idx57"></A><PRE>basic_filebuf&lt;charT,traits&gt;*
-<B>open</B>(FILE *fp, char_type *buf = 0, 
-     streamsize n = /* default size */);</PRE>
-<UL>
-<P>Returns <SAMP>open(fileno (fp), buf, n)</SAMP>, where <SAMP>fileno</SAMP> is a UNIX98 function declared in <SAMP>&lt;cstdio&gt;</SAMP>. </P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- This function is not part of the C++ Standard, but is provided as a convenience extension. See <A HREF="B.html">Appendix&nbsp;B</A> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
 
 <A NAME="idx58"></A><PRE>int_type 
 <B>overflow</B>(int_type c = traits_type::eof()); </PRE>
@@ -468,7 +370,7 @@ int main ( )
         return 1;
 
     // create a read/write file-stream object on tiny char
-    // and attach it to the file "filebuf.out"
+    // and open the temporary file
     std::ofstream out (fname, std::ios::in | std::ios::out | 
                               std::ios::trunc);
 
@@ -538,7 +440,7 @@ int main ( )
         return 1;
 
     // create a read/write file-stream object on tiny char
-    // and attach it to the file "filebuf.out"
+    // and open the temporary file
     std::ofstream out (fname, std::ios::in | std::ios::out | 
                               std::ios::trunc);
 

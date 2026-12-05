@@ -292,19 +292,7 @@ virtual iter_type
 <td valign=top><P CLASS="TABLE"><SAMP>0xhh</SAMP></P>
 </td>
 </tr>
-<tr><td valign=top><P CLASS="TABLE"><SAMP>other(*)</SAMP></P>
-</td>
-<td valign=top><P CLASS="TABLE"><SAMP>####</SAMP></P>
-</td>
-<td valign=top><P CLASS="TABLE"><SAMP>####</SAMP></P>
-</td>
-<td valign=top><P CLASS="TABLE"><SAMP>####</SAMP></P>
-</td>
-<td valign=top><P CLASS="TABLE"><SAMP>####</SAMP></P>
-</td>
-</tr>
 </TABLE>
-<P> (<SAMP>*</SAMP>) denotes an extension of this implementation. Output in base 1 (roman numerals for integral numbers 1 through 4999), and base 2 through 36 is supported. Use the <SAMP>setbase()</SAMP> manipulator declared in <SAMP>&lt;iomanip&gt;</SAMP> to set base other than 2, 8, 10, and 16.</P>
 <P>For floating point types, the setting of the <SAMP>ios_base::floatfield</SAMP> bits determines the format of the output as shown in <A HREF="num-put.html#Table&nbsp;31">Table&nbsp;31</A>.</P>
 <H4><A NAME="Table&nbsp;31">Table&nbsp;31: ios_base::floatfield formats</A></H4>
 <TABLE BORDER="1" CELLPADDING="3" CELLSPACING="3">
@@ -387,14 +375,9 @@ virtual iter_type
 <td valign=top><P CLASS="TABLE">Any digit </P>
 </td>
 </tr>
-<tr><td valign=top><P CLASS="TABLE"><SAMP>b</SAMP></P>
-</td>
-<td valign=top><P CLASS="TABLE">Binary digit(<SAMP>*</SAMP>): one of <SAMP>{ 0, 1 }</SAMP></P>
-</td>
-</tr>
 <tr><td valign=top><P CLASS="TABLE"><SAMP>o</SAMP></P>
 </td>
-<td valign=top><P CLASS="TABLE">Octal digit: one of <SAMP>{ &lt;binary digit&gt;, 2, 3, 4, 5, 6, 7 }</SAMP></P>
+<td valign=top><P CLASS="TABLE">Octal digit: one of <SAMP>{ 0, 1, 2, 3, 4, 5, 6, 7 }</SAMP></P>
 </td>
 </tr>
 <tr><td valign=top><P CLASS="TABLE"><SAMP>d</SAMP></P>
@@ -438,7 +421,6 @@ virtual iter_type
 </td>
 </tr>
 </TABLE>
-<P> (<SAMP>*</SAMP>) denotes an extension of this implementation.</P>
 </UL>
 
 <A NAME="sec12"><H3>Example</H3></A>

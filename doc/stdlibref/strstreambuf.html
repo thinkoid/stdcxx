@@ -50,7 +50,6 @@
 <A HREF="#idx1206">char_type</A><BR>
 <A HREF="#idx1217">freeze()</A><BR>
 <A HREF="#idx1207">int_type</A><BR>
-<A HREF="#idx1208">ios_type</A><BR>
 <A HREF="#idx1209">off_type</A><BR>
 </TD>
 <TD VALIGN=top><A HREF="#idx1218">overflow()</A><BR>
@@ -110,7 +109,6 @@ NOTE -- This is a deprecated feature and might not be available in future versio
   public:
 
   typedef char_traits&lt;char&gt;               traits_type;
-  typedef basic_ios&lt;char, traits_type&gt;    ios_type;
 
   typedef char                            char_type;
   typedef typename traits_type::int_type  int_type;
@@ -143,13 +141,13 @@ NOTE -- This is a deprecated feature and might not be available in future versio
   virtual int_type pbackfail(int_type c = traits_type::eof());
   virtual int_type underflow();
 
-  virtual pos_type seekoff(off_type, ios_type::seekdir way,
-                          ios_type::openmode which =
-                               ios_type::in | ios_type::out);
+  virtual pos_type seekoff(off_type, ios_base::seekdir way,
+                          ios_base::openmode which =
+                               ios_base::in | ios_base::out);
 
   virtual pos_type seekpos(pos_type sp, 
-                           ios_type::openmode which =
-                            ios_type::in | ios_type::out);
+                           ios_base::openmode which =
+                            ios_base::in | ios_base::out);
 
   virtual streambuf* setbuf(char *s, streamsize n);
   virtual streamsize xsputn(const char_type* s, 
@@ -168,13 +166,7 @@ NOTE -- This is a deprecated feature and might not be available in future versio
 
 <A NAME="idx1207"></A><PRE><B>int_type</B></PRE>
 <UL>
-<P>The type<SAMP> int_type </SAMP>is a synonym of type <SAMP>traits_type::in_type</SAMP>.</P>
-</UL>
-
-
-<A NAME="idx1208"></A><PRE><B>ios_type</B></PRE>
-<UL>
-<P>The type <SAMP>ios_type</SAMP> is an instantiation of class <B><I><A HREF="basic-ios.html">basic_ios</A></I></B> on type <SAMP>char</SAMP>.</P>
+<P>The type<SAMP> int_type </SAMP>is a synonym of type <SAMP>traits_type::int_type</SAMP>.</P>
 </UL>
 
 

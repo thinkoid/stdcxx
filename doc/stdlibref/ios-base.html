@@ -173,8 +173,6 @@ namespace std {
       static const openmode in;
       static const openmode out;
       static const openmode trunc;
-      static const openmode nocreate;
-      static const openmode noreplace;
 
       enum T4 seekdir;
       static const seekdir beg;
@@ -319,16 +317,9 @@ namespace std {
 <TD CLASS="LIST"><P CLASS="LIST"></SAMP>Opens for output.</P></TD></TR>
 <TR CLASS="LIST"><TD VALIGN="top" CLASS="LIST"><P CLASS="LIST"><SAMP>trunc  </P></TD>
 <TD CLASS="LIST"><P CLASS="LIST"></SAMP>Attempts to truncate an existing file to 0 size immediately after opening. The file must be opened for output (i.e., with <SAMP>out</SAMP>). The opening and the subsequent truncation are performed as a single atomic operation.</P></TD></TR>
-<TR CLASS="LIST"><TD VALIGN="top" CLASS="LIST"><P CLASS="LIST"><SAMP>nocreate  </P></TD>
-<TD CLASS="LIST"><P CLASS="LIST"></SAMP>Successfully opens the file if and only if a file with that name already exists. The checking for the file's existence and its subsequent creation are performed as a single atomic operation.</P></TD></TR>
-<TR CLASS="LIST"><TD VALIGN="top" CLASS="LIST"><P CLASS="LIST"><SAMP>noreplace  </P></TD>
-<TD CLASS="LIST"><P CLASS="LIST"></SAMP>Successfully creates the file if and only if a file with that name does not already exist and the file is being opened for output (i.e., with <SAMP>out</SAMP>). The checking for the file's existence and its subsequent creation are performed as a single atomic operation.</P></TD></TR>
 </TABLE></UL>
 </UL>
 
-<BLOCKQUOTE><HR><B>
-NOTE -- The nocreate and noreplace elements are not part of the C++ Standard, but are provided as an extension. See <A HREF="B.html">Appendix&nbsp;B</A>, for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
 
 <A NAME="idx672"></A><PRE><B>seekdir</B></PRE>
 <UL>

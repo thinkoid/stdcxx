@@ -53,7 +53,7 @@
 <A HREF="#idx66">char_type</A><BR>
 <A HREF="#idx79">close()</A><BR>
 </TD>
-<TD VALIGN=top><A HREF="#idx80">fd()</A><BR>
+<TD VALIGN=top>
 <A HREF="#idx67">int_type</A><BR>
 <A HREF="#idx81">is_open()</A><BR>
 </TD>
@@ -88,7 +88,7 @@ namespace std {
 }
 </PRE>
 <A NAME="sec4"><H3>Description</H3></A>
-<P>The class template <B><I>basic_fstream</I></B> supports reading and writing to named files or other devices associated with a file descriptor. It uses a <B><I><A HREF="basic-filebuf.html">basic_filebuf</A></I></B> object to control the associated sequences. It inherits from <B><I><A HREF="basic-iostream.html">basic_iostream</A></I></B> and can therefore use all the formatted and unformatted input and output functions.</P>
+<P>The class template <B><I>basic_fstream</I></B> supports reading and writing to named files. It uses a <B><I><A HREF="basic-filebuf.html">basic_filebuf</A></I></B> object to control the associated sequences. It inherits from <B><I><A HREF="basic-iostream.html">basic_iostream</A></I></B> and can therefore use all the formatted and unformatted input and output functions.</P>
 <A NAME="sec5"><H3>Interface</H3></A>
 
 <UL><PRE>namespace std {
@@ -109,29 +109,14 @@ namespace std {
     explicit basic_fstream(const char*, 
              ios_base::openmode = ios_base::in | ios_base::out);
   
-    // extensions: 
-    explicit basic_fstream(const char*, 
-                           ios_base::openmode, 
-                           long);
-    explicit basic_fstream(int, char_type* = 0, 
-                           streamsize = /* default size */); 
-    explicit basic_fstream(FILE*, char_type* = 0, 
-                           streamsize = /* default size */);
-  
     virtual ~basic_fstream();
 
     basic_filebuf&lt;char_type, traits_type&gt; *rdbuf() const;
     bool is_open() const;
 
-    void open(const char*, ios_base::openmode = ios_base::in); 
+    void open(const char*,
+              ios_base::openmode = ios_base::in | ios_base::out);
   
-    // extensions: 
-    int fd() const;
-    void open(const char*, ios_base::openmode, long);
-    void open(int, char_type* = 0, 
-              streamsize = /* default size */);  
-    void open(FILE*, char_type* = 0, 
-              streamsize = /* default size */); 
     void close();
 
   };
@@ -147,7 +132,7 @@ namespace std {
 
 <A NAME="idx67"></A><PRE><B>int_type</B></PRE>
 <UL>
-<P>The type <SAMP>int_type</SAMP> is a synonym of type <SAMP>traits_type::in_type</SAMP>.</P>
+<P>The type <SAMP>int_type</SAMP> is a synonym of type <SAMP>traits_type::int_type</SAMP>.</P>
 </UL>
 
 
@@ -188,61 +173,21 @@ namespace std {
 <A NAME="idx73"></A><PRE><B>basic_fstream</B>();</PRE>
 <UL>
 <P>Constructs an object of class <B><I>basic_fstream</I></B>, initializing the base class <B><I><A HREF="basic-iostream.html">basic_iostream</A></I></B> with the associated file buffer. This buffer is initialized by calling the <B><I><A HREF="basic-filebuf.html">basic_filebuf</A></I></B> constructor:</P>
-<P><SAMP>basic_filebuf&lt;char_type, traits_type&gt;(rdbuf())</SAMP></P>
-<P>After construction, a file can be attached to the <B><I>basic_fstream</I></B> object by using the <SAMP>open()</SAMP> member function.</P>
+<P><SAMP>basic_filebuf&lt;char_type, traits_type&gt;()</SAMP></P>
+<P>After construction, a file can be opened by the <B><I>basic_fstream</I></B> object by using the <SAMP>open()</SAMP> member function.</P>
 </UL>
 
 
 <A NAME="idx74"></A><PRE><B>basic_fstream</B>(const char* s,
               ios_base::openmode mode = 
-                ios_base::in | iosw_base::out);</PRE>
+                ios_base::in | ios_base::out);</PRE>
 <UL>
 <P>Constructs an object of class <B><I>basic_fstream</I></B>, initializing the base class <B><I><A HREF="basic-iostream.html">basic_iostream</A></I></B> with the associated file buffer. This buffer is initialized by calling the constructor: </P>
-<P><SAMP>basic_filebuf&lt;char_type, traits_type&gt;(rdbuf())</SAMP></P>
-<P>The constructor then calls <SAMP>open(s, mode)</SAMP> in order to attach the file, whose name is pointed to by <SAMP>s</SAMP>, to the <B><I>basic_fstream</I></B> object. </P>
+<P><SAMP>basic_filebuf&lt;char_type, traits_type&gt;()</SAMP></P>
+<P>The constructor then calls <SAMP>open(s, mode)</SAMP> in order to open the file, whose name is pointed to by <SAMP>s</SAMP>, for the <B><I>basic_fstream</I></B> object. </P>
 </UL>
 
 
-<A NAME="idx75"></A><PRE><B>basic_fstream</B>(const char* s, ios_base::openmode mode, 
-              long protection);</PRE>
-<UL>
-<P>Constructs an object of class <B><I>basic_fstream</I></B>, initializing the base class <B><I><A HREF="basic-iostream.html">basic_iostream</A></I></B> with the associated file buffer. This buffer is initialized by calling the <B><I><A HREF="basic-filebuf.html">basic_filebuf</A></I></B> constructor: </P>
-<P><SAMP>basic_filebuf&lt;char_type, traits_type&gt;(rdbuf()) </SAMP></P>
-<P>The constructor then calls: </P>
-<P><SAMP>rdbuf()-&gt;open(s, mode, protection)</SAMP></P>
-<P>in order to attach the file, whose name is pointed to by <SAMP>s</SAMP>, to the <B><I>basic_fstream</I></B> object. </P>
-<P>The third argument, <SAMP>protection</SAMP>, holds file permissions. It determines the file read/write/execute permissions under UNIX, but is more limited elsewhere. </P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- The protection argument is not part of the C++ Standard, but is included here as a convenience extension. See <A HREF="B.html">Appendix&nbsp;B</A> for  a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
-
-<A NAME="idx76"></A><PRE><B>basic_fstream</B>(int fd, char_type *buf, streamsize n); </PRE>
-<UL>
-<P>Constructs an object of class <B><I>basic_fstream</I></B>, initializing the base class <B><I><A HREF="basic-iostream.html">basic_iostream</A></I></B> with the associated file buffer. This buffer is initialized by calling the <B><I><A HREF="basic-filebuf.html">basic_filebuf</A></I></B> constructor:</P>
-<P><SAMP>basic_filebuf&lt;char_type, traits_type&gt;(rdbuf ())</SAMP></P>
-<P>The constructor then calls: </P>
-<P><SAMP>rdbuf()-&gt;open (fd, buf, n)</SAMP> </P>
-<P>in order to attach the file descriptor <SAMP>fd</SAMP> to the <B><I>basic_fstream</I></B> object. If the function fails, it sets <SAMP>ios_base::failbit</SAMP>. </P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- This function is not part of the C++ Standard, but is included here as an extension in order to manipulate pipes, sockets, or other UNIX devices that can be accessed through file descriptors. See <A HREF="B.html">Appendix&nbsp;B</A> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
-
-<A NAME="idx77"></A><PRE><B>basic_fstream</B>(FILE *fp, char_type* buf, streamsize n); </PRE>
-<UL>
-<P>Constructs an object of class <B><I>basic_fstream</I></B>, initializing the base class <B><I><A HREF="basic-iostream.html">basic_iostream</A></I></B> with the associated file buffer. This buffer is initialized by calling the <B><I><A HREF="basic-filebuf.html">basic_filebuf</A></I></B> constructor: </P>
-<P><SAMP>basic_filebuf&lt;char_type, traits_type&gt;(rdbuf ())</SAMP> </P>
-<P>The constructor then calls:</P>
-<P><SAMP>rdbuf()-&gt;open (fp, buf, n)</SAMP> </P>
-<P>in order to attach the file pointer <SAMP>fp</SAMP> to the <B><I>basic_fstream</I></B> object. If the function fails, it sets <SAMP>ios_base::failbit</SAMP>.</P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- This function is not part of the C++ Standard, but is provided here as a convenience extension. See <A HREF="B.html">Appendix&nbsp;B</A> for a complete list of extensions of this implementation. 
-</B><HR></BLOCKQUOTE>
 <A NAME="sec9"><H3>Destructors</H3></A>
 
 <A NAME="idx78"></A><PRE>virtual <B>~basic_fstream</B>();</PRE>
@@ -259,16 +204,6 @@ NOTE -- This function is not part of the C++ Standard, but is provided here as a
 </UL>
 
 
-<A NAME="idx80"></A><PRE>int 
-<B>fd</B>() const;</PRE>
-<UL>
-<P>Returns the file descriptor associated with the stream.</P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- This function is not part of the C++ Standard, but is provided here as a convenience extension. See <A HREF="B.html">Appendix&nbsp;B</A> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
-
 <A NAME="idx81"></A><PRE>bool 
 <B>is_open</B>() const;</PRE>
 <UL>
@@ -280,46 +215,11 @@ NOTE -- This function is not part of the C++ Standard, but is provided here as a
 <B>open</B>(const char* s,
      ios_base::openmode = ios_base::in | ios_base::out);</PRE>
 <UL>
-<P>Calls <SAMP>rdbuf()-&gt;open(s, mode)</SAMP>. If this function fails to open the file, it calls the <B><I><A HREF="basic-ios.html">basic_ios</A></I></B> member function <SAMP>setstate(failbit)</SAMP>.</P>
+<P>Calls <SAMP>rdbuf()-&gt;open(s, mode)</SAMP> to open the file. If the call succeeds, calls <SAMP>clear()</SAMP>; otherwise, calls <SAMP>clear(ios_base::failbit)</SAMP>.</P>
 </UL>
 
 
-<A NAME="idx83"></A><PRE>void 
-<B>open</B>(const char* s, 
-     ios_base::openmode, long protection);</PRE>
-<UL>
-<P>Calls <SAMP>rdbuf()-&gt;open (s, mode, protection)</SAMP>. If this function fails to open the file, it calls <SAMP>setstate(failbit)</SAMP>. </P>
-<P>The third argument, <SAMP>protection</SAMP>, holds file permissions. It determines the file read/write/execute permissions under UNIX. It is more limited under DOS, since files are always readable and do not have special execute permission.</P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- The protection argument does not appear in the C++ Standard C++, but is included here as a convenience extension. See <A HREF="B.html">Appendix&nbsp;B</A> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
-
-<A NAME="idx84"></A><PRE>void 
-<B>open</B>(int fd, char_type *buf = 0, 
-      streamsize n = /* default size */);</PRE>
-<UL>
-<P>Calls <SAMP>rdbuf()-&gt;open (fd, buf, n)</SAMP>. If this function fails to open the file, it calls <SAMP>setstate(failbit)</SAMP>. </P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- This function is not part of the C++ Standard, but is provided here as a convenience extension. See <A HREF="B.html">Appendix&nbsp;B</A> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
-
-<A NAME="idx85"></A><PRE>void 
-<B>open</B>(FILE *fp, char_type *buf = 0, 
-     streamsize n = /* default size */);</PRE>
-<UL>
-<P>Returns <SAMP>open(fileno (fp), buf, n)</SAMP>. If this function fails to open the file, it calls <SAMP>setstate(failbit)</SAMP>. </P>
-<P><SAMP>fileno</SAMP> is a UNIX98 function declared in <SAMP>&lt;cstdio&gt;</SAMP>.</P>
-</UL>
-
-<BLOCKQUOTE><HR><B>
-NOTE -- This function is not part of the C++ Standard, but is provided here as a convenience extension. See <A HREF="B.html">Appendix&nbsp;B</A> for a complete list of extensions of this implementation.
-</B><HR></BLOCKQUOTE>
-
-<A NAME="idx86"></A><PRE>basic_filebuf&lt;charT_type,traits_type&gt;* 
+<A NAME="idx86"></A><PRE>basic_filebuf&lt;char_type,traits_type&gt;*
 <B>rdbuf</B>() const; </PRE>
 <UL>
 <P>Returns a pointer to the <B><I><A HREF="basic-filebuf.html">basic_filebuf</A></I></B> associated with the stream.</P>

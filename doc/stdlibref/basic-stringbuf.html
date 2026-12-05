@@ -49,7 +49,6 @@
 <TR><TD VALIGN=top>
 <A HREF="#idx398">basic_stringbuf()</A><BR>
 <A HREF="#idx391">char_type</A><BR>
-<A HREF="#idx392">ios_type</A><BR>
 <A HREF="#idx393">off_type</A><BR>
 </TD>
 <TD VALIGN=top><A HREF="#idx400">overflow()</A><BR>
@@ -101,13 +100,14 @@ namespace std {
 <UL><PRE>namespace std {
  
   template&lt;class charT, class traits = char_traits&lt;charT&gt;,
-           class allocator&lt;charT&gt; &gt;
+           class Allocator = allocator&lt;charT&gt; &gt;
   class basic_stringbuf 
   : public basic_streambuf&lt;charT, traits&gt; 
   {
     public:
 
      typedef charT                        char_type;
+     typedef traits                       traits_type;
      typedef typename traits::int_type    int_type;
      typedef typename traits::pos_type    pos_type;
      typedef typename traits::off_type    off_type;
@@ -142,12 +142,6 @@ namespace std {
 <A NAME="idx391"></A><PRE><B>char_type</B></PRE>
 <UL>
 <P>The type <SAMP>char_type</SAMP> is a synonym for the template parameter <SAMP>charT</SAMP>.</P>
-</UL>
-
-
-<A NAME="idx392"></A><PRE><B>ios_type</B></PRE>
-<UL>
-<P>The type <SAMP>ios_type</SAMP> is an instantiation of class <B><I><A HREF="basic-ios.html">basic_ios</A></I></B> on type <SAMP>charT</SAMP>.</P>
 </UL>
 
 
