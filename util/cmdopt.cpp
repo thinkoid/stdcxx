@@ -443,7 +443,7 @@ eval_options (int argc, char **argv, struct target_opts* defaults,
         const char* optname = argv [i];
 
         /* the option's argument, if any */
-        const char* optarg  = 0;
+        const char* optval  = 0;
 
         char* end = 0;
 
@@ -451,6 +451,7 @@ eval_options (int argc, char **argv, struct target_opts* defaults,
         case '?':   /* display help and exit with status of 0 */
         case 'h':
             show_usage (0);
+            break;
 
         case 'r':
             ++i; /* Ignore -r option (makefile compat) */
@@ -458,15 +459,15 @@ eval_options (int argc, char **argv, struct target_opts* defaults,
 
         case 't':   /* executable timeout in seconds */
             optname = opt_timeout;
-            optarg  = get_short_val (argv, &i);
-            if (optarg) {
-                if (!isdigit (*optarg))
-                    bad_value (optname, optarg);
+            optval  = get_short_val (argv, &i);
+            if (optval) {
+                if (!isdigit (*optval))
+                    bad_value (optname, optval);
 
                 errno = 0;
-                defaults->timeout = unsigned (strtol (optarg, &end, 10));
+                defaults->timeout = unsigned (strtol (optval, &end, 10));
                 if (*end || errno)
-                    bad_value (optname, optarg);
+                    bad_value (optname, optval);
             }
             else
                 missing_value (optname);
@@ -516,13 +517,13 @@ eval_options (int argc, char **argv, struct target_opts* defaults,
                      && !memcmp (opt_exit, argv [i], sizeof opt_exit - 1)) {
                 /* exit immediately with the specified status */
                 optname = opt_exit;
-                optarg  = get_long_val (argv, &i, sizeof opt_exit - 1);
-                if (optarg && *optarg) {
-                    if (!isdigit (*optarg))
-                        bad_value (optname, optarg);
+                optval  = get_long_val (argv, &i, sizeof opt_exit - 1);
+                if (optval && *optval) {
+                    if (!isdigit (*optval))
+                        bad_value (optname, optval);
 
                     errno = 0;
-                    const long code = strtol (optarg, &end, 10);
+                    const long code = strtol (optval, &end, 10);
                     if ('\0' == *end && !errno)
                         exit (int (code));
                 }
@@ -538,13 +539,13 @@ eval_options (int argc, char **argv, struct target_opts* defaults,
                      && !memcmp (opt_sleep, argv [i], sizeof opt_sleep - 1)) {
                 /* sleep for the specified number of seconds */ 
                 optname = opt_sleep;
-                optarg  = get_long_val (argv, &i, sizeof opt_sleep - 1);
-                if (optarg && *optarg) {
-                    if (!isdigit (*optarg))
-                        bad_value (optname, optarg);
+                optval  = get_long_val (argv, &i, sizeof opt_sleep - 1);
+                if (optval && *optval) {
+                    if (!isdigit (*optval))
+                        bad_value (optname, optval);
 
                     errno = 0;
-                    const long nsec = strtol (optarg, &end, 10);
+                    const long nsec = strtol (optval, &end, 10);
                     if ('\0' == *end && 0 <= nsec && !errno) {
                         rw_sleep (int (nsec));
                         break;
@@ -555,9 +556,9 @@ eval_options (int argc, char **argv, struct target_opts* defaults,
                      && !memcmp (opt_signal, argv [i], sizeof opt_signal - 1)) {
                 /* send ourselves the specified signal */
                 optname = opt_signal;
-                optarg  = get_long_val (argv, &i, sizeof opt_signal - 1);
-                if (optarg && *optarg) {
-                    const int signo = get_signo (optarg);
+                optval  = get_long_val (argv, &i, sizeof opt_signal - 1);
+                if (optval && *optval) {
+                    const int signo = get_signo (optval);
                     if (0 <= signo) {
                         if (0 > raise (signo))
                             terminate (1, "raise(%s) failed: %s\n",
@@ -570,9 +571,9 @@ eval_options (int argc, char **argv, struct target_opts* defaults,
                      && !memcmp (opt_ignore, argv [i], sizeof opt_ignore - 1)) {
                 /* ignore the specified signal */
                 optname = opt_ignore;
-                optarg  = get_long_val (argv, &i, sizeof opt_ignore - 1);
-                if (optarg && *optarg) {
-                    const int signo = get_signo (optarg);
+                optval  = get_long_val (argv, &i, sizeof opt_ignore - 1);
+                if (optval && *optval) {
+                    const int signo = get_signo (optval);
                     if (0 <= signo) {
                         if (rw_signal (signo, 0 /* SIG_IGN */))
                             terminate (1, "rw_signal(%s, ...) failed: %s\n",
@@ -585,9 +586,9 @@ eval_options (int argc, char **argv, struct target_opts* defaults,
                      && !memcmp (opt_ulimit, argv [i], sizeof opt_ulimit - 1)) {
                 /* set child process resource utilization limits */
                 optname = opt_ulimit;
-                optarg  = get_long_val (argv, &i, sizeof opt_ulimit - 1);
-                if (optarg && *optarg) {
-                    if (!parse_limit_opts (optarg, defaults)) {
+                optval  = get_long_val (argv, &i, sizeof opt_ulimit - 1);
+                if (optval && *optval) {
+                    if (!parse_limit_opts (optval, defaults)) {
                         break;
                     }
                 }
@@ -596,19 +597,19 @@ eval_options (int argc, char **argv, struct target_opts* defaults,
                      && !memcmp (opt_warn, argv [i], sizeof opt_warn - 1)) {
                 /* set compiler warning mode */
                 optname = opt_warn;
-                optarg  = get_long_val (argv, &i, sizeof opt_warn - 1);
-                if (optarg && *optarg) {
-                    if (!parse_warn_opts (optarg, defaults)) {
+                optval  = get_long_val (argv, &i, sizeof opt_warn - 1);
+                if (optval && *optval) {
+                    if (!parse_warn_opts (optval, defaults)) {
                         break;
                     }
                 }
             }
-            /* fall through */
         }
+        /* fall through */
         default:
-            if (optarg) {
-                if (*optarg)
-                    bad_value (optname, optarg);
+            if (optval) {
+                if (*optval)
+                    bad_value (optname, optval);
                 else
                     missing_value (optname);
             }
@@ -692,9 +693,8 @@ split_opt_string (const char* opts)
                 in_quote = *pos;
                 break;
             }
-            /* intentionally falling through (in a quote and quote didn't 
-               match opening quote.
-            */
+            /* in a quote and quote didn't match opening quote */
+            /* fall through */
         default:
             *(target++) = *pos;
         }

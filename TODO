@@ -25,22 +25,6 @@ at the top.
 
 * Utilities
 
-** TODO Resolve the utility build's compiler warnings
-
-A fresh GCC 15D =util= build emits 11 warnings: fallthroughs in
-=output.cpp=, =cmdopt.cpp= and =locale.cpp=; qualifier-dropping casts
-in =runall.cpp=; a shadowed =optarg= in =cmdopt.cpp=; and unused
-=print_c_lc_collate= and =get_wchar_from_offset= in =locale.cpp=.
-The library and the targeted locale test builds emit none.
-
-Fix: inspect each diagnostic and its history, retain deliberate
-control flow, and correct or document the warning sites without
-changing utility behavior.
-
-Check: a fresh GCC 15D utility build reports no warnings; exercise
-the affected command parsing and output paths against their current
-results before changing their implementation.
-
 * Tests
 
 The suite and its driver under =tests=: what it covers, what it

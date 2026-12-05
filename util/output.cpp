@@ -98,6 +98,7 @@ check_test (FILE* data, struct target_status* status)
                 fsm++;
                 break;
             }
+            /* fall through */
         default:
             fsm = 0;
         }
@@ -180,6 +181,7 @@ check_compat_test (FILE* data, struct target_status* status)
                 read = fscanf (data, "arnings = %u\n## Assertions = %u\n"
                        "## FailedAssertions = %u",
                        &status->t_warn, &status->assert, &status->failed);
+            /* fall through */
         default:
             fsm = 0;
         }

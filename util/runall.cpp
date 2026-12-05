@@ -425,8 +425,10 @@ run_target (struct target_status     *summary,
     target_name = rw_basename (options.argv [0]);
 
     /* create the names of files to redirect stdin and stdout */
-    options.infname  = input_name (options.data_dir, target_name);
-    options.outfname = output_name (options.argv [0]);
+    char* const infname  = input_name (options.data_dir, target_name);
+    char* const outfname = output_name (options.argv [0]);
+    options.infname  = infname;
+    options.outfname = outfname;
 
     print_target (&options);
 
@@ -468,8 +470,8 @@ run_target (struct target_status     *summary,
     /* free data dynamically allocated for this target alone */
     free (options.argv [0]);
     free (options.argv);
-    free ((char*)options.infname);
-    free ((char*)options.outfname);
+    free (infname);
+    free (outfname);
 }
 
 

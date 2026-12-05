@@ -1049,35 +1049,6 @@ print_keyword (const char* str)
 
 /**************************************************************************/
 
-// place holder for function that prints the "C" locale LC_COLLATE category
-static void
-print_c_lc_collate ()
-{
-    assert (0);
-}
-
-/**************************************************************************/
-
-static wchar_t
-get_wchar_from_offset(unsigned int offset,
-                      const unsigned int* wchar_map,
-                      unsigned int num_wchars) {
-    unsigned int beg = 0;
-    unsigned int end = num_wchars;
-    while (beg <= end) {
-        unsigned int cur = (beg + end) / 2;
-        if (*(wchar_map + cur * 2 + 1) == offset) {
-            return *(const wchar_t*)(wchar_map + cur * 2);
-        }
-        else if (*(wchar_map + cur *2) > offset)
-            end = cur - 1;
-        else
-            beg = cur + 1;
-    }
-    return 0;
-}
-
-
 struct collate_order_t {
     const unsigned int* weight;
     unsigned            count;
