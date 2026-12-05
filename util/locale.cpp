@@ -3191,8 +3191,9 @@ print_lc_var (const char* cat_name, const char* val,
         case '|': case '&': case '\\': case '<': case '>':
         case '`': case ' ':
             // escape only when not quoted
-            if (val) std::cout << '\\' << *s;
-            
+            if (val) std::cout << '\\';
+            // fall through
+
         default:
             // do not escape
             std::cout << *s;
