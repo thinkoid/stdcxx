@@ -95,6 +95,21 @@ The scripts under =bin= and the nightly run: building the
 configurations, running their suites and comparing the tables with
 their pins.
 
+** TODO Re-pin =11s= and =11s-clang= on x86-64 for =5.0.0=
+
+The six 64-bit baseline tables were re-pinned at =7ad89421= on aarch64
+(gaining 318 assertions in =23.map=, 159 in =23.set=, and 3,467 in
+=26.valarray.cassign= with one fewer runtime warning). =11s.txt= and
+=11s-clang.txt= remain at =7d57e054= because 32-bit builds require an
+x86-64 host.
+
+Fix: run =bin/driver -c "11s 11s-clang"= on an x86-64 host and derive
+=doc/notes/baseline/11s.txt= and =doc/notes/baseline/11s-clang.txt=,
+updating =doc/notes/ref-test-baseline.md=.
+
+Check: both 32-bit tables pass all 277 programs with 0 failed
+assertions, 30 runtime warnings, and +3,944 assertions over =7d57e054=.
+
 * Documentation
 
 Documents that describe the library as it is, for a reader, not for

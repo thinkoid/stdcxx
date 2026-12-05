@@ -1,11 +1,12 @@
 # The test-suite baseline
 
-All eight pins include the collation, monetary and ctype checks
-described in chapter 2. The seven configurations following GCC 15D
-were measured in full at 7d57e054 on 2026-12-03 on x86-64 Linux.
-The preceding certification at 45f205c7 measured all eight configurations
-on x86-64 and the six 64-bit configurations on aarch64; their normalized
-tables matched across architectures.
+The six 64-bit configurations were measured in full at 7ad89421 on
+2026-12-05 on aarch64 Linux; the two 32-bit configurations (`11s` and
+`11s-clang`) remain at 7d57e054 (2026-12-03, x86-64 Linux) until an
+x86-64 run re-pins them. The preceding certification at 45f205c7
+measured all eight configurations on x86-64 and the six 64-bit
+configurations on aarch64; their normalized tables matched across
+architectures.
 
 The whole suite, run under its own harness on the current toolchain.
 It is the reference for every change: which tests fail, by how much,
@@ -113,10 +114,10 @@ uppercase 64-bit.
 
 | configuration | file | programs | assertions | failed | non-zero exits | signalled |
 |---|---|---|---|---|---|---|
-| 11S, debug, archive, 64-bit | `baseline/11S.txt` | 277 | 12,342,893 | 0 | 0 | 0 |
+| 11S, debug, archive, 64-bit | `baseline/11S.txt` | 277 | 12,346,837 | 0 | 0 | 0 |
 | 11s, debug, archive, 32-bit | `baseline/11s.txt` | 277 | 12,342,652 | 0 | 0 | 0 |
-| 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 277 | 12,345,417 | 0 | 0 | 0 |
-| 12D, optimized, shared, threads, 64-bit | `baseline/12D.txt` | 277 | 12,345,418 | 0 | 0 | 0 |
+| 15D, debug, shared, threads, 64-bit | `baseline/15D.txt` | 277 | 12,349,361 | 0 | 0 | 0 |
+| 12D, optimized, shared, threads, 64-bit | `baseline/12D.txt` | 277 | 12,349,362 | 0 | 0 | 0 |
 
 Chapter 4 lists where the four differ.
 
@@ -509,10 +510,22 @@ particular configurations or gives separate 32-bit counts:
   assertion, non-zero exit or signal. The Clang 15D exported names
   remain at pin.
 
-The runtime warnings of every table fell from 60 to 42 with those of
-`22.locale.time.get`, to 33 when `2.smartptr.shared` and
-`2.smartptr.weak` left with `include/tr1`, and to 31 when
-`22.locale.num.put` lost its two (e90039b9).
+- 7ad89421, 2026-12-05: the six 64-bit configurations measured in full
+  on aarch64 at version `5.0.0`. Each gains 318 assertions in `23.map`
+  (4,546 to 4,864) and 159 in `23.set` (4,352 to 4,511) for equal-key
+  ordering (d4e4d993), and 3,467 in `26.valarray.cassign` (7,702 to
+  11,169) with `TEST (UserClass)` enabled after fixing STDCXX-512
+  (979f5b7e, 7ad89421) — 3,944 assertions more in total, and one fewer
+  runtime warning (31 to 30). No other row changes. All 277 programs
+  pass in each configuration, with no failed assertion, non-zero exit
+  or signal; `15D.exports` and `15D-clang.exports` remain at pin. The
+  two 32-bit tables (`11s` and `11s-clang`) await an x86-64 run.
+
+The runtime warnings of the 64-bit tables fell from 60 to 42 with
+those of `22.locale.time.get`, to 33 when `2.smartptr.shared` and
+`2.smartptr.weak` left with `include/tr1`, to 31 when
+`22.locale.num.put` lost its two (e90039b9), and to 30 when
+`26.valarray.cassign` enabled `TEST (UserClass)` (979f5b7e).
 
 ## 3. What fails
 
@@ -650,10 +663,10 @@ pinned the same way. `analysis-clang.md` records what it took.
 
 | configuration | assertions | failed | non-zero exits | signalled |
 |---|---|---|---|---|
-| 11S-clang | 12,342,893 | 0 | 0 | 0 |
+| 11S-clang | 12,346,837 | 0 | 0 | 0 |
 | 11s-clang | 12,342,667 | 0 | 0 | 0 |
-| 15D-clang | 12,345,417 | 0 | 0 | 0 |
-| 12D-clang | 12,345,418 | 0 | 0 | 0 |
+| 15D-clang | 12,349,361 | 0 | 0 | 0 |
+| 12D-clang | 12,349,362 | 0 | 0 | 0 |
 
 Measured at 44420f7a, they matched the GCC tables of that date row
 for row, with one exception. `18.numeric.special.float` runs 134
@@ -677,7 +690,9 @@ match GCC's except for those 15 assertions in the 32-bit build.
 The three 64-bit Clang tables also match across x86-64 and aarch64.
 Measured again at 7d57e054 on 2026-12-03 on x86-64, all four Clang
 tables include the collation, monetary and ctype checks and match
-GCC's except for those 15 assertions in the 32-bit build.
+GCC's except for those 15 assertions in the 32-bit build. Measured
+again at 7ad89421 on 2026-12-05 on aarch64, the three 64-bit Clang
+tables match GCC's row for row; `11s-clang` awaits an x86-64 run.
 
 ## 6. The exported names
 

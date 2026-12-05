@@ -151,8 +151,8 @@ NAME                                     STATUS WARN ASSERTS FAILED PERCNT
 23.list.special                               0    0     607      0   100%
 23.list.special.stdcxx-334                 NOUT    0                      
 23.list.splice                                0    0      43      0   100%
-23.map                                        0    0    4546      0   100%
-23.set                                        0    0    4352      0   100%
+23.map                                        0    0    4864      0   100%
+23.set                                        0    0    4511      0   100%
 23.set.stdcxx-216                          NOUT    0                      
 23.vector.allocator                           0    1       3      0   100%
 23.vector.bool                                0    0      20      0   100%
@@ -222,7 +222,7 @@ NAME                                     STATUS WARN ASSERTS FAILED PERCNT
 26.partial.sum                                0    0   12224      0   100%
 26.valarray.binary.stdcxx-1061             NOUT    0                      
 26.valarray.binary.stdcxx-237              NOUT    0                      
-26.valarray.cassign                           0    1    7702      0   100%
+26.valarray.cassign                           0    0   11169      0   100%
 26.valarray.cons                              0    0     396      0   100%
 26.valarray.cshift.stdcxx-316              NOUT    0                      
 26.valarray.members                           0    0       4      0   100%
@@ -282,6 +282,6 @@ PROGRAM SUMMARY:
   Signalled:                    0
   Compiler warnings:            0
   Linker warnings:              0
-  Runtime warnings:            31
-  Assertions:            12345418
+  Runtime warnings:            30
+  Assertions:            12349362
   Failed assertions:            0
