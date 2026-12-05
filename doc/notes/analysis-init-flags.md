@@ -8,8 +8,8 @@ reads after it. On x86 the hardware keeps stores in order, so the
 shape worked there by accident; on aarch64 a waiter could see the
 counter before the data. This note is the census of every site that
 synchronized on such a flag, or read a flag outside the lock that
-guards its writes, with the decision taken for each. Line numbers
-are those of ee454d5a, before the changes.
+guards its writes, with the decision taken for each. Unless marked
+current, line numbers are those of ee454d5a, before the changes.
 
 ## 0. tl;dr
 
@@ -40,13 +40,13 @@ every mutable static with static storage duration, function-local or
 not. A site counts when a thread decides, without the lock that
 guards the writes, that data written by another thread is ready.
 
-The configuration facts come from the six standing build directories
-(`11s`, `11S`, `15D` and their Clang twins) and `15D-tsan`:
+The configuration facts were measured in the six standing build
+directories (`11s`, `11S`, `15D` and their Clang twins) and `15D-tsan`:
 `_RWSTD_NO_ATOMIC_OPS`, `_RWSTD_NO_INT_ATOMIC_OPS`,
-`_RWSTD_NO_STATIC_MUTEX_INIT` and `_RWSTD_NO_TLS` are all undefined.
-`_RWSTD_REENTRANT` implies `_RWSTD_POSIX_THREADS`
-(`include/rw/_config.h:147`). The backend is
-`include/rw/_atomic-builtins.h`: sequentially consistent
+`_RWSTD_NO_STATIC_MUTEX_INIT` and `_RWSTD_NO_TLS` were all undefined.
+`_RWSTD_REENTRANT` still implies `_RWSTD_POSIX_THREADS`
+(current `include/rw/_config.h:139-146`, definition at 144). The
+backend is `include/rw/_atomic-builtins.h`: sequentially consistent
 read-modify-writes, and loads and stores in the order their names
 give.
 
@@ -132,19 +132,21 @@ Decision: a relaxed load at 856 and a relaxed store at 1025
 (4f38276b). This is the cache rule of `ref-threading.md` chapter 4:
 no data is published through the pointer.
 
-### 2.5 The static mutex, `include/rw/_mutex.h:286`
+### 2.5 The retired static-mutex fallback
 
-`__rw_get_static_mutex` built a mutex in place in the shape of 2.1:
-an atomic election at 286, the placement construction, a plain
-`__cntr += 1000` at 299, and a spin at 303 with no acquire. Without
-integer atomics the election itself was a plain `++__cntr`.
+`__rw_get_static_mutex` (`ee454d5a:include/rw/_mutex.h:286`) built a
+mutex in place in the shape of 2.1: an atomic election at 286, the
+placement construction, a plain `__cntr += 1000` at 299, and a spin
+at 303 with no acquire. Without integer atomics the election itself
+was a plain `++__cntr`.
 
-The branch is compiled when `_RWSTD_NO_STATIC_MUTEX_INIT` is defined.
-`include/rw/_config.h:170` defines it when the configuration finds
+The branch compiled when `_RWSTD_NO_STATIC_MUTEX_INIT` was defined.
+The configuration defined it at
+`ee454d5a:include/rw/_config.h:171` when it found either
 `_RWSTD_NO_COLLAPSE_TEMPLATE_STATICS` or
-`_RWSTD_NO_STATIC_TEMPLATE_MEMBER_INIT`; GCC and Clang have neither.
-On the matrix the static mutexes are PODs initialized at static
-initialization.
+`_RWSTD_NO_STATIC_TEMPLATE_MEMBER_INIT`; neither fired under GCC or Clang.
+On the measured matrix the static mutexes were PODs initialized at
+static initialization.
 
 Decision: `__rw_once`, through a local class (74bbd8f9). Where `int`
 is not lock-free, the ordered accesses of `__rw_once` to its flag
@@ -156,7 +158,8 @@ POSIX mutex initialized statically.
 92d18f73 (2026-10-17) removed the branch with
 `_RWSTD_NO_STATIC_MUTEX_INIT` and its clause in `_config.h`: every
 static mutex is a POD initialized statically, and
-`__rw_get_static_mutex` calls no `__rw_once`.
+`__rw_get_static_mutex` calls no `__rw_once`
+(current `include/rw/_mutex.h:195-199`).
 
 ### 2.6 The `__rw_once` fallbacks, `src/once.cpp:74` and `:125`
 

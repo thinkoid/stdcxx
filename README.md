@@ -24,6 +24,10 @@ everything the revival has not changed. Section 8.3.4's function
 macros, `_RWSTD_NO_<F>`, `_RWSTD_NO_<F>_IN_LIBC` and `_IN_LIBM`, are
 gone since a44256a6; `doc/notes/history-libc-declarations.md` records
 what they did.
+The original chapter 8.3 macro list is historical. The
+[characterization catalogue](doc/notes/ref-characterizations.md)
+describes current probes, emitted macro families and their consumers,
+and distinguishes generated-but-unused answers from retired names.
 Section 4.3's sources under `etc/nls` are glibc's current
 `localedata` since cb1f2768; `doc/notes/ref-locale.md` chapter 6
 describes them.
@@ -124,6 +128,56 @@ narrow or wide. `15D` is debug, shared, threads, 64-bit. The original
 `CPPOPTS` reach the build but not the configuration, by design: a
 build directory describes itself, and anything the configuration must
 see goes in the compiler's config file under `etc/config`.
+
+### Compiling a program
+
+Use the compiler and flags of the library build so the program sees
+the same debug and thread configuration. In a separate directory,
+save this as `program.cpp`:
+
+```cpp
+#include <cstdlib>
+#include <complex>
+#include <iostream>
+
+int main ()
+{
+    const std::complex<double> value (3.0, 4.0);
+    std::cout << std::abs (value) << ' ' << std::abs (-7) << '\n';
+
+    return 0;
+}
+```
+
+Save this as `program.mk`, with tabs before recipe lines:
+
+```make
+include $(BUILD)/makefile.in
+
+program: program.cpp
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $(WARNFLAGS) \
+	    -I$(TOPDIR)/include -I$(BUILDDIR)/include \
+	    $< $(BUILDDIR)/lib/$(LIBNAME) $(LDFLAGS) \
+	    $(if $(RPATH),$(RPATH)$(BUILDDIR)/lib) \
+	    $(LDLIBS) $(LIBM) -o $@
+```
+
+`CPPFLAGS` puts the source tree's `include/ansi` first for the C
+wrappers. The two explicit paths supply the other library headers
+and the generated `config.h`. `CXXFLAGS` excludes the compiler's
+default C++ headers; the link uses stdcxx and its configured support
+libraries. For a shared build, `RPATH` records the library directory
+in the executable.
+
+After building the library, compile and run from this directory:
+
+```sh
+make -f program.mk BUILD="$HOME/build/stdcxx-build/15D"
+./program
+```
+
+The program prints `5 7`. `BUILD` must be the absolute path of the
+selected library build; the same recipe supports archive builds.
 
 ## Requirements
 

@@ -28,6 +28,20 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
+** TODO Pin the recorded equal-key ordering in the multiple containers
+
+Chapter 2 of =doc/notes/ref-conformance.md= records the library's
+permitted C++03 choice: value insertion appends after equivalent
+keys, range construction retains their input order, and hinted
+insertion still appends after equivalent keys regardless of the hint.
+=23.map= and =23.set= do not check this order.
+
+Fix: add tagged-element rows to =23.map= and =23.set= for the three
+forms, comparing keys independently of the tags.
+
+Check: the new rows pass in 15D and turn red when the descent of
+=__rb_tree::_C_insert= goes left at an equal key.
+
 ** PARKED The suite against other libraries
 
 The suite tests the C++03 library through clauses 18 to 27. Most of
@@ -294,302 +308,43 @@ behaviour, and remove claims that the decision remains open.
 Check: the opening and chapter 5 agree with chapter 7 and fd8f964d
 about what remains unresolved.
 
-** TODO Two analysis notes cite lines of =_config.h= and =_mutex.h= that hold other text
+** TODO Correct the C-header tour's defect count and scope
 
-=doc/notes/analysis-basic-ios-flags.md= 128 cites
-=include/rw/_config.h:259= for the definition of
-=_RWSTD_NO_EXT_REENTRANT_IO= under =_RWSTD_STRICT_ANSI=; the file has
-212 lines and no such definition. =doc/notes/analysis-init-flags.md=
-cites =_config.h:147= for =_RWSTD_POSIX_THREADS= (now 144),
-=_config.h:170= for the definition of =_RWSTD_NO_STATIC_MUTEX_INIT=,
-and =include/rw/_mutex.h:286= for the static mutex branch; the macro
-and the branch left with the mutex fallback (92d18f73). Seen while the
-line citations into =_config.h= were brought up to date, 2026-11-17.
+=doc/notes/ref-c-headers.md= is written and reviewed, but several
+claims need correction:
 
-Fix: each citation names the line that holds its fact now, or the
-sentence says the fact is gone.
+- Chapter 7 counts the qualification of =qsort= as a sixth defect.
+  =_RWSTD_C= expands to =std= (=include/rw/_defs.h= 478), and
+  =include/ansi/_cstdlib.h= 127 therefore calls the declarations in
+  its own namespace. The qualification alone establishes no defect;
+  GCC excludes the linkage-overload block altogether.
+- Chapter 0 calls the pure model "2003 to the letter" without limiting
+  that statement to namespace placement, despite chapter 7's actual
+  missing overloads and ABI limitations.
+- Chapter 0 names three historical pure-model compilers, but 3.4
+  lists two. The third is present in the historical
+  =bcdd75c7:include/rw/_config-eccp.h=, which undefines both wrapper
+  switches. The list and count no longer agree.
+- Chapter 6 labels literal sizes 8 and 4 as requirements of C++03.
+  They are results for the measured ABI; the required result types
+  determine the portable sizes.
+- Chapter 7 says library sources are safe from the pure model merely
+  because they include =.h= forms. Those wrappers also select the pure
+  model; =src/file.cpp= explicitly forces the wrapper switches, while
+  =src/time_put.cpp= still has pure-model branches.
+- Chapter 9 points at the completed include-directory queue entry;
+  =README.md= now contains the verified compile-and-link example.
 
-Check: each cited line holds what its sentence says.
+Fix: remove the unsupported =qsort= defect classification and adjust
+its count; qualify the namespace claim, reconcile historical scope,
+state table requirements by type or measured ABI, distinguish normal
+wrapper builds from explicitly forced source paths, and link the
+README example in place of the completed queue item.
 
-** TODO =analysis-basic-ios-flags.md= 71-73 cites lines of =_defs.h= for macros that left
-
-=doc/notes/analysis-basic-ios-flags.md= 71 cites
-=include/rw/_defs.h:718= for =_RWSTD_IOS_BASEOFF= and
-=_RWSTD_IOS_BASEMASK=, and 72-73 cite lines 698 and 699 for
-=_RWSTD_IOS_NOLOCK= and =_RWSTD_IOS_NOLOCKBUF=. The base bits left
-with the setbase extension (8b5d90ae) and the lock bits with the
-stream locking (1803887b), both the day the note was written; no file
-under =include= defines any of the four, and the three lines of
-=_defs.h= hold other text. The entry "Two analysis notes cite lines
-of =_config.h= and =_mutex.h= that hold other text" lists line 128 of
-the same note and not these. Seen while the line citations of
-=_defs.h= were checked, 2026-11-18.
-
-Fix: the same as that entry's, and the two may be one: each citation
-names the line that holds its fact now, or the sentence says the fact
-is gone.
-
-Check: each of the three citations names a line that holds its fact,
-or the sentence says the fact is gone.
-
-** TODO Chapter 4 of =ref-test-baseline.md= leaves out =27.istream.fmat.arith=
-
-Chapter 2 of =doc/notes/ref-test-baseline.md= says "Chapter 4 lists
-where the four differ". =27.istream.fmat.arith= counts 27128
-assertions in =11S.txt=, =15D.txt= and =12D.txt= and 27008 in
-=11s.txt=; the Clang pins have the same pair. The row has differed
-between 64-bit and 32-bit since the pins of 06c93bed (26808 and
-26728), and the table of chapter 4 has no row for it and its reasons
-no line. Seen while the eight pins were replaced from the run at
-a8ca14b5, 2026-11-21.
-
-Fix: a row for the test in the table and a reason among the reasons,
-found in the test: which rows the 32-bit build skips, and why.
-
-Check: every row in which =11S.txt=, =11s.txt=, =15D.txt= and
-=12D.txt= differ is in the table, with its four counts.
-
-** TODO =ref-test-baseline.md= says the re-pins since df2646ee moved all six tables alike
-
-Chapter 2 of =doc/notes/ref-test-baseline.md= opens the re-pin list
-with "From df2646ee on, each commit moved the same rows by the same
-count in all six tables". The tables are eight since 2026-11-17, and
-several lines of the list give a 32-bit count of their own: 76b24202,
-60c683eb, f58562cd, ebba8126 and the line of a8ca14b5. Seen while
-that line was added, 2026-11-21.
-
-Fix: the sentence says the lines give the count of every table unless
-they name a configuration or the 32-bit ones, or goes.
-
-Check: the sentence agrees with every line of the list.
-
-** TODO =ref-conformance.md= 4 counts six debug configurations in the baseline
-
-Chapter 4 of =doc/notes/ref-conformance.md= says the baseline record
-"covers six debug configurations: GCC and Clang, each with 64-bit
-archive, 32-bit archive and 64-bit reentrant shared builds". Since
-b7e9e921 it covers eight, 12D and 12D-clang among them, which are
-optimized. Seen while the pins were replaced from the run at
-a8ca14b5, 2026-11-21.
-
-Fix: the sentence names the eight configurations, the optimized pair
-among them.
-
-Check: the configurations the sentence names are the files under
-=doc/notes/baseline/= that end in =.txt=.
-
-** TODO =ref-locale.md= 8.2 calls the =LC_= category arguments an extension
-
-14882:2003 22.1.1.1.1 p2: "locale member functions expecting a
-category argument require either a valid category value or one of the
-constants LC_CTYPE etc., defined in <clocale>." =ref-locale.md= 8.1
-states that paragraph, but 8.2 (Categories) says "so =LC_CTYPE=
-passed as the extension selects nothing there too", and the message
-of a2d30246 says the same. Thus the record names a requirement an
-extension. It also leaves a departure unrecorded: glibc's =LC_CTYPE=
-is 0, the value p1 makes the intersection of two disjoint categories,
-so the constructors read it as =none= (=_C_arg2category=,
-=src/locale_body.h=), where p2 has it select the =ctype= category.
-Neither 8.3 nor chapter 13 has a row for it. Seen while writing
-=22.locale.cons=, 2026-11-21.
-
-Fix: 8.2 says p2 requires the =LC_= constants; 8.3 takes a departure
-"=LC_CTYPE= selects nothing where it is 0", with p1 and p2 and the
-reason (p1's intersection and p2's constant share the value 0, and
-the library takes p1), a row in chapter 13 and one in
-=ref-conformance.md= chapter 2.
-
-Check: =grep -n 'the extension' doc/notes/ref-locale.md= finds no
-category argument; the row is in the three places.
-
-** TODO The argument order of =unique='s predicate is an open reading
-
-14882:2003 23.2.2.4, p19 (page 485) has =list::unique= erase each
-element of a group "for which ~*i == *(i-1)~ (for the version of
-unique with no arguments) or ~pred(*i, *(i - 1))~ (for the version of
-unique with a predicate argument) holds", and 25.2.8, p1 (page 558)
-writes the same two conditions for the algorithm: the later element
-first. The published C++11 keeps the list's wording in 23.3.5.5, p19
-(page 777) and turns the algorithm's in 25.3.9, p1 (page 883):
-"~*(i - 1) == *i~ or ~pred(*(i - 1), *i) != false~", the earlier
-element first, with p2: "The comparison function shall be an
-equivalence relation." The library passes the earlier element first
-in =list::unique=: ~*__first == *__next~ in =unique ()=
-(=include/list.cc= 259) and ~__pred (*__first, *__next)~ in
-=unique (BinaryPredicate)= (402). =std::unique= passes both orders
-in one call: =adjacent_find= calls ~__pred (*__first, *__next)~
-(=include/algorithm.cc= 167), the scan after it
-~__pred (*__next, *__first)~ (410), and =__unique_copy=
-~__pred (*__res, *__first)~ (471). Only a predicate whose result or
-effects depend on the order of its arguments tells the readings
-apart; =23.list.ops= passes a symmetric one. No document at hand
-names an LWG issue for it. Seen while =23.list.ops= was written,
-2026-11-21.
-
-Fix: a row in the table of chapter 2 of
-=doc/notes/ref-conformance.md=: the two texts of 2003 and of C++11,
-the calls, and the reading the library takes, with =include/list.cc=
-(=list::unique=) and =include/algorithm.cc= (=unique=,
-=adjacent_find=, =__unique_copy=) as its locations. A row in a test,
-with a predicate that is not symmetric, only once the reading is
-decided.
-
-Check: the row is there.
-
-** TODO The order of equal keys in the multiple containers is unrecorded
-
-14882:2003 Table 69 (23.1.2) says of =a_eq.insert(t)= only "inserts t
-and returns the iterator pointing to the newly inserted element", and
-of =a.insert(p,t)= "always inserts t in containers with equivalent
-keys. always returns the iterator pointing to the element with key
-equivalent to the key of t. iterator p is a hint pointing to where the
-insert should start to search", amortized constant "if t is inserted
-right after p": neither places t among the equal keys. C++11 Table 102
-(23.2.4, printed pages 742 and 743) does: =a_eq.insert(t)= "If a range
-containing elements equivalent to t exists in a_eq, t is inserted at
-the end of that range", and =a.insert(p, t)= "t is inserted as close
-as possible to the position just prior to p", amortized constant "if
-t is inserted right before p". A probe in 15D and 11s under GCC on an
-x86-64 host shows the library's choice:
-- the value form keeps the equal keys in the order of insertion:
-  five =insert (1/k)= into a =multimap= give 1/0 1/1 1/2 1/3 1/4,
-  C++11's rule;
-- the range constructor of =multimap= and =multiset= keeps them in the
-  range's order: 2 1 2 3 1 2 3 3 1 2 tagged 0 to 9 give 1/1 1/4 1/8
-  2/0 2/2 2/5 2/9 3/3 3/6 3/7;
-- the hinted form puts t at the end of the equal range wherever p
-  points: into {0/0 1/0 1/1 2/0}, 1/9 with p at 1/0, at 1/1, at 2/0,
-  at =begin ()= and at =end ()= gives 0/0 1/0 1/1 1/9 2/0 each time.
-  C++11 puts it before 1/0 for p at 1/0 and at =begin ()=, and
-  between 1/0 and 1/1 for p at 1/1.
-
-=doc/notes/ref-conformance.md= records none of it, and =23.set= and
-=23.map= check no order among equal keys, since 2003 leaves it open.
-Seen while writing those tests, 2026-11-21.
-
-Fix: a row in =doc/notes/ref-conformance.md= that records the three
-behaviours and which reading each follows; then rows in =23.map= and
-=23.set= that pin the recorded behaviour, by the tags of the elements.
-
-Check: the row; the new rows of =23.map= and =23.set= pass in 15D and
-turn red with the descent of =__rb_tree::_C_insert= made to go left
-at an equal key.
-
-** TODO =ref-test-baseline.md= 6 links "the 274 tests" at =-O0=
-
-Chapter 6 of =doc/notes/ref-test-baseline.md= says that under GCC 16
-and Clang 23 on x86-64 "the 274 tests, the 134 examples, the test
-driver and the four utilities, compiled at =-O0=, link against the
-=-O2= library of the same compiler with no undefined name, and the
-suite's table equals that of the build at =-O2= throughout". The
-suite has 278 programs since ef11a8c8: =22.locale.cons=,
-=23.list.ops=, =23.set= and =23.map= came after that measurement, so
-the sentence reads as all the tests and covers four fewer. Seen while
-the eight pins were replaced from the run at ef11a8c8, 2026-11-21.
-
-Fix: the four programs compiled at =-O0= against the =-O2= library
-under both compilers and the count brought to 278, or the sentence
-names the revision it measured.
-
-Check: the four link with no undefined name and their rows equal
-those of =12D.txt= and =12D-clang.txt=, or the sentence dated.
-
-** TODO =ref-test-baseline.md= 1 times =22.locale.codecvt= at 24 seconds
-
-Chapter 1 of =doc/notes/ref-test-baseline.md= says the slowest
-single-threaded test, =22.locale.codecvt=, "takes 24 seconds in the
-32-bit debug build". The sentence dates from 5f3b424b (2026-09-28).
-In the two runs of the eight configurations on an x86-64 host on
-2026-11-21 the row took 27.16 s and 27.28 s real in 11s, with the
-same 60-second timeout. Seen while the eight pins were replaced from
-the run at ef11a8c8, 2026-11-21.
-
-Fix: the time of the latest run, or the sentence says the test is
-the slowest without a figure.
-
-Check: the figure equals the REAL column of the row in the latest
-11s run log.
-
-** TODO README section 5 and the configuration
-
-The original README says to set =CPPOPTS= and =CXXOPTS= on the make
-command line to change compiler options. The configuration does not
-see them, by design. =config.h= is a function of the compiler, its
-version and the build type; what the configuration must see goes in
-the =CONFIG= file. A dialect option given only on the command line
-configures one language and builds the library in another.
-
-Fix: prose, no patch. The per-platform manual step the README
-describes is a defect to move away from. =README.md= says so; the
-original README stays as it is.
-
-Check: none; this is prose.
-
-** TODO A program needs two include directories, and the original README names one
-
-The original =README= 6.1 has a program compiled with
-=-I${PREFIX}/include=. The =<cname>= and =<name.h>= headers are in
-=include/ansi=, which the build puts first on its own search path
-(=etc/config/gcc.config= 61). Measured under GCC with =-nostdinc++=
-and =include= alone: =<string>= and =<iostream>= compile, =<cstdlib>=
-is not found, and =<complex>= fails on its own =<cmath>=.
-
-Fix: prose, no patch to the original. =README.md= gains the command
-line of a program built against the library: both directories,
-=include/ansi= first, and the build directory's =include=.
-
-Check: none; this is prose.
-
-** TODO The original README describes macros the tree no longer has
-
-Chapter 8.3 of the original =README= (lines 847-1733) lists the
-configuration macros, 226 names once its abbreviations are expanded,
-222 of them distinct, and the pattern =_RWSTD_OS_<os-name>=. Counted by
-name with =git grep -w= outside =README=, =README.md=, =TODO= and
-=doc=:
-- 106 are named by a file of the tree;
-- 36 the configuration writes to =config.h= or a probe names, and no
-  source reads: the eighteen =_RWSTD_NO_C...= header macros, the
-  =_RWSTD_OS_= version strings and numbers, the =_RWSTD_NO_GLOBAL_=
-  runtime names, =_RWSTD_BOOL_MAX= and =_RWSTD_BOOL_MIN= among them;
-- 80 are named nowhere: retired with their characterizations, as
-  =_RWSTD_NO_NEW_HEADER=, =_RWSTD_NO_LIBC_IN_STD=,
-  =_RWSTD_NO_HONOR_STD=, =_RWSTD_NO_MEMBER_TEMPLATES=,
-  =_RWSTD_NO_NAMESPACE= and =_RWSTD_NO_WCSFTIME_WCHAR_T_FMAT=, or with
-  the extensions, the 27 =_RWSTD_NO_EXT_= names, or with their
-  gate, as =_RWSTD_NO_USING_LIBC_IN_STD=, which 0ecacacb took out.
-Of the ten =_RWSTD_OS_= names the pattern lists, the tree names
-=_RWSTD_OS_LINUX= alone. Seen while the three characterizations of the
-C headers left, 2026-11-16.
-
-Fix: prose, no patch to the original. The characterization catalogue
-lists the macros the configuration writes today and what reads each.
-
-Check: none; this is prose.
-
-** TODO A tour of the C library headers
-
-Written: =doc/notes/ref-c-headers.md=, current as of 2026-11-16:
-chapter 1 the standard from 1998 to 2023, 2 to 5 the files and the
-two models, 6 the measurements, 7 the pure model. The entry leaves
-after a reading.
-
-=ref-c-headers.md=. The 51 files of =include/ansi=: the eighteen
-=<cname>= headers, the seventeen =<name.h>= forms and the sixteen
-pure =_cname.h= behind them. What it must answer: which file
-includes which under each of the three models, and the two macros
-that select one (=include/rw/_config.h= 97-106); how a header reaches
-the C library's own (=_RWSTD_ANSI_C_STDLIB_H=, from
-=libc_headers.sh=); what each model puts in =std= and what in the
-global namespace, against 17.4.1.2 p4, D.5 p2 and 26.5 of
-14882:2003; the overloads the library adds and the
-characterizations that gate them. The material is in pieces: the
-original =README= 4.1 and its =_RWSTD_NO_PURE_C_HEADERS= paragraph,
-=ref-locale.md= 8.2 on =<clocale>=, =history-libc-declarations.md=
-4.1 on =<cwchar>=, and the message of 2c76243c. Of the three
-entries that turned on it, "The pure C headers" remains; the
-=<stdlib.h>= overloads and the body no configuration reached have
-left.
+Check: the revised claims match current header selection and the
+historical configuration; five supported limitations remain, size
+expectations are explicitly ABI-dependent, and no completed task is
+presented as open. No change to the pure headers is implied.
 
 ** TODO A tour of the locale subsystem
 

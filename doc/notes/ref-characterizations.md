@@ -5,21 +5,24 @@
 Configuration asks three different questions: **what language machinery
 works, what the runtime and C library provide, and how the target
 represents data**. The supported compilers answer the first group
-the same way; the tree keeps the probes and their branches, since it
-stays C++98 and the branches are its portability record. Sizes,
+the same way; the retired C++98 deficiency probes are listed in 2.2.
+The remaining probes characterize dialect and platform differences. Sizes,
 layouts, calling interfaces and runtime behavior are platform
 questions.
 
 The source census contains 152 named C++ probes, five supporting C++
 translation units, one shell driver and 11 other support files. The
 makefile discovers all `.cpp` and `.sh` files; the support translation
-units are part of that machinery, not nine independent capabilities.
+units are part of that machinery, not independent capabilities.
 **One probe does not necessarily mean one macro.**
 
 The catalogue below pairs each named probe with its conventional
 status macro, purpose and direct references. The output-family table
 also covers the shell driver's declaration checks and multi-output
 probes. Concrete answers belong to each build's configuration.
+The original `README` chapter 8.3 is a historical list, not the
+current macro interface. Sections 2.2 and 3 distinguish retired
+names, consumed answers and generated results with no current reader.
 
 ## 1. How the answers are produced
 
@@ -57,12 +60,14 @@ the current configuration rule. The catalogue's references answer
 the second question conservatively: where the exact macro token is
 read outside its producer. Determining whether a conditional branch
 is compiled requires following configuration overrides and surrounding
-conditions as well. No preprocessing or build was performed here.
+conditions as well. The generated-output check in 3.1 uses a GCC
+11S configuration; it does not establish which branches every
+supported configuration compiles.
 
 | group | status on the supported compilers |
 |---|---|
-| Old language deficiencies: partial specialization, and until 2026-10-17 `NAMESPACE`, `BOOL`, `EXPLICIT`, `TYPENAME` and the casts | Every probe passes in the supported configurations. These gates are being retired one by one, the branch they select with them, since no compiler the tree is built with takes that branch and it cannot be compiled; `analysis-feature-gates.md` is the census and the order, and 2.2 lists what has gone. |
-| Obsolete mechanisms: dynamic exception specifications | The probes fail in the six configurations, and that is their job: a failing probe selects the path the compiler's dialect needs. |
+| Retired language deficiencies: partial specialization, namespaces, `BOOL`, `EXPLICIT`, `TYPENAME` and the casts | These gates and their probes have left. Section 2.2 lists the removals; `analysis-feature-gates.md` records their investigation. |
+| Dialect differences: dynamic exception specifications | A failing probe selects the path required by a dialect that rejects the old specification. The answer belongs to the configured compiler mode. |
 | Runtime ABI: exception classes, allocation functions, RTTI members and namespace placement | Questions about the runtime, not the language. A historical ABI probe is not a description of public API support. |
 | Platform facts: sizes, typedefs, floating point, C structures, conversion interfaces, locale naming | Retain characterization or deliberately replace it with an equally sound source of the information. |
 | No direct reader of a status macro | Inspect emitted values and other probe dependencies before considering retirement. A status marker can be unused while the producer remains essential. |
@@ -84,15 +89,14 @@ backend when the `int` probe passes, and the backend leaves out each
 width whose probe failed. Older investigation prose describing the
 former Windows probe no longer describes this source.
 
-`THREAD_SAFE_ERRNO` has no direct reader of its status macro. It is a
-stronger retirement-review candidate than a useful value generator
-whose status marker happens to be unused.
-
-`CONST_CAST` and `REINTERPRET_CAST` have no direct readers of their
-negative status macros either. By contrast, the `FLOAT`, `LIMITS`,
-`SIZE_T`, `CTYPE_BITS` and structure probes emit data used throughout
-the library. **Do not remove a producer by searching only for the
-macro derived from its filename.**
+`THREAD_SAFE_ERRNO`, `CONST_CAST` and `REINTERPRET_CAST` are retired,
+not candidates awaiting retirement. By contrast, `FLOAT`, `LIMITS`,
+`SIZE_T` and the structure probes emit data used throughout the
+library even where their status markers have no reader. Neither
+`CTYPE_BITS`' status marker nor its emitted `CTYPE_*` masks has a
+current reader. Section 3.1 distinguishes these cases. **Do not
+remove a producer by searching only for the macro derived from its
+filename.**
 
 Runtime and header probes also need their build context:
 these probes intentionally avoid the host C++ headers and link to
@@ -123,25 +127,70 @@ its row is gone from the catalogue below.
 | `WCSFTIME_WCHAR_T_FMAT` | `NO_WCSFTIME_WCHAR_T_FMAT`, `_RWSTD_WCSFTIME_ARG3_T` | 2026-10-18 | Whether `wcsftime` takes a `const char*` format, as HP-UX 11's did. Six calls in `time_put.cpp` have passed wide literals since 2006 whatever the answer, so a C library that failed the probe had not built the library for twenty years; the one branch that honored it, and the two `_RWSTD_FMT_*` macros nothing read, went with the probe. |
 | `NEW_HEADER`, `LIBC_IN_STD`, `DEPRECATED_LIBC_IN_STD` | `NO_NEW_HEADER`, `NO_LIBC_IN_STD`, `NO_DEPRECATED_LIBC_IN_STD` | 2026-11-16 | Whether the compiler has `<cname>` headers, and whether they and the `.h` headers put the C library in `std`. The probes ran without `include/ansi` and with `-nostdinc++`, so they measured headers the library does not use, and GCC failed all three; `rw/_config.h` had undefined the three macros under every compiler since 2c76243c: the library's own headers exist and use `std`. The `<name.h>` arm of the include macros and the empty `_RWSTD_C` in `rw/_defs.h`, the `size_t` using-declarations of `examples/include/examples.h` and the conditions of two tests went with them. |
 
+The original README also lists switches that had no independent
+probe. `_RWSTD_STRICT_ANSI` and the `_RWSTD_NO_EXT_*` extension
+gates are retired; a139fb29 began their removal. The C-header
+workaround `_RWSTD_NO_USING_LIBC_IN_STD` left in 0ecacacb. These
+historical names are not supported ways to configure today's tree.
+Of the original operating-system selection family, `OS_LINUX`
+remains; emitted OS description fields have a separate status in 3.1.
+
 ## 3. Outputs beyond the status macro
 
 All macro names below have the `_RWSTD_` prefix. Patterns identify
 families whose individual members depend on the producer.
 
-| producer | information emitted |
+| producer | output families | representative consumers or status |
+|---|---|---|
+| `libc_headers.sh` | `NO_C*`, `NO_*_H`, `ANSI_C_*_H` | Native paths and selected C-header availability gates: `include/ansi/`, `include/rw/_defs.h` and dependent probes. The eighteen `NO_C*` markers for host `<cname>` headers have no reader; stdcxx supplies its own wrappers. Function declaration/link macros retired in a44256a6; see `history-libc-declarations.md`. |
+| `LIMITS` | Integer `*_MIN`, `*_MAX`, `*_SIZE`, fixed/least-width types, `CHAR_BIT`, `MB_LEN_MAX`, `NO_TWOS_COMPLEMENT` | `include/limits`, C wrappers, private headers and probes consume bounds, sizes and fixed-width types. `include/limits` forms some names by token pasting. Least-width typedefs and other unconsumed outputs are listed in 3.1. |
+| `FLOAT`, `INFINITY` | Floating constants, `*_BITS`, denormal and string-conversion answers | `include/limits`, `include/ansi/_cfloat.h`, `src/limits_bits.cpp`, `src/num_get.cpp` and numeric tests. |
+| `SIZE_T`, `SIG_ATOMIC_T`, `WINT_T`, `WCTYPE_T`, `WCTRANS_T`, `VA_LIST`, `UNISTD_DECL` | Underlying typedefs, ranges, `VA_LIST`, POSIX types/constants | Pure C wrappers such as `_cstddef.h`, `_csignal.h`, `_cwctype.h` and `_cstdarg.h`; `rw/_defs.h` consumes size and signed-size types. Not every emitted bound or POSIX constant is read (3.1). |
+| `STRUCT_TM`, `LCONV`, `MBSTATE_T` | `STRUCT_TM`, `LCONV`, `MBSTATE_T_SIZE` | `include/ansi/_ctime.h`, `_clocale.h`, `include/rw/_mbstate.h` and conversion sources. |
+| `CTYPE_BITS` | `CTYPE_*` masks | No current reader of these emitted masks. |
+| `LOCALE_NAME_FMAT` | `LC_*`, `CAT_*`, `NO_*` locale-name properties | `src/locale_body.h`, `src/locale_body.cpp` and locale-name construction consume the standard categories and separator conventions. Extra host categories are not represented in the six-category body (3.1). |
+| `ABS_OVERLOADS`, `DIV_OVERLOADS`, `MATH_OVERLOADS` | `NO_ABS_*`, `NO_DIV_*`, `NO_<function>_<type>` | `include/ansi/cstdlib`, `cmath` and their `.h` wrappers consume per-type results; the aggregate probe status markers have no reader. |
+| `ICONV`, `MUNMAP` | `ICONV_ARG2_T`, `NO_ICONV_CONST_CHAR`, `MUNMAP_ARG1_T` | `MUNMAP_ARG1_T`: `src/mman.cpp`. `NO_ICONV_CONST_CHAR`: `tests/localization/22.locale.codecvt.cpp`. `ICONV_ARG2_T` has no reader. |
+| `LDBL_PRINTF_PREFIX`, `LLONG_PRINTF_PREFIX` | Prefix strings | `etc/config/src/FLOAT.cpp`, `include/rw/_config.h`, `src/punct.cpp` and formatting tests; aggregate status markers have no reader. |
+| `TLS`, `NEWLINE`, `UNAME` | `THREAD`, `NO_TLS`, `NEWLINE*`, `OS_*` | Thread-local spelling: `rw/_defs.h`, `src/exception.cpp`, `src/random.cpp`. CR/LF variants: `include/fstream`. `OS_LINUX`: `rw/_config.h`; OS version strings and numbers have no reader. |
+| `VSNPRINTF_RETURN` | Return/overflow properties | `src/exception.cpp` consumes `NO_VSNPRINTF_VFLOW_VALID`; the aggregate status marker has no reader. |
+| `RUNTIME_IN_STD` | `NO_GLOBAL_*` runtime namespace answers | Other runtime probes read these answers; several are also read by `src/exception.cpp`, `include/new` and `include/typeinfo`. They are not merely unused markers. |
+
+### 3.1 Generated answers and unused outputs
+
+A GCC 11S configuration records 477 distinct macro names, counting
+both definitions and commented-out status markers. Exact-token
+inspection finds readers for 373 names outside documentation and
+generated files. The remaining 104 are not all unused:
+`BOOL_MIN`, `BOOL_MAX`, `UCHAR_MIN`, `ULONG_MIN` and `ULLONG_MIN`
+reach `include/limits` through `_RWSTD_SPECIALIZE_LIMITS` and its
+`cpfx##_MIN`/`cpfx##_MAX` expressions. All names in this section
+have the `_RWSTD_` prefix.
+
+The following groups cover the other 99 names for which no current
+reader was found. They remain generated; this inventory does not
+retire their producers or claim that every configuration emits the
+same set.
+
+| output group | members with no reader in this configuration's inventory |
 |---|---|
-| `libc_headers.sh` (`libc_decl.sh` until 2026-10-18) | Header availability and native paths (`NO_*_H`, `ANSI_C_*_H`). Names are generated from its header list. Until a44256a6 it also probed every function's declaration and link availability; `history-libc-declarations.md` records how. |
-| `LIMITS` | Integer bounds, sizes, fixed/least-width types, character width, multibyte limit and two's-complement answer. |
-| `FLOAT`, `INFINITY` | Floating-point constants, special-value byte representations, denormal support and string-to-floating underflow behavior. |
-| `SIZE_T`, `SIG_ATOMIC_T`, `WINT_T`, `WCTYPE_T`, `WCTRANS_T`, `VA_LIST`, `UNISTD_DECL` | Underlying typedefs, ranges, signal/stdio constants, `va_list` shape and POSIX types/constants. |
-| `STRUCT_TM`, `LCONV`, `MBSTATE_T` | C structure layout declarations or storage sizes. |
-| `CTYPE_BITS`, `LOCALE_NAME_FMAT` | C character-class masks, locale category values, separators and composite-name conventions. |
-| `ABS_OVERLOADS`, `DIV_OVERLOADS`, `MATH_OVERLOADS` | Per-type overload availability, in addition to the probe's own status marker. |
-| `ICONV`, `MUNMAP` | Argument types for C interfaces. |
-| `LDBL_PRINTF_PREFIX`, `LLONG_PRINTF_PREFIX` | Formatting prefixes for the relevant arithmetic types. |
-| `TLS`, `NEWLINE`, `UNAME` | Thread-local spelling, newline representation and operating-system identifiers. |
-| `VSNPRINTF_RETURN` | Distinct checks of termination and return behavior. |
-| `RUNTIME_IN_STD` | Runtime namespace availability macros, also involved in the individual runtime probes. |
+| Host `<cname>` availability (18) | `NO_CASSERT`, `NO_CCTYPE`, `NO_CERRNO`, `NO_CFLOAT`, `NO_CISO646`, `NO_CLIMITS`, `NO_CLOCALE`, `NO_CMATH`, `NO_CSETJMP`, `NO_CSIGNAL`, `NO_CSTDARG`, `NO_CSTDDEF`, `NO_CSTDIO`, `NO_CSTDLIB`, `NO_CSTRING`, `NO_CTIME`, `NO_CWCHAR`, `NO_CWCTYPE` |
+| Other header markers (4) | `NO_NEW`, `NO_NEW_H`, `NO_PTHREAD_H`, `NO_NL_TYPES_H` |
+| Operating-system description (6) | `OS_SYSNAME`, `OS_RELEASE`, `OS_VERSION`, `OS_MAJOR`, `OS_MINOR`, `OS_MICRO` |
+| C-library character-class masks (12) | `CTYPE_` followed by `UPPER`, `LOWER`, `DIGIT`, `SPACE`, `PUNCT`, `CNTRL`, `BLANK`, `XDIGIT`, `GRAPH`, `ALPHA`, `PRINT`, `ALNUM` |
+| Extra locale data (13) | `CAT_6` through `CAT_11`, `CAT_EQ`; `LC_ADDRESS`, `LC_IDENTIFICATION`, `LC_MEASUREMENT`, `LC_NAME`, `LC_PAPER`, `LC_TELEPHONE` |
+| Sizes, typedefs and bounds (15) | `FUNPTR_SIZE`, `MEMPTR_SIZE`; `INT_LEAST8_T`, `INT_LEAST16_T`, `INT_LEAST32_T`, `INT_LEAST64_T` and their `UINT_` counterparts; `PTRDIFF_MIN`, `SIG_ATOMIC_MIN`, `SIG_ATOMIC_MAX`, `WINT_MIN`, `WINT_MAX` |
+| POSIX types and constants (5) | `OFF_T`, `O_EXCL`, `STDIN_FILENO`, `STDOUT_FILENO`, `STDERR_FILENO` |
+| Conversion argument (1) | `ICONV_ARG2_T` |
+| Newline description (2) | `NEWLINE`, `NEWLINE_LF`; the CR/LF alternatives are read by `include/fstream` |
+| Aggregate markers and other answers (23) | `NO_ABS_OVERLOADS`, `NO_CTYPE_BITS`, `NO_DIV_OVERLOADS`, `NO_FLOAT`, `NO_LCONV`, `NO_LDBL_PRINTF_PREFIX`, `NO_LIMITS`, `NO_LLONG_PRINTF_PREFIX`, `NO_MATH_OVERLOADS`, `NO_NATIVE_FPOS_T`, `NO_NEWLINE`, `NO_POSIX_MADVISE`, `NO_SETLOCALE`, `NO_SETLOCALE_ENVIRONMENT`, `NO_SIG_ATOMIC_T`, `NO_SWPRINTF`, `NO_THREAD_SAFE_EXCEPTIONS`, `NO_TWOS_COMPLEMENT`, `NO_UNAME`, `NO_UNISTD_DECL`, `NO_VA_LIST`, `NO_VSNPRINTF_RETURN`, `NO_object_mangling_imp` |
+
+The inspection excludes comments, string literals and the target of
+each `#define`/`#undef`, but includes replacement-list references and
+probe dependencies. Token-pasted integer-limit names were checked
+separately. A defined answer is not necessarily consumed, a consumed
+answer need not select an active branch, and a retired name is neither
+an emitted answer nor a surviving configuration interface.
 
 ## 4. Probe catalogue
 
@@ -197,7 +246,7 @@ Token-pasted and script-generated names need family-level inspection.
 | [EXCEPTION_DEFAULT_CTOR](../../etc/config/src/EXCEPTION_DEFAULT_CTOR.cpp) / `NO_EXCEPTION_DEFAULT_CTOR` | exception default ctor | L; `src/exception.cpp` |
 | [EXCEPTION_DTOR](../../etc/config/src/EXCEPTION_DTOR.cpp) / `NO_EXCEPTION_DTOR` | exception dtor | L; `src/exception.cpp` |
 | [EXCEPTION_SPECIFICATION](../../etc/config/src/EXCEPTION_SPECIFICATION.cpp) / `NO_EXCEPTION_SPECIFICATION` | exception specification | L/P/T; `include/rw/_defs.h` |
-| [EXCEPTION_SPECIFICATION_ON_NEW](../../etc/config/src/EXCEPTION_SPECIFICATION_ON_NEW.cpp) / `NO_EXCEPTION_SPECIFICATION_ON_NEW` | exception specification on new | L/P; `include/rw/_defs.h` |
+| [EXCEPTION_SPECIFICATION_ON_NEW](../../etc/config/src/EXCEPTION_SPECIFICATION_ON_NEW.cpp) / `NO_EXCEPTION_SPECIFICATION_ON_NEW` | exception specification on new | L; `include/rw/_defs.h` |
 | [EXCEPTION_WHAT](../../etc/config/src/EXCEPTION_WHAT.cpp) / `NO_EXCEPTION_WHAT` | exception::what() | L; `src/exception.cpp` |
 | [EXPLICIT_INSTANTIATION_BEFORE_DEFINITION](../../etc/config/src/EXPLICIT_INSTANTIATION_BEFORE_DEFINITION.cpp) / `NO_EXPLICIT_INSTANTIATION_BEFORE_DEFINITION` | instantiation before definition | L; `include/rw/_defs.h` |
 | [EXTERN_C_OVERLOAD](../../etc/config/src/EXTERN_C_OVERLOAD.cpp) / `NO_EXTERN_C_OVERLOAD` | overloading on extern "C" | L; `include/ansi/_cstdlib.h` |
@@ -223,13 +272,13 @@ Token-pasted and script-generated names need family-level inspection.
 | [GLOBAL_UNCAUGHT_EXCEPTION](../../etc/config/src/GLOBAL_UNCAUGHT_EXCEPTION.cpp) / `NO_GLOBAL_UNCAUGHT_EXCEPTION` | ::uncaught_exception() | L/P/T; `include/rw/_defs.h` |
 | [GLOBAL_UNEXPECTED](../../etc/config/src/GLOBAL_UNEXPECTED.cpp) / `NO_GLOBAL_UNEXPECTED` | ::unexpected() | L/P; `src/exception.cpp` |
 | [ICONV](../../etc/config/src/ICONV.cpp) / `NO_ICONV` + output | iconv() in &lt;iconv.h&gt; | V; `util/locale.cpp` |
-| [ICONV_CONST_CHAR](../../etc/config/src/ICONV_CONST_CHAR.cpp) / `NO_ICONV_CONST_CHAR` | POSIX iconv() | P/T; `etc/config/src/ICONV.cpp` |
+| [ICONV_CONST_CHAR](../../etc/config/src/ICONV_CONST_CHAR.cpp) / `NO_ICONV_CONST_CHAR` | POSIX iconv() | T; `tests/localization/22.locale.codecvt.cpp`; `ICONV.cpp` also emits the answer |
 | [INFINITY](../../etc/config/src/INFINITY.cpp) / `NO_INFINITY` + output | infinity and NaN's | L/P; `src/limits_bits.cpp` |
 | [INT_ATOMIC_OPS](../../etc/config/src/INT_ATOMIC_OPS.cpp) / `NO_INT_ATOMIC_OPS` | the five __atomic built-ins on an unsigned int, run without libatomic; its pass selects the built-in backend | L; `include/rw/_atomic.h`; facet counts since dcb5dc92 |
 | [LCONV](../../etc/config/src/LCONV.cpp) / `NO_LCONV` + output | struct lconv in &lt;locale.h&gt; | none |
 | [LCONV_INT_FMAT](../../etc/config/src/LCONV_INT_FMAT.cpp) / `NO_LCONV_INT_FMAT` | C99 international lconv members | L/P/T; `src/punct.cpp` |
 | [LDBL_PRINTF_PREFIX](../../etc/config/src/LDBL_PRINTF_PREFIX.cpp) / `NO_LDBL_PRINTF_PREFIX` + output | long double printf format prefix | none |
-| [LIBC_EXCEPTION_SPEC](../../etc/config/src/LIBC_EXCEPTION_SPEC.cpp) / `NO_LIBC_EXCEPTION_SPEC` | exception specification in libc | L/P; `include/rw/_defs.h` |
+| [LIBC_EXCEPTION_SPEC](../../etc/config/src/LIBC_EXCEPTION_SPEC.cpp) / `NO_LIBC_EXCEPTION_SPEC` | exception specification in libc | L; `include/rw/_defs.h` |
 | [LIMITS](../../etc/config/src/LIMITS.cpp) / `NO_LIMITS` + output | numerical limits | none |
 | [LLONG_ATOMIC_OPS](../../etc/config/src/LLONG_ATOMIC_OPS.cpp) / `NO_LLONG_ATOMIC_OPS` | the five __atomic built-ins on an unsigned long long, run without libatomic | L; `include/rw/_atomic-builtins.h`; facet counts since dcb5dc92 |
 | [LLONG_PRINTF_PREFIX](../../etc/config/src/LLONG_PRINTF_PREFIX.cpp) / `NO_LLONG_PRINTF_PREFIX` + output | long long printf format prefix | none |
@@ -329,6 +378,3 @@ reviewed cases in chapter 2 illustrate where a probe needs a closer
 reading than its name suggests. Removing probes
 requires examining their consumers, emitted families and dependencies
 together.
-
-Written by OpenAI LeChuck.
-Brought up to date with the tree of 2026-09-27 by Claude.

@@ -67,10 +67,14 @@ A program built with the flags of the build's tests prints
 | 15D | `0x28031002` | `0x28030000` |
 | libstdc++ | `0x1002` | none |
 
-`0x28000000` is `10 << 26`: base 10 in the field `_RWSTD_IOS_BASEOFF`
-and `_RWSTD_IOS_BASEMASK` define (`include/rw/_defs.h:718`).
-`0x30000` is `_RWSTD_IOS_NOLOCK | _RWSTD_IOS_NOLOCKBUF` (lines 698
-and 699).
+`0x28000000` is `10 << 26`: base 10 in the field defined by
+`_RWSTD_IOS_BASEMASK` and `_RWSTD_IOS_BASEOFF`
+(`8b5d90ae^:include/rw/_defs.h:718-719`). Commit 8b5d90ae removed
+both with the `setbase` extension.
+`0x30000` is `_RWSTD_IOS_NOLOCK | _RWSTD_IOS_NOLOCKBUF`
+(`1803887b^:include/rw/_defs.h:697-698`). Commit 1803887b removed
+both when the lock state moved out of the format flags. These are
+the historical definitions behind the table, not current macros.
 
 ## 3. Where the bits come from
 
@@ -123,9 +127,10 @@ macro is always the locked exchange. A user sets or clears the bits
 through the flags, as with any format flag. The original README describes the two controlling macros
 (section 8.3):
 
-- `_RWSTD_NO_EXT_REENTRANT_IO` removes the extension and the symbols
+- `_RWSTD_NO_EXT_REENTRANT_IO` removed the extension and the symbols
   `ios_base::nolock` and `ios_base::nolockbuf`. `_RWSTD_STRICT_ANSI`
-  defines it (`include/rw/_config.h:259`).
+  defined it (`1803887b^:include/rw/_config.h:254`). Commit 1803887b
+  removed this definition with the locking extension.
 - `_RWSTD_NO_REENTRANT_IO_DEFAULT`, when defined, creates new streams
   locked. By default they are created unlocked, with the two bits set.
 

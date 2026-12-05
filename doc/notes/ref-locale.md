@@ -491,9 +491,11 @@ category; `_C_check_category` accepts `none` or bits within `all`.
 On glibc `LC_CTYPE` is 0 (`_RWSTD_LC_CTYPE` in `config.h`). The
 constructors read their argument through `_C_arg2category`: 0, the
 intersection of disjoint categories, selects nothing (22.1.1.1.1,
-p1), so `LC_CTYPE` passed as the extension selects nothing there
-too; the name-combining code maps the `LC_` table through
-`_C_LC2category`, where 0 is still `ctype`.
+p1). The `LC_` constants are required category arguments by p2,
+not extensions, but `LC_CTYPE` therefore selects nothing where it
+is 0. This representation collision is recorded in 8.3. The
+name-combining code maps the `LC_` table through `_C_LC2category`,
+where 0 is still `ctype`.
 
 **Facet and id.** `locale::facet` is a typedef of `__rw::__rw_facet`,
 `locale::id` of `__rw::__rw_facet_id`. `__rw_facet` derives from
@@ -650,6 +652,20 @@ combined name both come back from `_C_get_body` as a null body; it
 threw the bad-name message for either until 2026-11-03. Why:
 e6c7726b. Pins: `22.locale.cons`, `test_bad`, for both constructors.
 An extension.
+
+#### `LC_CTYPE` selects nothing where it is 0
+
+C++03 22.1.1.1.1 p1 makes the intersection of valid categories a
+valid value denoting their setwise intersection; p2 also requires
+accepting the `LC_` constants of `<clocale>`. With the library's
+disjoint category bits, an empty intersection is 0, the same value
+as glibc's `LC_CTYPE`. The integer argument cannot distinguish the
+two meanings. `_C_arg2category` in `src/locale_body.h` maps 0 to
+`none` (0x0100), preserving the empty intersection but departing
+from p2 when the caller supplies `LC_CTYPE`. `locale::ctype`
+selects the intended category without this collision. The
+[manual entry](../manual.md#35-lc_ctype-equal-to-zero-selects-no-category)
+records the departure; a2d30246 introduced the current mapping.
 
 #### `locale::facet` and `locale::id` are the library's classes
 
@@ -2556,6 +2572,7 @@ is a `TODO` entry rather than a decision.
 | `has_facet` has no exception specification | 22.1 synopsis, 22.1.2 | 8.3 | design |
 | `use_facet` checks the dynamic type | 22.1.2 p2 | 8.3 | extension |
 | An invalid category throws | 22.1.1.2 p14 | 8.3 | extension |
+| [`LC_CTYPE` selects nothing where it is 0](../manual.md#35-lc_ctype-equal-to-zero-selects-no-category) | 22.1.1.1.1 p1-2 | 8.3 | departure |
 | `locale::facet` and `locale::id` are the library's classes | 22.1.1 synopsis | 8.3 | design |
 | A mixed name does not reach the C library | 22.1.1.5 p2 | 8.3 | decision pending |
 | Primary template definitions (`ctype`, `codecvt`, `numpunct`, `moneypunct`; `collate` declares only) | 22.1.1.1.1 p4 | 9.3, 10.3.12, 11.3 | design |

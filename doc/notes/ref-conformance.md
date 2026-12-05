@@ -97,6 +97,7 @@ extension stays by decision: `time_get`'s format members, C++11's
 |---|---|
 | Stream truth conversion | `basic_ios` converts to a private pointer-to-member type where 14882:2003's 27.4.4.3 writes `operator void*`. That is LWG 468's resolution, adopted into the first C++0x draft: a conversion to an unspecified type that converts only to `bool`, pointer-to-member the suggested shape, so a stream cannot be deleted, compared to a pointer or passed as an integer by accident, and `void* p = cin;` does not compile. C++11 then replaced it with `explicit operator bool` (LWG 1094), the same contract with language support; the tree keeps the 468 form (`include/rw/_basic_ios.h`). |
 | In-place assign | `deque` and `vector` assign over their existing elements where 23.2.1.1, p7-8 and 23.2.4.1, p2-3 write an erase and an insert; the element count and the result are the standard's, the copy and assignment counts are not (`include/deque.cc`, `include/vector.cc`). |
+| `unique` predicate argument order (open reading) | C++03 23.2.2.4 p19 and 25.2.8 p1 spell the later element first, `pred(*i, *(i - 1))`. C++11 keeps that order for `list::unique` (23.3.5.5 p19), but reverses it for `unique` and explicitly requires an equivalence relation (25.3.9 p1-2). The library's `list::unique` passes the earlier element first. The algorithm uses earlier-first calls in `adjacent_find`, later-first calls in its following scan, and earlier-first calls in `__unique_copy` (`include/list.cc`, `include/algorithm.cc`). The calls are recorded without choosing a new behavior: an admissible order-sensitive predicate or observable call trace must settle their significance before a regression pins an order. See the [manual's open classifications](../manual.md#8-open-classifications). |
 | Retained deque buffers and staged sources | `deque` keeps every buffer it allocates until it is destroyed or swapped away; pops and `clear` empty it without freeing, as `vector`'s capacity survives `clear`. A range insert from any source other than a pointer or the deque's own iterator is consumed into a temporary first, so an exception from the source leaves the deque unchanged, which 23.2.1.3, p2 asks of every exception but `T`'s; other libraries trust the source and do not pay the second copy (`include/deque.cc`, `doc/notes/analysis-deque-redesign.md`). |
 | Associative range insertion | C++03 23.1.2 Table 69 requires linear complexity for `a.insert(i, j)` when the input is sorted by `value_comp()`. All four containers append in linear time when each incoming key compares after the current rightmost key. An interleaved or equivalent key takes the ordinary tree descent, so even sorted input can take O(N log(size() + N)) comparisons, the bound C++11 gives in Table 102 (`include/rw/_tree.h`). |
 | `bitset<0>` extraction succeeds | 14882:2003 23.3.5.3, p6 calls `setstate (failbit)` "If no characters are stored in str", which for `N` 0 is every extraction; C++11 reads the same. The library has C++20's rule, N4849 20.9.4, p6: "If N > 0 and no characters are stored in str". Extracting into a `bitset<0>` succeeds and stores nothing. No test pins it (`include/bitset.cc`, `__rw_extract_bitset`). |
@@ -121,6 +122,7 @@ extension stays by decision: `time_get`'s format members, C++11's
 | `has_facet` without `throw ()` | The 22.1 synopsis and 22.1.2 declare `has_facet` `throw ()`. The library declares no exception specification. `has_facet` of a standard facet reads a slot and throws nothing; the first `has_facet` of a program's facet type initializes its id under a static guard, and a lock that fails throws `runtime_error` (`include/loc/_locale.h`, `include/rw/_mutex.h`). (`ref-locale.md` ch. 8) |
 | `use_facet` checks the dynamic type | 22.1.2, p2 returns the locale's facet for the id. The library `dynamic_cast`s it to the requested type: `use_facet<collate_byname<char> >(locale::classic ())` throws `bad_cast`. `22.locale.globals` pins it for every byname facet (`include/loc/_locale.h`). (`ref-locale.md` ch. 8) |
 | An invalid category throws | 22.1.1.2, p14 has no Throws clause. The two-locale constructor with a category outside `all` throws `runtime_error` with the message "bad category value" and the value. The name-and-category constructor checks the category before the name and throws the same, so a bad category is named as such, not as a bad name. `22.locale.cons` pins both, in `test_bad` (`src/locale_combine.cpp`). (`ref-locale.md` ch. 8) |
+| `LC_CTYPE` selects nothing where it is 0 | C++03 22.1.1.1.1 p1 requires setwise category intersection and p2 requires acceptance of the `LC_` constants. On glibc, `LC_CTYPE` and an empty intersection both have value 0; `_C_arg2category` maps it to `none`, so the constructors select no facets. `locale::ctype` avoids the collision (`src/locale_body.h`; `ref-locale.md` 8.3). See the [manual entry](../manual.md#35-lc_ctype-equal-to-zero-selects-no-category). |
 | A mixed name does not reach the C library | 22.1.1.5, p2 has `locale::global` call `setlocale (LC_ALL, loc.name ().c_str ())` for a named locale. The library makes the call, but glibc takes a composite name only when it lists all twelve of glibc's categories, and the library's lists six: the call fails and the C locale stays as it was. The library keeps its six-category name: the C locale is set for the program's own C calls, and composing glibc's form would tie the name to one C library (`src/locale_global.cpp`). (`ref-locale.md` ch. 8) |
 | Encodings known to the library | 22.1.1.1.2, p4 gives a byname facet "the virtual function semantics equivalent to that facet of the locale constructed by locale(const char*) with the same name". `codecvt_byname<wchar_t, char, mbstate_t>` also takes the encoding names `UTF-8` (strict), `utf-8` (relaxed), `ISO-2022-JP` and `ISO-2022-JP-2`, of which glibc has no locale: `locale ("UTF-8")` throws `runtime_error` (22.1.1.2, p7), so the equivalent facet would throw. The library's facet converts with its own converters instead, the "encodings known to the library implementor" of 22.2.1.5, p3, and maps no database for a UTF-8 name. The shipped reference has documented the names since 2005 (`doc/stdlibref/codecvt-byname.html`). `22.locale.codecvt` pins the UTF-8 names, constructed directly and installed in a locale, and `22.locale.codecvt.iso2022` the ISO-2022-JP converters (`src/wcodecvt.cpp`, `src/iso2022.cpp`). (`ref-locale.md` ch. 9) |
 | Cached `narrow`, `widen` and `always_noconv` | 22.2.1.3.2, p10-11, 22.2.1.1.1, p6-7 and 22.2.1.5.1, p5 have `narrow`, `widen` and `always_noconv` return their virtual's answer. The library calls each virtual once per character and facet and returns the stored answer after; a `do_narrow` result equal to the default is not stored. A derived virtual whose answer changes, or that counts its calls, sees the difference. `22.locale.ctype.mt` pins the narrow and widen caches (`include/loc/_ctype.h`, `include/loc/_codecvt.h`). (`ref-locale.md` ch. 9) |
@@ -155,6 +157,25 @@ implementation choices within the historical design, not automatically
 C++03 defects. Their suitability for a later standard's iterator,
 invalidation and concurrency requirements requires a separate audit.
 The [string tour](ref-string-replace.md) explains the current representation.
+
+**Equal-key ordering is another permitted C++03 choice.** C++03
+23.1.2 Table 69 does not specify placement among equivalent keys.
+The shared tree gives `multimap` and `multiset` the following order:
+
+| operation | order among equivalent keys |
+|---|---|
+| Value insertion | The new element follows all existing equivalent elements, preserving insertion order. This also meets C++11 23.2.4 Table 102's rule for `a_eq.insert(t)`. |
+| Range construction | Equivalent elements retain their order in the input range. The range walk inserts each element in turn. |
+| Hinted insertion | The new element still follows all existing equivalent elements, regardless of the hint. C++11 Table 102 instead places it as close as possible before the hint; that later rule is not implemented. |
+
+In `include/rw/_tree.cc`, `_C_insert` descends right on an equivalent
+key. The hinted shortcuts require strict comparisons, so an
+equivalent key falls back to that descent. The range walk in
+`include/rw/_tree.h` likewise uses ordinary insertion for equivalent
+keys. For a `multimap` containing `(1, 'a')` and `(1, 'b')`, inserting
+`(1, 'c')` with a hint at the first element still produces the order
+`a`, `b`, `c`. This permitted choice is recorded here rather than in
+the manual's inventory of C++03 departures.
 
 ## 3. Defect resolutions present in the implementation
 
@@ -195,17 +216,23 @@ resolutions.
 
 ## 4. What the measured failures establish
 
-The [baseline record](ref-test-baseline.md) covers six debug
-configurations: GCC and Clang, each with 64-bit archive, 32-bit archive
-and 64-bit reentrant shared builds. Its chapter 2 counts the
-programs of each table. No table records a failed assertion, a non-zero
-exit or a signal. **These are test counts, not
+The [baseline record](ref-test-baseline.md) covers eight configurations:
+
+| GCC pin | Clang pin | build |
+|---|---|---|
+| `11S.txt` | `11S-clang.txt` | 64-bit debug archive |
+| `11s.txt` | `11s-clang.txt` | 32-bit debug archive |
+| `15D.txt` | `15D-clang.txt` | 64-bit debug reentrant shared |
+| `12D.txt` | `12D-clang.txt` | 64-bit optimized reentrant shared |
+
+Its chapter 2 counts the programs of each table. No table records a
+failed assertion, a non-zero exit or a signal. **These are test counts, not
 percentages of the standard implemented.** Assertions have unequal scope, and
 process failures can prevent later assertions from running.
 
 | area | current evidence and its limit |
 |---|---|
-| String range self-aliasing | Repaired; the relevant assignment, insertion and replacement tests and regressions pass in the recorded six configurations. This is evidence for the repaired path, not every string requirement. |
+| String range self-aliasing | Repaired; the relevant assignment, insertion and replacement tests and regressions pass in all eight configurations. This is evidence for the repaired path, not every string requirement. |
 | Locale facets | The `num_get`, `time_get` and `money_get` rows pass. `num_get` and `money_get` grow their digit buffers instead of failing or overrunning, and both throw `bad_alloc` where the buffer size would wrap, `num_get` since e2bc861d. `num_put` and `money_put` also grow their buffers for long or grouped output; allocation failure throws `bad_alloc`, and `__rw_put_buffer` guards own the allocated output storage. The separate monetary grouping limit remains: a group length occupies one byte, so 256 digits or more wrap its count. (`ref-locale.md` ch. 10 and 12) |
 | Numerics | The limits, math and valarray rows pass; the failures were test defects and a driver comparison. The extensions row is gone with the switch. |
 | Memory/lifetime symptoms | The intermittent string-iterator result was the test driver reading past short buffers, and the `21.cwchar` exit-time corruption a test's use of a write-only stream; both are repaired. |

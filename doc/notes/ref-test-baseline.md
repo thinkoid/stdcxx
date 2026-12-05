@@ -43,8 +43,9 @@ The aarch64 runs use GCC 16.2.1, Clang 23.1.1 and glibc 2.44.
 Run `make run` from a build directory's `tests` subdirectory. It runs
 every built test through `bin/exec`, the harness, and prints one row
 per program and a summary. The timeout comes from the build's
-`makefile.in`: `RUNFLAGS = -t 60`. The slowest single-threaded test,
-`22.locale.codecvt`, takes 24 seconds in the 32-bit debug build.
+`makefile.in`: `RUNFLAGS = -t 60`. The slowest single-threaded test
+in the recorded runs is `22.locale.codecvt`; its duration depends
+on the machine and build configuration.
 
 The rule exports `TOPDIR`, `TMPDIR`, `TZ` and `LD_LIBRARY_PATH`. To
 run a test by hand, set `TOPDIR` to the source tree and work from
@@ -191,9 +192,9 @@ d354aafd, on the host with every glibc locale, after the oracles of
 chapter 4.5): thirteen of the locale rows above and `money.put.mt`
 grew, and nothing else moved.
 
-Since then the pins have moved with the commits below. From
-df2646ee on, each commit moved the same rows by the same count in
-all six tables:
+Since then the pins have moved with the commits below. Counts apply
+to every configuration pinned at that point unless an entry names
+particular configurations or gives separate 32-bit counts:
 
 - ed33d6d2, 2026-10-19, measured at 708f731d: the locale MT census
   of chapter 3.2. Seven rows went, `22.locale.globals` came, and the
@@ -575,6 +576,7 @@ and a 64 MiB `malloc` arena. On 32 processors 15D runs under 5 GiB.
 | `20.temp.buffer` | 10888 | 10788 | 10888 | 10888 |
 | `22.locale.num.put` | 1559 | 1555 | 1559 | 1559 |
 | `26.c.math.depr` | 59 | 57 | 59 | 59 |
+| `27.istream.fmat.arith` | 27128 | 27008 | 27128 | 27128 |
 | `23.deque.iterators` | 4921862 | 4921862 | 4921862 | 4921863 |
 | `atomic_add`, `atomic_xchg` | 0 | 0 | 66, 22 | 66, 22 |
 | `22.locale.codecvt.mt` | 12 | 12 | 48 | 48 |
@@ -610,6 +612,15 @@ Reasons, in order:
   `div (long, long)` with an argument an `int` cannot hold, so it
   skips the two checks in 32-bit, where `long` is no wider than `int`,
   and notes that it did.
+- `27.istream.fmat.arith` has six more rows in 64-bit. `test_int`
+  checks four hexadecimal, octal and decimal inputs only where
+  `_RWSTD_INT_MAX < _RWSTD_LONG_MAX`; `test_uint` checks `"-1"` only
+  where `_RWSTD_UINT_MAX < _RWSTD_ULONG_MAX`; `test_ulong` checks
+  `"-1"` in its eight-byte branch. Each row runs with `char` and
+  `wchar_t`, each with standard and user-defined traits, and checks
+  the exception, extracted count, `gcount`, state and value: six
+  rows times four stream types times five assertions gives the
+  120-assertion difference under both compilers.
 - `23.deque.iterators` checks the size of the deque's iterator only
   under `_RWSTD_NO_DEBUG_ITER`, which `rw/_defs.h` defines without
   `_RWSTDDEBUG`, so the optimized build counts one assertion more.
@@ -785,11 +796,13 @@ the explicitly instantiated classes, which the library's explicit
 instantiations emit at every level, and it emits for itself the names
 an optimized library drops, the implicitly declared destructors, the
 instantiations of member templates and the inline functions that are
-not templates. Under GCC 16 and Clang 23 on x86-64, the 274 tests,
-the 134 examples, the test driver and the four utilities, compiled at
-`-O0`, link against the `-O2` library of the same compiler with no
-undefined name, and the suite's table equals that of the build at
-`-O2` throughout.
+not templates. The measurement recorded in b7e9e921, for the suite
+at 5b56153e, covered 274 tests, 134 examples, the test driver and
+four utilities. Under GCC 16 and Clang 23 on x86-64, those programs
+compiled at `-O0` linked against the `-O2` library of the same
+compiler with no undefined name, and the suite's table equalled
+that of the build at `-O2` throughout. This measurement does not
+cover programs added after that revision.
 
 A commit that moves the set derives the pin again and names in its
 message the names that joined or left, and why.
