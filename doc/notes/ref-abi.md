@@ -6,8 +6,7 @@ The revival targets complete ISO/IEC 14882:2003 conformance and keeps
 neither source nor binary compatibility with the 4.2.x release line.
 The version rule itself still holds: the major number tracks source
 compatibility and the minor number tracks binary compatibility. The
-macros in [_config.h](../../include/rw/_config.h) still read `4.2.2`
-until a release is cut; the next release number is `5.0`.
+macros in [_config.h](../../include/rw/_config.h) now read `5.0.0`.
 
 Shared libraries are built with `-fvisibility=hidden
 -fvisibility-inlines-hidden`, exporting only declarations marked
@@ -26,8 +25,8 @@ reference-counting protocol breaks every pre-existing caller binary.
 [_config.h](../../include/rw/_config.h) defines the version macros:
 
 ```cpp
-#define _RWSTD_VER 0x04020200          // 0xMMmmuupp
-#define _RWSTD_VER_STR   "4.2.2"       // patch omitted when 0
+#define _RWSTD_VER 0x05000000          // 0xMMmmuupp
+#define _RWSTD_VER_STR   "5.0.0"       // patch omitted when 0
 #define _RWSTD_VER_MAJOR ((_RWSTD_VER >> 24) & 0xff)
 #define _RWSTD_VER_MINOR ((_RWSTD_VER >> 16) & 0xff)
 #define _RWSTD_VER_MICRO ((_RWSTD_VER >>  8) & 0xff)
@@ -47,15 +46,16 @@ The compatibility contract documented in `_config.h` is:
 
 Every `#if _RWSTD_VER_MAJOR < 5` compatibility guard in `include/` and
 `src/` (including the x86-64 string mutex guard and retired MSVC
-guards) was removed in `d743fa8d` and `58d5f40b`. Only four sites in
-the tree still reference `_RWSTD_VER`:
+guards) was removed in `d743fa8d` and `58d5f40b`, and the last
+`_RWSTD_VER` test guard in `26.valarray.cassign.cpp` (STDCXX-512) was
+removed when `valarray` computed assignment was fixed for `5.0.0`.
+Only three sites in the tree still reference `_RWSTD_VER`:
 
 | site | role |
 |---|---|
-| [GNUmakefile](../../GNUmakefile) | parses `_RWSTD_VER` via `awk` into `LIBVER` (`4.2.2`), written to `makefile.in` and appended to the shared library filename |
+| [GNUmakefile](../../GNUmakefile) | parses `_RWSTD_VER` via `awk` into `LIBVER` (`5.0.0`), written to `makefile.in` and appended to the shared library filename |
 | [src/version.cpp](../../src/version.cpp) | embeds `_RWSTD_VER_STR` in `__rw::__rw_ident[]` for POSIX `what` (hidden from dynamic exports since `77ae0f7b`) |
 | [tests/src/driver.cpp](../../tests/src/driver.cpp) | prints the library version in the test banner |
-| [tests/numerics/26.valarray.cassign.cpp](../../tests/numerics/26.valarray.cassign.cpp) | `#if 0x05000000 > _RWSTD_VER` — the sole remaining live conditional on `_RWSTD_VER`, skipping `TEST (UserClass)` (STDCXX-512) while `_RWSTD_VER` remains `4.2.2` |
 
 ## 2. Shared library naming, visibility, and exports
 
@@ -63,7 +63,7 @@ the tree still reference `_RWSTD_VER`:
 
 [GNUmakefile.lib](../../etc/config/GNUmakefile.lib) builds shared
 libraries as `libstd<BUILDTYPE>.so.<LIBVER>` (currently
-`libstd15D.so.4.2.2`) with a symlink `libstd<BUILDTYPE>.so` pointing
+`libstd15D.so.5.0.0`) with a symlink `libstd<BUILDTYPE>.so` pointing
 to it, compiled with `-fPIC -fvisibility=hidden
 -fvisibility-inlines-hidden` and linked with `-shared -lsupc++`.
 

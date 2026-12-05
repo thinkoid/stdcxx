@@ -284,6 +284,92 @@ __rw_binary_function (const std::valarray<_TypeT> &__val,
 }
 
 
+// compound-assignment function objects for valarray and its helper arrays
+// (26.3.2.6, 26.3.5.3, 26.3.8.3, 26.3.9.3: each operator requires only
+// the corresponding compound-assignment operator on T)
+template <class _TypeT>
+struct __rw_mul_assign {
+    void operator() (_TypeT &__x, const _TypeT &__y) const { __x *= __y; }
+};
+
+template <class _TypeT>
+struct __rw_div_assign {
+    void operator() (_TypeT &__x, const _TypeT &__y) const { __x /= __y; }
+};
+
+template <class _TypeT>
+struct __rw_mod_assign {
+    void operator() (_TypeT &__x, const _TypeT &__y) const { __x %= __y; }
+};
+
+template <class _TypeT>
+struct __rw_add_assign {
+    void operator() (_TypeT &__x, const _TypeT &__y) const { __x += __y; }
+};
+
+template <class _TypeT>
+struct __rw_sub_assign {
+    void operator() (_TypeT &__x, const _TypeT &__y) const { __x -= __y; }
+};
+
+template <class _TypeT>
+struct __rw_xor_assign {
+    void operator() (_TypeT &__x, const _TypeT &__y) const { __x ^= __y; }
+};
+
+template <class _TypeT>
+struct __rw_and_assign {
+    void operator() (_TypeT &__x, const _TypeT &__y) const { __x &= __y; }
+};
+
+template <class _TypeT>
+struct __rw_or_assign {
+    void operator() (_TypeT &__x, const _TypeT &__y) const { __x |= __y; }
+};
+
+template <class _TypeT>
+struct __rw_shl_assign {
+    void operator() (_TypeT &__x, const _TypeT &__y) const { __x <<= __y; }
+};
+
+template <class _TypeT>
+struct __rw_shr_assign {
+    void operator() (_TypeT &__x, const _TypeT &__y) const { __x >>= __y; }
+};
+
+
+template <class _TypeT, class _AssignOp>
+inline void
+__rw_cassign (std::valarray<_TypeT>       &__lhs,
+              const std::valarray<_TypeT> &__rhs,
+              _AssignOp                    __op)
+{
+    const _RWSTD_SIZE_T __n = (std::min)(__lhs.size (), __rhs.size ());
+
+    for (_RWSTD_SIZE_T __i = 0; __i != __n; ++__i)
+        __op (__lhs._C_array [__i], __rhs._C_array [__i]);
+}
+
+
+template <class _TypeT, class _AssignOp>
+inline void
+__rw_cassign (std::valarray<_TypeT> &__lhs,
+              const _TypeT          &__rhs,
+              _AssignOp              __op)
+{
+    const _RWSTD_SIZE_T __n = __lhs.size ();
+
+    if (0 == __n)
+        return;
+
+    // copy __rhs in case it aliases an element of __lhs
+    const _TypeT __val (__rhs);
+
+    for (_RWSTD_SIZE_T __i = 0; __i != __n; ++__i)
+        __op (__lhs._C_array [__i], __val);
+}
+
+
 template <class _TypeT, class _UnaryFunction>
 inline void
 __rw_unary_function (const std::slice_array<_TypeT>&,
@@ -291,11 +377,11 @@ __rw_unary_function (const std::slice_array<_TypeT>&,
                      _UnaryFunction);
 
 
-template <class _TypeT, class _BinaryFunction>
+template <class _TypeT, class _AssignOp>
 inline void
-__rw_binary_function (const std::slice_array<_TypeT>&,
-                      const std::valarray<_TypeT>&,
-                      _BinaryFunction);
+__rw_cassign (const std::slice_array<_TypeT>&,
+              const std::valarray<_TypeT>&,
+              _AssignOp);
 
 
 template <class _TypeT, class _UnaryFunction>
@@ -305,11 +391,11 @@ __rw_unary_function (const std::mask_array<_TypeT>&,
                      _UnaryFunction);
 
 
-template <class _TypeT, class _BinaryFunction>
+template <class _TypeT, class _AssignOp>
 inline void
-__rw_binary_function (const std::mask_array<_TypeT>&,
-                      const std::valarray<_TypeT>&,
-                      _BinaryFunction);
+__rw_cassign (const std::mask_array<_TypeT>&,
+              const std::valarray<_TypeT>&,
+              _AssignOp);
 
 
 template <class _TypeT, class _UnaryFunction>
@@ -319,11 +405,11 @@ __rw_unary_function (const std::indirect_array<_TypeT>&,
                      _UnaryFunction);
 
 
-template <class _TypeT, class _BinaryFunction>
+template <class _TypeT, class _AssignOp>
 inline void
-__rw_binary_function (const std::indirect_array<_TypeT>&,
-                      const std::valarray<_TypeT>&,
-                      _BinaryFunction);
+__rw_cassign (const std::indirect_array<_TypeT>&,
+              const std::valarray<_TypeT>&,
+              _AssignOp);
 
 
 }   // namespace __rw
@@ -372,11 +458,7 @@ template <class _TypeT>
 inline valarray<_TypeT>&
 valarray<_TypeT>::operator*= (const valarray<_TypeT>& __rhs)
 {
-    transform (_C_array.begin (),
-               _C_array.begin () + (std::min)(size (), __rhs.size ()),
-               __rhs._C_array.begin (), _C_array.begin (),
-               multiplies<_TypeT>());
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_mul_assign<_TypeT> ());
     return *this;
 }
 
@@ -385,11 +467,7 @@ template <class _TypeT>
 inline valarray<_TypeT>&
 valarray<_TypeT>::operator/= (const valarray<_TypeT>& __rhs)
 {
-    transform (_C_array.begin (),
-               _C_array.begin () + (std::min)(size (), __rhs.size ()),
-               __rhs._C_array.begin (), _C_array.begin (),
-               divides<_TypeT>());
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_div_assign<_TypeT> ());
     return *this;
 }
 
@@ -398,11 +476,7 @@ template <class _TypeT>
 inline valarray<_TypeT>&
 valarray<_TypeT>::operator+= (const valarray<_TypeT>& __rhs)
 {
-    transform (_C_array.begin (),
-               _C_array.begin () + (std::min)(size (), __rhs.size ()),
-               __rhs._C_array.begin (), _C_array.begin (),
-               plus<_TypeT>());
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_add_assign<_TypeT> ());
     return *this;
 }
 
@@ -411,11 +485,7 @@ template <class _TypeT>
 inline valarray<_TypeT>&
 valarray<_TypeT>::operator-= (const valarray<_TypeT>& __rhs)
 {
-    transform (_C_array.begin (),
-               _C_array.begin () + (std::min)(size (), __rhs.size ()),
-               __rhs._C_array.begin (), _C_array.begin (),
-               minus<_TypeT>());
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_sub_assign<_TypeT> ());
     return *this;
 }
 
@@ -424,11 +494,7 @@ template <class _TypeT>
 inline valarray<_TypeT>&
 valarray<_TypeT>::operator%= (const valarray<_TypeT>& __rhs)
 {
-    transform (_C_array.begin (),
-               _C_array.begin () + (std::min)(size (), __rhs.size ()),
-               __rhs._C_array.begin (), _C_array.begin (),
-               modulus<_TypeT>());
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_mod_assign<_TypeT> ());
     return *this;
 }
 
@@ -437,11 +503,7 @@ template <class _TypeT>
 inline valarray<_TypeT>&
 valarray<_TypeT>::operator^= (const valarray<_TypeT>& __rhs)
 {
-    transform (_C_array.begin (),
-               _C_array.begin () + (std::min)(size (), __rhs.size ()),
-               __rhs._C_array.begin (), _C_array.begin (),
-               __rw::exclusive_or<_TypeT>());
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_xor_assign<_TypeT> ());
     return *this;
 }
 
@@ -450,11 +512,7 @@ template <class _TypeT>
 inline valarray<_TypeT>&
 valarray<_TypeT>::operator&= (const valarray<_TypeT>& __rhs)
 {
-    transform (_C_array.begin (),
-               _C_array.begin () + (std::min)(size (), __rhs.size ()),
-               __rhs._C_array.begin (), _C_array.begin (),
-               __rw::bitwise_and<_TypeT>());
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_and_assign<_TypeT> ());
     return *this;
 }
 
@@ -463,11 +521,7 @@ template <class _TypeT>
 inline valarray<_TypeT>&
 valarray<_TypeT>::operator|= (const valarray<_TypeT>& __rhs)
 {
-    transform (_C_array.begin (),
-               _C_array.begin () + (std::min)(size (), __rhs.size ()),
-               __rhs._C_array.begin (), _C_array.begin (),
-               __rw::bitwise_or<_TypeT>());
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_or_assign<_TypeT> ());
     return *this;
 }
 
@@ -476,11 +530,7 @@ template <class _TypeT>
 inline valarray<_TypeT>&
 valarray<_TypeT>::operator<<= (const valarray<_TypeT>& __rhs)
 {
-    transform (_C_array.begin (),
-               _C_array.begin () + (std::min)(size (), __rhs.size ()),
-               __rhs._C_array.begin (), _C_array.begin (),
-               __rw::shift_left<_TypeT>());
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_shl_assign<_TypeT> ());
     return *this;
 }
 
@@ -489,11 +539,7 @@ template <class _TypeT>
 inline valarray<_TypeT>&
 valarray<_TypeT>::operator>>= (const valarray<_TypeT>& __rhs)
 {
-    transform (_C_array.begin (),
-               _C_array.begin () + (std::min)(size (), __rhs.size ()),
-               __rhs._C_array.begin (), _C_array.begin (),
-               __rw::shift_right<_TypeT>());
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_shr_assign<_TypeT> ());
     return *this;
 }
 
@@ -502,9 +548,7 @@ template <class _TypeT>
 inline valarray<_TypeT>&
 valarray<_TypeT>::operator*= (const _TypeT& __rhs)
 {
-    transform (_C_array.begin (), _C_array.end (), _C_array.begin (),
-               bind2nd (multiplies<_TypeT>(), __rhs));
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_mul_assign<_TypeT> ());
     return *this;
 }
 
@@ -512,9 +556,7 @@ valarray<_TypeT>::operator*= (const _TypeT& __rhs)
 template <class _TypeT>
 inline valarray<_TypeT>& valarray<_TypeT>::operator/= (const _TypeT& __rhs)
 {
-    transform (_C_array.begin (), _C_array.end (), _C_array.begin (),
-               bind2nd (divides<_TypeT>(), __rhs));
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_div_assign<_TypeT> ());
     return *this;
 }
 
@@ -522,9 +564,7 @@ inline valarray<_TypeT>& valarray<_TypeT>::operator/= (const _TypeT& __rhs)
 template <class _TypeT>
 inline valarray<_TypeT>& valarray<_TypeT>::operator+= (const _TypeT& __rhs)
 {
-    transform (_C_array.begin (), _C_array.end (), _C_array.begin (),
-               bind2nd (plus<_TypeT>(), __rhs));
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_add_assign<_TypeT> ());
     return *this;
 }
 
@@ -532,9 +572,7 @@ inline valarray<_TypeT>& valarray<_TypeT>::operator+= (const _TypeT& __rhs)
 template <class _TypeT>
 inline valarray<_TypeT>& valarray<_TypeT>::operator-= (const _TypeT& __rhs)
 {
-    transform (_C_array.begin (), _C_array.end (), _C_array.begin (),
-               bind2nd (minus<_TypeT>(), __rhs));
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_sub_assign<_TypeT> ());
     return *this;
 }
 
@@ -542,9 +580,7 @@ inline valarray<_TypeT>& valarray<_TypeT>::operator-= (const _TypeT& __rhs)
 template <class _TypeT>
 inline valarray<_TypeT>& valarray<_TypeT>::operator%= (const _TypeT& __rhs)
 {
-    transform (_C_array.begin (), _C_array.end (), _C_array.begin (),
-               bind2nd (modulus<_TypeT>(), __rhs));
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_mod_assign<_TypeT> ());
     return *this;
 }
 
@@ -552,9 +588,7 @@ inline valarray<_TypeT>& valarray<_TypeT>::operator%= (const _TypeT& __rhs)
 template <class _TypeT>
 inline valarray<_TypeT>& valarray<_TypeT>::operator^= (const _TypeT& __rhs)
 {
-    transform (_C_array.begin (), _C_array.end (), _C_array.begin (),
-               bind2nd (__rw::exclusive_or<_TypeT>(), __rhs));
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_xor_assign<_TypeT> ());
     return *this;
 }
 
@@ -562,9 +596,7 @@ inline valarray<_TypeT>& valarray<_TypeT>::operator^= (const _TypeT& __rhs)
 template <class _TypeT>
 inline valarray<_TypeT>& valarray<_TypeT>::operator&= (const _TypeT& __rhs)
 {
-    transform (_C_array.begin (), _C_array.end (), _C_array.begin (),
-               bind2nd (__rw::bitwise_and<_TypeT>(), __rhs));
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_and_assign<_TypeT> ());
     return *this;
 }
 
@@ -572,9 +604,7 @@ inline valarray<_TypeT>& valarray<_TypeT>::operator&= (const _TypeT& __rhs)
 template <class _TypeT>
 inline valarray<_TypeT>& valarray<_TypeT>::operator|= (const _TypeT& __rhs)
 {
-    transform (_C_array.begin (), _C_array.end (), _C_array.begin (),
-               bind2nd (__rw::bitwise_or<_TypeT>(), __rhs));
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_or_assign<_TypeT> ());
     return *this;
 }
 
@@ -582,9 +612,7 @@ inline valarray<_TypeT>& valarray<_TypeT>::operator|= (const _TypeT& __rhs)
 template <class _TypeT>
 inline valarray<_TypeT>& valarray<_TypeT>::operator<<= (const _TypeT& __rhs)
 {
-    transform (_C_array.begin (), _C_array.end (), _C_array.begin (),
-               bind2nd (__rw::shift_left<_TypeT>(), __rhs));
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_shl_assign<_TypeT> ());
     return *this;
 }
 
@@ -592,9 +620,7 @@ inline valarray<_TypeT>& valarray<_TypeT>::operator<<= (const _TypeT& __rhs)
 template <class _TypeT>
 inline valarray<_TypeT>& valarray<_TypeT>::operator>>= (const _TypeT& __rhs)
 {
-    transform (_C_array.begin (), _C_array.end (), _C_array.begin (),
-               bind2nd (__rw::shift_right<_TypeT>(), __rhs));
-
+    __rw::__rw_cassign (*this, __rhs, __rw::__rw_shr_assign<_TypeT> ());
     return *this;
 }
 
@@ -1325,46 +1351,53 @@ public:
 
     // 26.3.5.3 - slice_array computed assignment
     void operator*= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, multiplies<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_mul_assign<value_type> ());
     }
 
     void operator/= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, divides<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_div_assign<value_type> ());
     }
 
     void operator+= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, plus<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_add_assign<value_type> ());
     }
 
     void operator-= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, minus<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_sub_assign<value_type> ());
     }
 
     void operator%= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, modulus<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_mod_assign<value_type> ());
     }
 
     void operator^= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   __rw::exclusive_or<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_xor_assign<value_type> ());
     }
 
     void operator&= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   __rw::bitwise_and<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_and_assign<value_type> ());
     }
 
     void operator|= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, __rw::bitwise_or<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_or_assign<value_type> ());
     }
 
     void operator<<= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, __rw::shift_left<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_shl_assign<value_type> ());
     }
 
     void operator>>= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   __rw::shift_right<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_shr_assign<value_type> ());
     }
 
 private:
@@ -1549,46 +1582,53 @@ public:
     }
 
     void operator*= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, multiplies<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_mul_assign<value_type> ());
     }
 
     void operator/= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, divides<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_div_assign<value_type> ());
     }
 
     void operator+= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, plus<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_add_assign<value_type> ());
     }
 
     void operator-= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, minus<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_sub_assign<value_type> ());
     }
 
     void operator%= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, modulus<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_mod_assign<value_type> ());
     }
 
     void operator^= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   __rw::exclusive_or<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_xor_assign<value_type> ());
     }
 
     void operator&= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   __rw::bitwise_and<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_and_assign<value_type> ());
     }
 
     void operator|= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, __rw::bitwise_or<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_or_assign<value_type> ());
     }
 
     void operator<<= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs, __rw::shift_left<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_shl_assign<value_type> ());
     }
 
     void operator>>= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   __rw::shift_right<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_shr_assign<value_type> ());
     }
 
 private:
@@ -1659,53 +1699,53 @@ public:
     }
 
     void operator*= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   multiplies<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_mul_assign<value_type> ());
     }
 
     void operator/= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   divides<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_div_assign<value_type> ());
     }
 
     void operator+= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   plus<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_add_assign<value_type> ());
     }
 
     void operator-= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   minus<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_sub_assign<value_type> ());
     }
 
     void operator%= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   modulus<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_mod_assign<value_type> ());
     }
 
     void operator^= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   __rw::exclusive_or<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_xor_assign<value_type> ());
     }
 
     void operator&= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   __rw::bitwise_and<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_and_assign<value_type> ());
     }
 
     void operator|= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   __rw::bitwise_or<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_or_assign<value_type> ());
     }
 
     void operator<<= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   __rw::shift_left<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_shl_assign<value_type> ());
     }
 
     void operator>>= (const valarray<value_type> &__rhs) const {
-        __rw::__rw_binary_function (*this, __rhs,
-                                   __rw::shift_right<value_type>());
+        __rw::__rw_cassign (*this, __rhs,
+                            __rw::__rw_shr_assign<value_type> ());
     }
 
 private:
@@ -1759,11 +1799,11 @@ __rw_unary_function (const std::slice_array<_TypeT> &__lhs,
 }
 
 
-template <class _TypeT, class _BinaryFunction>
+template <class _TypeT, class _AssignOp>
 inline void
-__rw_binary_function (const std::slice_array<_TypeT> &__lhs,
-                      const std::valarray<_TypeT>     &__rhs,
-                            _BinaryFunction            __fun)
+__rw_cassign (const std::slice_array<_TypeT> &__lhs,
+              const std::valarray<_TypeT>    &__rhs,
+                    _AssignOp                 __op)
 {
     _RWSTD_ASSERT (0 != __lhs._C_get_storage ());
 
@@ -1773,7 +1813,7 @@ __rw_binary_function (const std::slice_array<_TypeT> &__lhs,
     for (_RWSTD_SIZE_T __i = __slice.start (), __j = 0;
          __j != __slice.size (); ++__j) {
         if (__j < __rhs.size () && __i < __ar.size ())
-            __ar [__i] = __fun (__ar [__i], __rhs [__j]);
+            __op (__ar [__i], __rhs [__j]);
         __i += __slice.stride ();
     }
 }
@@ -1796,11 +1836,11 @@ __rw_unary_function (const std::mask_array<_TypeT> &__lhs,
 }
 
 
-template <class _TypeT, class _BinaryFunction>
+template <class _TypeT, class _AssignOp>
 inline void
-__rw_binary_function (const std::mask_array<_TypeT> &__lhs,
-                      const std::valarray<_TypeT>    &__rhs,
-                            _BinaryFunction           __fun)
+__rw_cassign (const std::mask_array<_TypeT> &__lhs,
+              const std::valarray<_TypeT>   &__rhs,
+                    _AssignOp                __op)
 {
     _RWSTD_ASSERT (0 != __lhs._C_get_storage ());
 
@@ -1809,7 +1849,7 @@ __rw_binary_function (const std::mask_array<_TypeT> &__lhs,
 
     for (_RWSTD_SIZE_T __i = 0, __j = 0; __i != __vlray.size (); ++__i)
         if (__vlray [__i])
-            __ar [__i] = __fun (__ar [__i], __rhs [__j++]);
+            __op (__ar [__i], __rhs [__j++]);
 }
 
 
@@ -1829,11 +1869,11 @@ __rw_unary_function (const std::indirect_array<_TypeT> &__lhs,
 }
 
 
-template <class _TypeT, class _BinaryFunction>
+template <class _TypeT, class _AssignOp>
 inline void
-__rw_binary_function (const std::indirect_array<_TypeT> &__lhs,
-                      const std::valarray<_TypeT>        &__rhs,
-                      _BinaryFunction                     __fun)
+__rw_cassign (const std::indirect_array<_TypeT> &__lhs,
+              const std::valarray<_TypeT>       &__rhs,
+              _AssignOp                          __op)
 
 {
     _RWSTD_ASSERT (0 != __lhs._C_get_storage ());
@@ -1842,7 +1882,7 @@ __rw_binary_function (const std::indirect_array<_TypeT> &__lhs,
     const std::valarray<_RWSTD_SIZE_T> &__vlray = *__lhs._C_get_array_ptr ();
 
     for (_RWSTD_SIZE_T __i = 0; __i != __vlray.size (); ++__i)
-        __ar [__vlray [__i]] = __fun (__ar [__vlray [__i]], __rhs [__i]);
+        __op (__ar [__vlray [__i]], __rhs [__i]);
 }
 
 
