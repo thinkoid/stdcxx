@@ -58,7 +58,7 @@ with the characters:
 
 | field | meaning |
 |---|---|
-| `_C_mutex` | present in a thread-safe build (`_RWSTD_REENTRANT`) unless atomic operations are used for the count; on Linux/x86-64 string atomics are off for binary compatibility with 4.1.x (`include/rw/_config.h`), so every thread-safe build carries it and a single-threaded build does not |
+| `_C_mutex` | present in a thread-safe build (`_RWSTD_REENTRANT`) unless atomic operations are used for the count (`_RWSTD_NO_STRING_MUTEX`); since `58d5f40b` removed the Linux/x86-64 4.1.x compatibility override, all supported reentrant builds use atomic operations and omit it |
 | `_C_refs` | the reference count, stored offset by `_RWSTD_STRING_REF_OFFSET` (1): a body owned by one handle holds 0, and a body with counting disabled holds -1 |
 | `_C_cap` | capacity in characters |
 | `_C_size` | size in characters, wrapped in a struct for an old compiler's sake |

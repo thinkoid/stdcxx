@@ -61,9 +61,9 @@ points at the chapter.
 The write-ups live under `doc/notes`, one directory, the kind in
 the file name's prefix. `ref-` documents describe the library as it
 is, for a reader rather than for the record, and are kept current;
-the first is the walk through `basic_string` and its `replace`
-family. `analysis-` documents are investigations, the record of work
-on failures, written as it happened. `primer-` documents explain the
+`adr-` documents record the revival's irreversible decisions;
+`analysis-` documents are investigations, the record of work
+on failures, written as it happened; `primer-` documents explain the
 platform the library stands on; `history-` documents record machinery
 the tree no longer has; `plan-` documents survey work not
 yet done. Of the analyses, the first traces the library's `__mbstate_t` clash with glibc through three
@@ -123,8 +123,9 @@ within. A bare `make -j` at the top level was never the idiom.
 
 `BUILDTYPE` selects the build: the number is the level of debugging,
 optimization and thread safety, the letter is archive or shared and
-narrow or wide. `15D` is debug, shared, threads, 64-bit. The original
-`README`, section 5, has the full table. Command-line `CXXOPTS` and
+narrow or wide. `15D` is debug, shared, threads, 64-bit; see
+`doc/notes/ref-build.md` (and section 5 of the original `README`) for
+the full table and phase rules. Command-line `CXXOPTS` and
 `CPPOPTS` reach the build but not the configuration, by design: a
 build directory describes itself, and anything the configuration must
 see goes in the compiler's config file under `etc/config`.
@@ -235,7 +236,7 @@ builds with is the oldest the certification runs.
 | `tests/` | the test suite; `include/` and `src/` hold the test driver |
 | `examples/` | example and tutorial programs |
 | `util/` | the locale utilities and the test harness's `exec` |
-| `doc/` | the original HTML manuals; `notes/` for the revival's write-ups, the kind in the file name's prefix, and `notes/baseline/` for the pinned suite tables |
+| `doc/` | `manual.md` for C++03 departures and additions; `notes/` for the revival's write-ups, the kind in the file name's prefix, and `notes/baseline/` for the pinned suite tables and export lists |
 | `TODO` | the queue, one chapter per part of the tree, priority order within a chapter |
 | `README` | the original manual, untouched |
 

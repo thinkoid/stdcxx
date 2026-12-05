@@ -341,8 +341,93 @@ from the working directory. The binary directory may contain spaces.
 
 `countries`, `languages` and `encodings` are the tree's own: the
 test driver reads them to map the host's locale names to canonical
-ones. `posix` is an older set of definitions that nothing reads;
-`TODO` has the entry.
+ones.
+
+### 6.1 The `localedef` and `locale` utilities
+
+`localedef` compiles a POSIX/glibc locale definition (`-i`) and
+character set description (`-f`) into a binary locale database and a
+companion codeset (`codecvt`) database. Both `-f` and `-i` are
+required; `localedef` does not read standard input, does not support
+POSIX `-u`, and ignores environment variables (including
+`RWSTD_SRC_ROOT`).
+
+```sh
+localedef [-c] [-w] [-wN] [--no_position] -f charmap -i sourcefile \
+          [-d output_dir] [-I source_dir] name
+localedef --help | -?
+localedef --tokens file...
+localedef --charmap charmap
+localedef --values | --ctype | --collate | --census | --collate-numbers \
+          -f charmap -i sourcefile [-I source_dir]
+```
+
+- `-c` creates output even when warnings occur; without `-c`, warnings
+  withhold all output (still exiting `0` and writing a notice to
+  `stderr`). `-w` and `-wN` suppress warning messages, but suppressed
+  warnings are still counted and still withhold output without `-c`.
+- `-d output_dir` places the database at `output_dir/name`. Otherwise
+  a `name` containing `/` is treated as a path and a bare `name` is
+  created in the current directory; missing parent directories are
+  created.
+- `-I source_dir` sets the directory for `copy` directives (default:
+  the directory of `sourcefile`).
+- `--no_position` writes `forward,position` collation levels as
+  `forward`.
+- The inspection forms (`--tokens`, `--charmap`, `--values`,
+  `--ctype`, `--collate`, `--census`, `--collate-numbers`) take the
+  long option first, print the parsed or numbered structures, and
+  write no files.
+- Output layout: `<name>/LC_CTYPE`, `LC_MONETARY`, `LC_NUMERIC`,
+  `LC_TIME`, `LC_MESSAGES`, and (when defined) `LC_COLLATE`, plus the
+  shared `<encoding>` codecvt image beside `<name>` (named from
+  `<code_set_name>` or the charmap basename, written once per
+  codeset). When `LC_CTYPE` is a pure `copy`, its image is written
+  beside `<name>` as `<source>.ctype.<charmap>` and `<name>/LC_CTYPE`
+  is a symlink to it.
+- To build a standalone codeset database for `codecvt_byname` without
+  a full locale definition, pass `-i /dev/null` (for example,
+  `localedef -c -f etc/nls/charmaps/EUC-JP -i /dev/null dummy-euc`)
+  and point `RWSTD_LOCALE_ROOT` at its directory.
+- Exit status: `0` on success (including when warnings without `-c`
+  withhold output); `4` on invalid arguments, input errors, or I/O
+  failure.
+
+`locale` inspects compiled databases and locale environment settings.
+Options precede operands, each in its own argument; `-ck` is the only
+combined short-option form.
+
+```sh
+locale [-a | -m]
+locale [-c] [-k] [-ck] [-h] [-l] [-p] [-w] [-wN] name...
+locale --help | -? | --charmap
+```
+
+- With no operands, `locale` prints `LANG`, `LC_ALL`, and the six
+  category variables (`LC_COLLATE`, `LC_CTYPE`, `LC_MONETARY`,
+  `LC_NUMERIC`, `LC_TIME`, `LC_MESSAGES`), quoting values inherited
+  from `LANG`.
+- Operands are category names (`LC_ALL` for all six), category
+  keywords, or `charmap`; unrecognized names produce no output.
+- `-a`, `-m`, `--help`, `-?`, and `--charmap` act immediately and
+  exit. `-c` prints category headings, `-k` prints keyword names with
+  values, `-h` prints symbolic character names from
+  `${RWSTD_SRC_ROOT}/charmaps` (unused with `-l`, which emits UCS
+  names), `-l` writes canonical locale definition source readable by
+  `localedef`, `-p` acts like `-l` using Portable Character Set names
+  where available, and `--charmap` exports the current `LC_CTYPE`
+  codeset database as a character map followed by its table counts
+  (see chapter 11.2 for complete export/rebuild rules; the exported
+  map declares a minimum encoded length of 1 byte because images
+  retain only the maximum).
+- Environment variables: `LANG` and `LC_*` select locales (a value
+  containing `/` is treated as a database path); `RWSTD_LOCALE_ROOT`
+  locates named databases and `-a` entries (default: current directory
+  for lookup, system `/usr/bin/locale -a` for `-a`); `RWSTD_SRC_ROOT`
+  locates `charmaps/` for `-m` and `-h`.
+- Exit status: `0` on success; `4` on invalid options, options with no
+  operand, failed listings, invalid database images, or unreadable
+  charmap files under `-h`.
 
 The refresh, from the top of the tree, after an upgrade of the
 glibc package:
@@ -941,9 +1026,9 @@ For a stateless name the constructor then resolves the name, since
 
 - A UTF-8 name maps no database, since its converters are the
   library's own: the constructor stores `_C_impsize` as
-  `size_t (-1)`. The facet thus reads no database named `UTF-8`,
-  which the recipe of the shipped reference
-  (`doc/stdlibref/codecvt-byname.html`) builds and calls optional.
+  `size_t (-1)`. The facet thus reads no database named `UTF-8` (the
+  retired `doc/stdlibref/codecvt-byname.html` originally built one and
+  called it optional).
 - For any other name, `__rw_lookup_facet_data` (`src/facet.cpp`)
   maps the locale's `LC_CTYPE` record, takes its `codeset_name ()`
   and maps the codecvt database of that name at the locale root; a
@@ -1127,9 +1212,9 @@ valid". 22.1.1.1.2, p4 gives a byname facet "the virtual function
 semantics equivalent to that facet of the locale constructed by
 locale(const char*) with the same name", so the equivalent of a
 facet of these names is to throw; the facet converts instead. This
-is a departure from 22.1.1.1.2, p4, kept by decision; the shipped
-reference has documented the names since 2005
-(`doc/stdlibref/codecvt-byname.html`). Why: the original design
+is a departure from 22.1.1.1.2, p4, kept by decision; the library has
+documented the names since 2005 (now in `doc/manual.md`, previously in
+the archived `doc/stdlibref/codecvt-byname.html`). Why: the original design
 (e6c7726b); the two names were dropped after a survey of what their
 converters would take (`analysis-iso2022-kr-cn.md`). Pinned by:
 `22.locale.codecvt` (the UTF-8 rows, a UTF-8 facet in a locale

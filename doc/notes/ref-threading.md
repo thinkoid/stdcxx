@@ -62,16 +62,21 @@ mutex. C++11 asks that of a standard object synchronized with stdio
 [iostream.cpp](../../src/iostream.cpp) and
 [_basic_ios.h](../../include/rw/_basic_ios.h).
 
-The historical [Level 2 contract](../stdlibug/44-1.html) describes the
-flags `nolock` and `nolockbuf` that once selected the locking of each
-stream. They are gone; a user who shares a stream between threads
-synchronizes it.
+The flags `nolock` and `nolockbuf` that once selected per-stream
+locking in the historical Level 2 contract are gone (`1803887b`); a
+user who shares a stream between threads synchronizes it.
 
-Even with stream locking, a sequence of insertions is not one
-indivisible transaction. The [stream locking description](../stdlibug/44-2.html)
-also distinguishes the stream-state mutex from the buffer mutex:
-sentries supply the latter protection for stream operations; direct
-buffer access does not automatically acquire it.
+Even with stream locking on the eight standard objects, a sequence of
+insertions is not one indivisible transaction. Stream locking also
+distinguishes the stream-state mutex (`ios_base::_C_mutex`) from the
+buffer mutex (`basic_streambuf::_C_mutex`): sentries acquire the
+buffer mutex for formatted and unformatted stream operations, and
+non-sentry stream members such as `seekg` and `seekp` acquire it
+directly, whereas direct `rdbuf ()` calls do not acquire it
+automatically. Because the buffer mutex is non-recursive, a custom
+inserter or extractor holding a `sentry` on a locked standard stream
+must call `rdbuf ()` operations rather than stream formatting
+functions, which would construct a nested `sentry` and deadlock.
 
 The C locale remains a separate process resource. The save/switch/restore
 guard in [setlocale.h](../../src/setlocale.h) coordinates participating
@@ -434,6 +439,3 @@ does not replace one. The locale tests that pin the repairs release a
 few threads together on fresh state, round after round, rather than
 repeat an operation on warm state: a first-use race shows in seconds
 that way, and not at all once everything is cached.
-
-Written by OpenAI LeChuck.
-Brought up to date with the tree of 2026-09-27 by Claude.
