@@ -342,12 +342,12 @@ template <class _TypeT, class _AssignOp>
 inline void
 __rw_cassign (std::valarray<_TypeT>       &__lhs,
               const std::valarray<_TypeT> &__rhs,
-              _AssignOp                    __op)
+              _AssignOp                    __fun)
 {
     const _RWSTD_SIZE_T __n = (std::min)(__lhs.size (), __rhs.size ());
 
     for (_RWSTD_SIZE_T __i = 0; __i != __n; ++__i)
-        __op (__lhs._C_array [__i], __rhs._C_array [__i]);
+        __fun (__lhs._C_array [__i], __rhs._C_array [__i]);
 }
 
 
@@ -355,7 +355,7 @@ template <class _TypeT, class _AssignOp>
 inline void
 __rw_cassign (std::valarray<_TypeT> &__lhs,
               const _TypeT          &__rhs,
-              _AssignOp              __op)
+              _AssignOp              __fun)
 {
     const _RWSTD_SIZE_T __n = __lhs.size ();
 
@@ -366,7 +366,7 @@ __rw_cassign (std::valarray<_TypeT> &__lhs,
     const _TypeT __val (__rhs);
 
     for (_RWSTD_SIZE_T __i = 0; __i != __n; ++__i)
-        __op (__lhs._C_array [__i], __val);
+        __fun (__lhs._C_array [__i], __val);
 }
 
 
@@ -1803,7 +1803,7 @@ template <class _TypeT, class _AssignOp>
 inline void
 __rw_cassign (const std::slice_array<_TypeT> &__lhs,
               const std::valarray<_TypeT>    &__rhs,
-                    _AssignOp                 __op)
+                    _AssignOp                 __fun)
 {
     _RWSTD_ASSERT (0 != __lhs._C_get_storage ());
 
@@ -1813,7 +1813,7 @@ __rw_cassign (const std::slice_array<_TypeT> &__lhs,
     for (_RWSTD_SIZE_T __i = __slice.start (), __j = 0;
          __j != __slice.size (); ++__j) {
         if (__j < __rhs.size () && __i < __ar.size ())
-            __op (__ar [__i], __rhs [__j]);
+            __fun (__ar [__i], __rhs [__j]);
         __i += __slice.stride ();
     }
 }
@@ -1840,7 +1840,7 @@ template <class _TypeT, class _AssignOp>
 inline void
 __rw_cassign (const std::mask_array<_TypeT> &__lhs,
               const std::valarray<_TypeT>   &__rhs,
-                    _AssignOp                __op)
+                    _AssignOp                __fun)
 {
     _RWSTD_ASSERT (0 != __lhs._C_get_storage ());
 
@@ -1849,7 +1849,7 @@ __rw_cassign (const std::mask_array<_TypeT> &__lhs,
 
     for (_RWSTD_SIZE_T __i = 0, __j = 0; __i != __vlray.size (); ++__i)
         if (__vlray [__i])
-            __op (__ar [__i], __rhs [__j++]);
+            __fun (__ar [__i], __rhs [__j++]);
 }
 
 
@@ -1873,7 +1873,7 @@ template <class _TypeT, class _AssignOp>
 inline void
 __rw_cassign (const std::indirect_array<_TypeT> &__lhs,
               const std::valarray<_TypeT>       &__rhs,
-              _AssignOp                          __op)
+              _AssignOp                          __fun)
 
 {
     _RWSTD_ASSERT (0 != __lhs._C_get_storage ());
@@ -1882,7 +1882,7 @@ __rw_cassign (const std::indirect_array<_TypeT> &__lhs,
     const std::valarray<_RWSTD_SIZE_T> &__vlray = *__lhs._C_get_array_ptr ();
 
     for (_RWSTD_SIZE_T __i = 0; __i != __vlray.size (); ++__i)
-        __op (__ar [__vlray [__i]], __rhs [__i]);
+        __fun (__ar [__vlray [__i]], __rhs [__i]);
 }
 
 
