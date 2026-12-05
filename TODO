@@ -30,20 +30,6 @@ at the top.
 The suite and its driver under =tests=: what it covers, what it
 misses, and how it runs.
 
-** TODO Pin the recorded equal-key ordering in the multiple containers
-
-Chapter 2 of =doc/notes/ref-conformance.md= records the library's
-permitted C++03 choice: value insertion appends after equivalent
-keys, range construction retains their input order, and hinted
-insertion still appends after equivalent keys regardless of the hint.
-=23.map= and =23.set= do not check this order.
-
-Fix: add tagged-element rows to =23.map= and =23.set= for the three
-forms, comparing keys independently of the tags.
-
-Check: the new rows pass in 15D and turn red when the descent of
-=__rb_tree::_C_insert= goes left at an equal key.
-
 ** PARKED The suite against other libraries
 
 The suite tests the C++03 library through clauses 18 to 27. Most of
@@ -108,21 +94,6 @@ x86-64 and on an aarch64 host.
 The scripts under =bin= and the nightly run: building the
 configurations, running their suites and comparing the tables with
 their pins.
-
-** TODO =buildntest= warning counts depend on parallel diagnostic interleaving
-
-=bin/buildntest='s =make_stage= counts lines containing "warning".
-In a Clang 15D test build at =7d57e054= with =-j16=, two diagnostics
-share one line: the stage reports 299 warnings, but the log contains
-300 =warning:= occurrences. The preceding certification reports 300;
-both logs contain the same counts of every diagnostic option.
-
-Fix: preserve each compiler invocation's diagnostic output and count
-diagnostics independently of interleaved lines.
-
-Check: two warning diagnostics on one line count as two. Builds of
-the same revision with serial and parallel make report the same
-diagnostic counts when the compiler emits the same warnings.
 
 * Documentation
 

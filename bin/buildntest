@@ -130,7 +130,26 @@ myname=${0##*/}
 if [ -z "$MAKE" ]; then
     # let callers override the default make
     MAKE=make
+else
+    # keep MAKE out of child environments so recursive $(MAKE) uses
+    # the make binary and inherits -j and overrides via MAKEFLAGS
+    # instead of re-forcing -j in every submake
+    export -n MAKE
 fi
+
+# synchronize parallel make output per target so compiler diagnostics
+# from concurrent jobs do not interleave, unless the caller already
+# passed an output-sync option
+make_sync=""
+case " $MAKE " in
+    *" -O"*|*" --output-sync"*) ;;
+    *)
+        make_cmd=${MAKE%% *}
+        if "$make_cmd" --help 2>/dev/null | grep -q -- '--output-sync'; then
+            make_sync="--output-sync=target --no-print-directory"
+        fi
+        ;;
+esac
 
 # the name of the top-level source directory (TOPDIR)
 TOPDIR=`pwd | sed -e "s/\//\\\\\\\\\\\//g"` #Mangle path for sed usage
@@ -201,6 +220,29 @@ write_times()
 
 
 ##########
+# count_diags(): counts occurrences of a diagnostic severity token
+# (e.g. "warning" or "error", followed by ":") in a stage log,
+# independent of how many diagnostics share a line
+count_diags()
+{
+    kind=$1
+    file=$2
+
+    awk -v kind="$kind" '
+        BEGIN { pat = "(^|[^a-z0-9_])" kind ":" }
+        {
+            s = tolower($0)
+            while (match(s, pat)) {
+                n++
+                s = substr(s, RSTART + RLENGTH)
+            }
+        }
+        END { print n + 0 }
+    ' "$file"
+}
+
+
+##########
 # make_stage(): executes a stage of the build process, reports real,
 # user, and system times, and processes errors
 make_stage()
@@ -216,8 +258,9 @@ make_stage()
     # reports none, so the previous stage's must not carry over
     diags=""
 
-    # a run of one directory is a runall stage, not its build stage
+    # a stage run in build/ with a target name takes that target as its name
     case "$stageargs" in
+        (config)  stagename=config;;
         (runall*) stagename=runall;;
     esac
 
@@ -231,12 +274,14 @@ make_stage()
     if [ "$stagename" = "runall" ]; then
         runlog="$TMPDIR/run.$$.log"
         log=$runlog
+        sync_opt=""
     else
         buildlog="$TMPDIR/build.$$.log"
         log=$buildlog
+        sync_opt="$make_sync"
     fi
 
-    echo "### $MAKE $keep_going $stagedir $stageargs $MAKEVARS 2>&1 | sed -e \"${TRANS}\" | tee $log:"
+    echo "### $MAKE $sync_opt $keep_going $stagedir $stageargs $MAKEVARS 2>&1 | sed -e \"${TRANS}\" | tee $log:"
 
     (   # start a subshell to measure user and system times
         # of the subshell commands only
@@ -247,7 +292,7 @@ make_stage()
         # counts from the start of the script
         startsec=$(date +$DATEFMT)
 
-          $MAKE $keep_going $stagedir $stageargs $MAKEVARS 2>&1 \
+          $MAKE $sync_opt $keep_going $stagedir $stageargs $MAKEVARS 2>&1 \
         | sed -e "${TRANS}" | tee $log
 
         # save the status of the first command in the pipeline
@@ -271,8 +316,8 @@ make_stage()
         rm $runlog
     elif [ -r "$buildlog" ]; then
         # count warnings and errors in the stage
-        warnings=`grep -i "warning" $buildlog | wc -l`
-        errors=`grep -i "error" $buildlog | wc -l`
+        warnings=$(count_diags warning "$buildlog")
+        errors=$(count_diags error "$buildlog")
 
         diags=": $warnings warnings and $errors errors,"
 
@@ -505,7 +550,7 @@ echo "$(pwd)/build"
 make_stage "builddir" fatal
 
 # Configure build directory, a failure ends the run
-make_stage "config" fatal
+make_stage "-Cbuild" fatal "config"
 
 # Build library, a failure ends the run
 make_stage "-Cbuild/lib" fatal

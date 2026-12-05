@@ -257,6 +257,40 @@ match (const Container &cont, const char *str, bool rev)
 }
 
 
+// the 1-based input positions of the elements of cont, matched by tag,
+// from begin () to end ()
+template <class Container>
+const char*
+order_of (const Container &cont, const int *tags, std::size_t ntags)
+{
+    typedef typename Container::const_iterator ConstIter;
+
+    static char buf [80];
+
+    std::size_t n = 0;
+
+    for (ConstIter it = cont.begin ();
+         !(it == cont.end ()) && n + 1 < sizeof buf; ++it) {
+        const int tag = elem_tag (*it);
+
+        char ch = '?';
+
+        for (std::size_t j = 0; j != ntags; ++j) {
+            if (tags [j] == tag) {
+                ch = char ('1' + j);
+                break;
+            }
+        }
+
+        buf [n++] = ch;
+    }
+
+    buf [n] = '\0';
+
+    return buf;
+}
+
+
 // the position of it from first
 template <class Iterator>
 int
@@ -653,6 +687,201 @@ test_insert_range (Container*, const char *cname, bool multi, bool rev)
                    "%s: insert (i, j) of \"%s\" on \"%s\": keys \"%s\", "
                    "expected \"%s\"", cname, src, rows [i].keys,
                    keys_of (cont, rev), expect);
+    }
+}
+
+/**************************************************************************/
+
+template <class Container>
+void
+test_equal_order (Container*, const char *cname, bool multi, bool rev)
+{
+    typedef typename Container::key_compare    Compare;
+    typedef typename Container::value_type     Value;
+    typedef typename Container::allocator_type Alloc;
+    typedef typename Container::iterator       Iter;
+
+    if (!multi || elem_tag (make_elem (0, 1, (Value*)0)) < 0)
+        return;
+
+    rw_info (0, 0, __LINE__,
+             "std::%s: equal-key ordering of insert (t), range "
+             "construction and insert (p, t)", cname);
+
+    const Compare cmp = make_compare ((Compare*)0, rev);
+
+    // value insertion and range construction: equivalent keys stay in
+    // their input order (permitted choice under 23.1.2, Table 69; each
+    // element is numbered from 1 in input order)
+    static const struct {
+        int         line;
+        const char *src;     // the keys inserted, in order
+        const char *keys;    // the keys of the container after
+        const char *order;   // their 1-based input positions
+    } rows [] = {
+        { __LINE__, "aa",      "aa",      "12"      },
+        { __LINE__, "aaaa",    "aaaa",    "1234"    },
+        { __LINE__, "aaaaaa",  "aaaaaa",  "123456"  },
+        { __LINE__, "aabbcc",  "aabbcc",  "123456"  },
+        { __LINE__, "ccbbaa",  "aabbcc",  "563412"  },
+        { __LINE__, "bab",     "abb",     "213"     },
+        { __LINE__, "dbcadb",  "abbcdd",  "426315"  },
+        { __LINE__, "babacba", "aaabbbc", "2471365" },
+        { __LINE__, "acbabca", "aaabbcc", "1473526" }
+    };
+
+    for (std::size_t i = 0; i != sizeof rows / sizeof *rows; ++i) {
+        const char* const src   = rows [i].src;
+        const char* const keys  = rows [i].keys;
+        const char* const order = rows [i].order;
+        const int         line  = rows [i].line;
+        const std::size_t n     = std::strlen (src);
+
+        ElemArray<Value> range (n);
+        int              tags [16];
+
+        for (std::size_t j = 0; j != n; ++j) {
+            range.push (key_of (src [j], rev), int (j + 1));
+            tags [j] = elem_tag (range.begin () [j]);
+        }
+
+        // value insertion: each insert (t) appends after all existing
+        // equivalent keys
+        Container cont (cmp);
+
+        bool ret_ok = true;
+
+        for (std::size_t j = 0; j != n; ++j) {
+            bool inserted;
+            const Iter it = insert_result (cont.insert (range.begin () [j]),
+                                           &inserted);
+
+            if (!inserted || it == cont.end () || elem_tag (*it) != tags [j])
+                ret_ok = false;
+            else {
+                Iter next = it;
+                ++next;
+                if (   !(next == cont.end ())
+                    && elem_key (*next) == elem_key (*it))
+                    ret_ok = false;
+            }
+        }
+
+        const char* got = order_of (cont, tags, n);
+
+        rw_assert (   match (cont, keys, rev)
+                   && 0 == std::strcmp (got, order) && ret_ok, 0, line,
+                   "%s: insert (t) of \"%s\": keys \"%s\", order \"%s\", "
+                   "expected \"%s\" / \"%s\"", cname, src,
+                   keys_of (cont, rev), got, keys, order);
+
+        // range construction: equivalent elements retain their input
+        // order across all three constructor forms
+        const Container x (range.begin (), range.end (), cmp);
+
+        got = order_of (x, tags, n);
+
+        rw_assert (match (x, keys, rev) && 0 == std::strcmp (got, order),
+                   0, line,
+                   "%s: X(i, j, c) from \"%s\": keys \"%s\", order \"%s\", "
+                   "expected \"%s\" / \"%s\"", cname, src,
+                   keys_of (x, rev), got, keys, order);
+
+        const Container y (range.begin (), range.end (), cmp, Alloc ());
+
+        got = order_of (y, tags, n);
+
+        rw_assert (match (y, keys, rev) && 0 == std::strcmp (got, order),
+                   0, line,
+                   "%s: X(i, j, c, Allocator ()) from \"%s\": keys \"%s\", "
+                   "order \"%s\", expected \"%s\" / \"%s\"", cname, src,
+                   keys_of (y, rev), got, keys, order);
+
+        if (!rev) {
+            const Container z (range.begin (), range.end ());
+
+            got = order_of (z, tags, n);
+
+            rw_assert (   match (z, keys, rev)
+                       && 0 == std::strcmp (got, order), 0, line,
+                       "%s: X(i, j) from \"%s\": keys \"%s\", order "
+                       "\"%s\", expected \"%s\" / \"%s\"", cname, src,
+                       keys_of (z, rev), got, keys, order);
+        }
+    }
+
+    // hinted insertion: inserts after all existing equivalent keys
+    // regardless of where the hint points
+    static const struct {
+        int         line;
+        const char *init;    // the keys already in the container, in order
+        int         hint;    // the position of p, or End
+        char        key;     // the key of t (input position strlen(init)+1)
+        const char *keys;    // the keys of the container after
+        const char *order;   // their 1-based input positions
+    } hint_rows [] = {
+        { __LINE__, "aa",    0,   'a', "aaa",    "123"    },
+        { __LINE__, "aa",    1,   'a', "aaa",    "123"    },
+        { __LINE__, "aa",    End, 'a', "aaa",    "123"    },
+        { __LINE__, "aaa",   0,   'a', "aaaa",   "1234"   },
+        { __LINE__, "aaa",   1,   'a', "aaaa",   "1234"   },
+        { __LINE__, "aaa",   2,   'a', "aaaa",   "1234"   },
+        { __LINE__, "aaa",   End, 'a', "aaaa",   "1234"   },
+        { __LINE__, "abbcd", 0,   'b', "abbbcd", "123645" },
+        { __LINE__, "abbcd", 1,   'b', "abbbcd", "123645" },
+        { __LINE__, "abbcd", 2,   'b', "abbbcd", "123645" },
+        { __LINE__, "abbcd", 3,   'b', "abbbcd", "123645" },
+        { __LINE__, "abbcd", 4,   'b', "abbbcd", "123645" },
+        { __LINE__, "abbcd", End, 'b', "abbbcd", "123645" },
+        { __LINE__, "abbcd", 0,   'a', "aabbcd", "162345" },
+        { __LINE__, "abbcd", 1,   'a', "aabbcd", "162345" },
+        { __LINE__, "abbcd", End, 'a', "aabbcd", "162345" },
+        { __LINE__, "abbcd", 3,   'd', "abbcdd", "123456" },
+        { __LINE__, "abbcd", 4,   'd', "abbcdd", "123456" },
+        { __LINE__, "abbcd", End, 'd', "abbcdd", "123456" },
+        { __LINE__, "aabbc", 1,   'b', "aabbbc", "123465" }
+    };
+
+    for (std::size_t i = 0; i != sizeof hint_rows / sizeof *hint_rows; ++i) {
+        const char* const init  = hint_rows [i].init;
+        const char* const keys  = hint_rows [i].keys;
+        const char* const order = hint_rows [i].order;
+        const int         line  = hint_rows [i].line;
+        const int         key   = key_of (hint_rows [i].key, rev);
+        const std::size_t n     = std::strlen (init);
+
+        Container cont (cmp);
+        int       tags [16];
+
+        for (std::size_t j = 0; j != n; ++j) {
+            const Value e = make_elem (key_of (init [j], rev), int (j + 1),
+                                       (Value*)0);
+            tags [j] = elem_tag (e);
+            cont.insert (e);
+        }
+
+        const Value t = make_elem (key, int (n + 1), (Value*)0);
+        tags [n] = elem_tag (t);
+
+        const Iter it = cont.insert (iter_at (cont, hint_rows [i].hint), t);
+
+        bool ret_ok = !(it == cont.end ()) && elem_tag (*it) == tags [n];
+
+        if (ret_ok) {
+            Iter next = it;
+            ++next;
+            if (!(next == cont.end ()) && elem_key (*next) == key)
+                ret_ok = false;
+        }
+
+        const char* const got = order_of (cont, tags, n + 1);
+
+        rw_assert (   match (cont, keys, rev)
+                   && 0 == std::strcmp (got, order) && ret_ok, 0, line,
+                   "%s: insert (%d, %c) on \"%s\": keys \"%s\", order "
+                   "\"%s\", expected \"%s\" / \"%s\"", cname,
+                   hint_rows [i].hint, hint_rows [i].key, init,
+                   keys_of (cont, rev), got, keys, order);
     }
 }
 
@@ -1439,6 +1668,7 @@ test_container (Container *dummy, const char *cname, bool multi, bool rev)
     test_insert (dummy, cname, multi, rev);
     test_insert_hint (dummy, cname, multi, rev);
     test_insert_range (dummy, cname, multi, rev);
+    test_equal_order (dummy, cname, multi, rev);
     test_erase (dummy, cname, multi, rev);
     test_lookup (dummy, cname, multi, rev);
     test_observers (dummy, cname, multi, rev);
